@@ -134,7 +134,7 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 | Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, notebookActions, entryActions, scanKinds |
 | Notebooks and paper | `notebooks/`, `log/paper/`, `log/notebook/` | core `bujo.notebooks` | views |
 | Collections | `collections/`, `src/log/collections.ts` | built-in `bujo.collections` | views, scanKinds |
-| Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | built-in `bujo.horizon` | views, scanKinds |
+| Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | core `bujo.horizon` | views, scanKinds |
 | Backlog | `backlog.js`, `backlog.html` | built-in `bujo.backlog` | views (slot page) |
 | Notebook index | `index/`, `src/log/page-index.ts` | built-in `bujo.index` | views (slot notebook) |
 | Calendar events | `src/caldav/vevent.ts`, `src/log/scan/calendar.ts` | built-in `bujo.calendar` | scanKinds (server) |
@@ -145,7 +145,7 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 
 Same shape as #102: each is a list under `manifest.contributes`, each item has an `id`, and the core asks `registry.contributions(kind)` for the items of enabled plugins. Code inside an item runs only when the core calls it, which is the lazy activation. No new mechanism per point; each one adds a key to `KINDS` and, where needed, a check of its required fields.
 
-- `views`, `commands`, `renderers`, `scanParsers`: from #102. A `views` item has a `slot`. Slot `'notebook'`: `{ id, slot, order, entry(count, onOpen), open(root, handlers), close(), isOpen() }`, a view opened in place of the notebook screen from an entry row on a notebook (the page list); the Notes host asks `notes/views.js`, which asks the enabled views, and with none there is no row. Slot `'page'`: `{ id, slot, path, title }`, a standalone page; links to it are drawn only while a page view with that path is enabled, and the page itself shows a short switched-off note with a link to Settings when it is off. Lookups: `plugins/views.js`.
+- `views`, `commands`, `renderers`, `scanParsers`: from #102. A `views` item has a `slot`. Slot `'notebook'`: `{ id, slot, order, entry(count, onOpen), open(root, handlers), close(), isOpen() }`, a view opened in place of the notebook screen from an entry row on a notebook (the page list); the Notes host asks `notes/views.js`, which asks the enabled views, and with none there is no row. Slot `'page'`: `{ id, slot, path, title }`, a standalone page; links to it are drawn only while a page view with that path is enabled, and the page itself shows a short switched-off note with a link to Settings when it is off. Slot `'log'`: `{ id, slot, view, order, label, body(ctx) }`, a view of the log's switcher row (Future, Month) before the kernel's Daily; the log asks `views.log()` for the row and for the body of the view on screen. Lookups: `plugins/views.js`.
 - `settings`: `{ id, order, section() }`. `section()` returns the section node. Settings sorts kernel sections and contributed ones by `order` (email 0, theme 10, font 20, sound 30, plugins 40, tokens 50, what's new 60, sign out 100).
 - `cues`: `{ id, cue(kind) }`. The app's feedback points (check, lock, turn) ask the enabled cue items. Off means quiet.
 - `notebookActions`: `{ id, order, label, testid, run(ctx) }`. Start buttons on the open notebook, `ctx` is `{ detail, refresh() }`. The kernel action New collection (order 20, stays kernel until the collections step) and the enabled items are sorted by `order` (`notebooks/actions.js`). `bujo.notes` contributes New note (order 10).
@@ -166,7 +166,7 @@ Least conflicting first. Anything that overlaps an in-flight branch (#128 collec
 3. `logNudges`: missed-page banner (`bujo.gap`, also gates the scan review's "pages left unscanned" hint) and the monthly future-log nudge (`bujo.remind`). Done. The monthly-log nudge inside the migration review is not part of it (it lives in the migrate area, open PR #130) and stays on `log/remind/store.js`.
 4. `suggestions`: date and tag suggestions. Done: `bujo.tag-suggest` and `bujo.date-suggest`.
 5. `views`: backlog and notebook index as view plugins. Done: `bujo.backlog` (page view) and `bujo.index` (notebook view).
-6. `views`: notes, then the monthly and future log. Notes done: `bujo.notes` contributes New note (`notebookActions`) and owns the notes grid of a notebook. Notes reached from elsewhere are unchanged: File into note moves with `entryActions` in step 9, the note scan kind with step 11. Monthly and future log still open.
+6. `views`: notes, then the monthly and future log. Notes done: `bujo.notes` contributes New note (`notebookActions`) and owns the notes grid of a notebook. Notes reached from elsewhere are unchanged: File into note moves with `entryActions` in step 9, the note scan kind with step 11. Monthly and future log done as the core plugin `bujo.horizon` (always on, 'log' views), because migrate (>) sends entries to the monthly log, schedule (<) to the future log, and scans of those pages land there, so switching it off would strand entries.
 7. Collections as a view plugin (after #128).
 8. `symbols` (after the `^` bullet): bullets become contributions.
 9. `selectActions` and `entryActions` (after `<` `>`): migrate, move to tomorrow, bulk delete off its named command.

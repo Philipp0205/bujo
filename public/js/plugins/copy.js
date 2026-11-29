@@ -23,6 +23,7 @@
     gap: { name: 'Missed page reminder', description: 'Names pages you skipped scanning, after a scan and in the review.' },
     tagSuggest: { name: 'Tag suggestions', description: 'Offers your tags in a strip while you type a # word.' },
     dateSuggest: { name: 'Date suggestions', description: 'Offers days and months in a strip while you type an @ word.' },
+    horizon: { name: 'Monthly and future log', description: 'The Month and Future views of the log, where migrated and scheduled entries go.' },
     index: { name: 'Notebook page list', description: 'The page list row on a notebook, with every scanned page in order.' },
     backlog: { name: 'Backlog', title: 'Backlog', description: 'The page of open tasks, reached from the scan page.' },
     notes: {

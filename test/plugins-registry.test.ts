@@ -199,6 +199,14 @@ test("views items need a slot: notebook (order and four functions) or page (a pa
   }
 });
 
+test("log views items need a view, an order, a label and a body function", () => {
+  const { plugins } = load();
+  const ok = { id: "l", slot: "log", view: "month", order: 20, label: "Month", body: run };
+  const bad = [{ ...ok, view: undefined }, { ...ok, view: " " }, { ...ok, order: "20" }, { ...ok, order: undefined }, { ...ok, label: " " }, { ...ok, label: undefined }, { ...ok, body: "no" }, { ...ok, body: undefined }];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { views: [item] } }).manifest).length > 0, JSON.stringify(item));
+  assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { views: [ok] } }).manifest)), []);
+});
+
 test("notebookActions items need an order, a label, a testid and a run function", () => {
   const { plugins } = load();
   const ok = { id: "a", order: 10, label: "New note", testid: "new-note", run };

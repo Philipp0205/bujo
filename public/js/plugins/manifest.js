@@ -49,14 +49,18 @@
     return ok ? [] : ['notebookActions "' + item.id + '" needs an order number, a label, a testid and a run function'];
   }
 
-  /** Problems of one views item: a slot of notebook (order, entry, open, close, isOpen) or page (a path from "/" and a title). */
+  /** Problems of one views item: a slot of notebook (order, entry, open, close, isOpen), page (a path from "/" and a title) or log (view, order, label, body). */
   function viewProblems(item) {
     var name = 'views "' + item.id + '"';
     if (item.slot === 'page') {
       var okPath = isText(item.path) && item.path.charAt(0) === '/';
       return (okPath && isText(item.title)) ? [] : [name + ' (page) needs a path starting with "/" and a title'];
     }
-    if (item.slot !== 'notebook') return [name + ' needs a slot of notebook or page'];
+    if (item.slot === 'log') {
+      var okLog = isText(item.view) && typeof item.order === 'number' && isText(item.label) && typeof item.body === 'function';
+      return okLog ? [] : [name + ' (log) needs a view, an order number, a label and a body function'];
+    }
+    if (item.slot !== 'notebook') return [name + ' needs a slot of notebook, page or log'];
     var fns = ['entry', 'open', 'close', 'isOpen'].filter(function (key) { return typeof item[key] !== 'function'; });
     var found = typeof item.order === 'number' ? [] : [name + ' (notebook) needs an order number'];
     if (fns.length) found.push(name + ' (notebook) needs the functions ' + fns.join(', '));
