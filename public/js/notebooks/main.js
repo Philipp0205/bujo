@@ -3,7 +3,7 @@
  * (its daily, monthly and future logs, its collections and free notes, and an Index row that opens the index subpage: the grid of page
  * numbers and the way to the page list). It keeps its own state,
  * reads through the tab cache (the list) and a cache per notebook (the detail), and hands what only the Notes host can do to handlers:
- * onOpenCollection(collection), onOpenPage(item), onOpenIndex(pages), leaveSub() and suspended() (true while a collection page or the page list
+ * onOpenCollection(collection), onOpenPage(item), onOpenView(detail, view), leaveSub() and suspended() (true while a collection page or a notebook view (the page list)
  * is drawn into the same root; leaveSub closes it). An open notebook is a Back layer, and its index subpage is a second one on top (nav/overlays.js). Needs ak-dom.js, notebooks/*, notes/model.js and notes/view.js (cards, collection rows), index/*,
  * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/outbox/model.js and the nav files (data cache).
  */
@@ -63,7 +63,7 @@
   function indexBody() {
     var detail = state.detail;
     var status = N.model.pageStatus(detail.pages, detail.notebook.pageCount);
-    var pageList = B.view.indexEntry(detail.pages.length, function () { handlers.onOpenIndex(detail); });
+    var pageList = B.views.entries(detail.pages.length, function (view) { handlers.onOpenView(detail, view); });
     return [state.offline ? B.view.offlineHint() : null, N.view.indexPage(status, handlers.onOpenPage, pageList)];
   }
 

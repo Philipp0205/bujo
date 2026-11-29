@@ -23,6 +23,12 @@
     gap: { name: 'Missed page reminder', description: 'Names pages you skipped scanning, after a scan and in the review.' },
     tagSuggest: { name: 'Tag suggestions', description: 'Offers your tags in a strip while you type a # word.' },
     dateSuggest: { name: 'Date suggestions', description: 'Offers days and months in a strip while you type an @ word.' },
+    index: { name: 'Notebook page list', description: 'The page list row on a notebook, with every scanned page in order.' },
+    backlog: { name: 'Backlog', title: 'Backlog', description: 'The page of open tasks, reached from the scan page.' },
+    pageOff: {
+      text: function (title) { return title + ' is switched off. You can turn it on in Settings > Plugins.'; },
+      link: 'Open Settings'
+    },
     bulkDelete: {
       name: 'Bulk delete',
       description: 'Delete several entries at once from the daily log\'s select mode.',
