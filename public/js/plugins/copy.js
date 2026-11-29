@@ -40,6 +40,10 @@
     bulkDelete: {
       name: 'Bulk delete',
       description: 'Delete several entries at once from the daily log\'s select mode.'
+    },
+    reorder: {
+      name: 'Drag to reorder',
+      description: 'Hold a row and drag it to put the entries of a day in a new order.'
     }
   };
 })();
