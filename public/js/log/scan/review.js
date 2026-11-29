@@ -34,27 +34,27 @@
   /** The type picker: a native select laid transparently over the glyph, so the phone's own picker opens. Events are only offered where the page files on days.
    * The glyph sits in a fixed square box with a hand-drawn ring around it, shown while the type is changed; the box centers both. */
   function typePicker(item, events, onChange) {
-    var bullet = L.glyph.typeGlyph(item.type);
+    var bullet = L.glyph.typeGlyph(L.ink.bulletModel.kindOf(item));
     var glyph = h('span', { class: 'scan-glyph' }, L.scan.marker.ring(item.id), bullet);
     var star = h('span', { class: 'scan-star', 'aria-hidden': 'true', 'data-testid': 'scan-star' }, '*');
     var types = L.glyph.SCAN_TYPES.filter(function (type) { return events || type !== 'event' || item.type === 'event'; });
     var select = h('select', { class: 'scan-type', 'aria-label': L.copy.scan.review.type, 'data-field': 'type' },
       types.map(function (type) {
-        return h('option', { value: type, selected: type === item.type }, L.copy.typeLabels[type]);
+        return h('option', { value: type, selected: type === L.ink.bulletModel.kindOf(item) }, L.copy.typeLabels[type]);
       }));
-    select.value = item.type;
+    select.value = L.ink.bulletModel.kindOf(item);
     select.addEventListener('change', function () {
-      item.type = select.value;
+      Object.assign(item, L.ink.bulletModel.fieldsOf(select.value));
       onChange();
     });
     return {
       node: h('label', { class: 'scan-sym' }, star, glyph, select),
       show: function () {
         star.hidden = !item.important;
-        var next = L.glyph.typeGlyph(item.type);
+        var next = L.glyph.typeGlyph(L.ink.bulletModel.kindOf(item));
         glyph.replaceChild(next, bullet);
         bullet = next;
-        select.value = item.type;
+        select.value = L.ink.bulletModel.kindOf(item);
       }
     };
   }

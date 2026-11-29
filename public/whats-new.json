@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-agent-bullet",
+    "date": "2026-11-29",
+    "title": "A new ^ bullet for tasks for agents",
+    "bullets": [
+      "Pick Agent next to Task to write a ^ bullet.",
+      "An agent task still turns done, moves and syncs like a task, and a scanned ^ is read as one."
+    ]
+  },
+  {
     "id": "2026-11-29-collections-pages",
     "date": "2026-11-29",
     "title": "Collections have pages, not dates",

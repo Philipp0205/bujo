@@ -534,15 +534,15 @@
     focusTitle();
   }
 
-  /** A type was picked in the chooser: Moved and Scheduled of a saved entry ask where it goes, any other type goes on the line (the date stays as it is). */
-  function pickType(type) {
+  /** A type was picked in the chooser: Moved and Scheduled of a saved entry ask where it goes, any other type goes on the line (the date stays as it is). Agent and Task both make a task and set the flag. */
+  function pickType(kind) {
     if (!active) return;
-    if ((type === 'migrated' || type === 'scheduled') && movable(active)) {
+    if ((kind === 'migrated' || kind === 'scheduled') && movable(active)) {
       closePop();
-      openMove(type === 'migrated' ? 'migrate' : 'schedule');
+      openMove(kind === 'migrated' ? 'migrate' : 'schedule');
       return;
     }
-    active.type = type;
+    Object.assign(active, L.ink.bulletModel.fieldsOf(kind));
     L.inline.row.update(active);
     showBar();
     closePop();
@@ -554,7 +554,7 @@
     if (L.inline.type.isOpen() || L.move.chooser.isOpen()) { closePop(); return; }
     L.inline.complete.hide();
     quietly(bar.closePop);
-    L.inline.type.open(active.type, pickType);
+    L.inline.type.open(L.ink.bulletModel.kindOf(active), pickType);
     syncLayers();
     focusTitle();
   }

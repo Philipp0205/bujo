@@ -8,12 +8,12 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.inline = L.inline || {};
 
-  var FIELDS = ['date', 'type', 'title', 'tags', 'time', 'horizon'];
+  var FIELDS = ['date', 'type', 'title', 'tags', 'time', 'horizon', 'agent'];
 
   /** An empty new line in a slot ({ date, horizon }): a task with no tags or time, not nested. The slot is its home group. */
   function blank(slot) {
     return {
-      id: null, isNew: true, home: slot.date, homeHorizon: slot.horizon, date: slot.date, horizon: slot.horizon, type: 'task',
+      id: null, isNew: true, home: slot.date, homeHorizon: slot.horizon, date: slot.date, horizon: slot.horizon, type: 'task', agent: false,
       title: '', tags: [], time: null, indent: 0, trace: null, edited: false, original: null, error: '', saving: null
     };
   }
@@ -29,6 +29,7 @@
       date: entry.date,
       horizon: horizon,
       type: entry.type,
+      agent: entry.agent === true,
       title: entry.title,
       tags: (entry.tags || []).slice(),
       time: entry.time || null,
@@ -113,10 +114,11 @@
     return line.tags.length >= L.tags.TAGS_MAX;
   }
 
-  /** All the fields of a line, as the API wants them. An empty tag list or a null time clears it on an edit. An event needs a real day, so a month-task or future line is a task. */
+  /** All the fields of a line, as the API wants them. An empty tag list or a null time clears it on an edit. An event needs a real day, so a month-task or future line is a task. A note or an event never carries the agent flag. */
   function values(line) {
     var type = line.type === 'event' && !L.days.hasDay(line.horizon) ? 'task' : line.type;
-    return { date: line.date, horizon: line.horizon, type: type, title: line.title.trim(), tags: line.tags.slice(), time: line.time };
+    var agent = line.agent === true && type !== 'note' && type !== 'event';
+    return { date: line.date, horizon: line.horizon, type: type, title: line.title.trim(), tags: line.tags.slice(), time: line.time, agent: agent };
   }
 
   /** True when a field is the same as the saved one. Tags compare as lists in order, the rest as values. */
@@ -124,16 +126,20 @@
     return key === 'tags' ? JSON.stringify(before || []) === JSON.stringify(next) : before === next;
   }
 
-  /** The saved value of a field of a line's entry. An entry from before horizons existed is a day entry. */
+  /** The saved value of a field of a line's entry. An entry from before horizons existed is a day entry, one from before the agent flag is not an agent task. */
   function savedValue(line, key) {
     if (key === 'horizon') return line.original.horizon || 'day';
+    if (key === 'agent') return line.original.agent === true;
     return line.original[key] === undefined ? null : line.original[key];
   }
 
   /** The fields to send: everything for a new line, only what differs from the saved entry for an edit. A move that asked for a trace says which. */
   function changes(line) {
     var next = values(line);
-    if (line.isNew) return next;
+    if (line.isNew) {
+      if (!next.agent) delete next.agent;
+      return next;
+    }
     var out = {};
     FIELDS.forEach(function (key) {
       if (!unchanged(key, savedValue(line, key), next[key])) out[key] = next[key];

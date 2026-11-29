@@ -40,7 +40,7 @@ function parseItem(raw: unknown, index: number, source: TaskSource, draft: Draft
 
   if (typeof item.id !== "string" || !draft.items.some((entry) => entry.id === item.id)) bad(`${at}: unknown item id`);
   const symbol = item.symbol;
-  if (typeof symbol !== "string" || !(OCR_SYMBOLS as readonly string[]).includes(symbol)) bad(`${at}: symbol must be one of • x > < ○ – none`);
+  if (typeof symbol !== "string" || !(OCR_SYMBOLS as readonly string[]).includes(symbol)) bad(`${at}: symbol must be one of • ^ x > < ○ – none`);
 
   let match: AcceptedItem["match"] = null;
   if (item.match !== undefined && item.match !== null) {

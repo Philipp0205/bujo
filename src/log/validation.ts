@@ -1,4 +1,5 @@
 import {
+  AGENT_TYPES,
   ENTRY_HORIZONS,
   ENTRY_TYPES,
   ENTRY_SECTIONS,
@@ -85,7 +86,7 @@ function unknownField(body: Record<string, unknown>, allowed: readonly string[])
   return Object.keys(body).find((key) => !allowed.includes(key));
 }
 
-const FIELDS = ["date", "horizon", "type", "title", "tags", "time", "body", "collectionId", "noteKind", "section", "important", "notebookId"] as const;
+const FIELDS = ["date", "horizon", "type", "title", "tags", "time", "body", "collectionId", "noteKind", "section", "important", "notebookId", "agent"] as const;
 const PATCH_FIELDS = [...FIELDS, "indent"] as const;
 const CREATE_FIELDS = [...FIELDS, "id"] as const;
 /** The shape crypto.randomUUID() makes: 8-4-4-4-12 lowercase hex with dashes. */
@@ -175,6 +176,10 @@ function checkFields(body: Record<string, unknown>): Checked<EntryPatch> {
     if (typeof body.important !== "boolean") return fail("important must be true or false");
     out.important = body.important;
   }
+  if ("agent" in body) {
+    if (typeof body.agent !== "boolean") return fail("agent must be true or false");
+    out.agent = body.agent;
+  }
   if ("indent" in body) {
     if (body.indent !== 0 && body.indent !== 1) return fail("indent must be 0 or 1");
     out.indent = body.indent;
@@ -200,8 +205,9 @@ export function checkNewEntry(body: Record<string, unknown>): Checked<NewEntry> 
   if ("id" in body && !isEntryId(body.id)) return fail("id must be a UUID like 3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b");
   const fields = checkFields(body);
   if (!fields.ok) return fields;
-  const { date, horizon = "day", type, title, tags = [], time = null, body: text = null, collectionId, noteKind, section, important = false, notebookId } = fields.value;
-  const entry: NewEntry = { date: date!, horizon, type: type!, title: title!, tags, time, body: text, important };
+  const { date, horizon = "day", type, title, tags = [], time = null, body: text = null, collectionId, noteKind, section, important = false, notebookId, agent = false } = fields.value;
+  if (agent && !AGENT_TYPES.includes(type!)) return fail("agent needs a task type");
+  const entry: NewEntry = { date: date!, horizon, type: type!, title: title!, tags, time, body: text, important, agent };
   if (collectionId !== undefined) entry.collectionId = collectionId;
   if (notebookId !== undefined) entry.notebookId = notebookId;
   if (noteKind !== undefined) entry.noteKind = noteKind;

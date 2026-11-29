@@ -12,7 +12,7 @@ import { line } from "./fake-ocr.ts";
 const TODAY = "2026-11-20";
 
 function entry(id: string, type: Entry["type"], title: string): Entry {
-  return { id, date: TODAY, horizon: "day", type, title, tags: [], body: null, collectionId: null, important: false, hasPhoto: false, time: null, indent: 0, sync: "local", syncError: null, position: 0, page: null, createdAt: 0, updatedAt: 0, onPaper: false };
+  return { id, date: TODAY, horizon: "day", type, title, tags: [], body: null, collectionId: null, important: false, agent: false, hasPhoto: false, time: null, indent: 0, sync: "local", syncError: null, position: 0, page: null, createdAt: 0, updatedAt: 0, onPaper: false };
 }
 
 test("header dates: full, year-less with a weekday, OCR noise, and what is no date", () => {
@@ -52,6 +52,28 @@ test("parsePage: a leading * is the important signifier and leaves the bullet ty
   ]);
   assert.deepEqual(page.lines[1].tags, ["home"]);
   assert.equal(page.lines[3].time, "14:30");
+});
+
+test("parsePage: a ^ bullet is a task for an agent, and no other bullet is", () => {
+  const page = parsePage(
+    [
+      line("^", "Rechnung pruefen", 0.9),
+      line("^", "* Backup testen", 0.9),
+      line("•", "Brot kaufen", 0.9),
+      line(">", "Umzug", 0.9),
+      line("–", "Notiz", 0.9),
+      line("x", "Plants", 0.9),
+    ],
+    TODAY,
+  );
+  assert.deepEqual(page.lines.map((l) => [l.type, l.title, l.agent, l.important]), [
+    ["task", "Rechnung pruefen", true, false],
+    ["task", "Backup testen", true, true],
+    ["task", "Brot kaufen", false, false],
+    ["migrated", "Umzug", false, false],
+    ["note", "Notiz", false, false],
+    ["done", "Plants", false, false],
+  ]);
 });
 
 test("parsePage: a bare * line is an important line with no title", () => {

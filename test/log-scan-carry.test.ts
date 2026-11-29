@@ -14,7 +14,7 @@ const TODAY = "2026-11-25";
 /** An entry on a day, a task unless said otherwise. */
 function entry(id: string, title: string, date: string, over: Partial<ScanEntry> = {}): ScanEntry {
   const type: EntryType = "task";
-  return { id, date, horizon: "day", type, title, tags: [], time: null, body: null, collectionId: null, important: false, hasPhoto: false, indent: 0, sync: "local", syncError: null, position: 0, page: 1, createdAt: 0, updatedAt: 0, onPaper: true, scan: { key: matchKey(title), type, title, tags: [], time: null, at: 0 }, ...over };
+  return { id, date, horizon: "day", type, title, tags: [], time: null, body: null, collectionId: null, important: false, agent: false, hasPhoto: false, indent: 0, sync: "local", syncError: null, position: 0, page: 1, createdAt: 0, updatedAt: 0, onPaper: true, scan: { key: matchKey(title), type, title, tags: [], time: null, at: 0 }, ...over };
 }
 
 const line = (id: string, title: string, type: EntryType = "task", over: Partial<Line> = {}): Line => ({ id, type, title, tags: [], time: null, ...over });

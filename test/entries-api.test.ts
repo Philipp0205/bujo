@@ -315,6 +315,32 @@ test("important is a plain boolean: off by default, set on create or PATCH, and 
   });
 });
 
+test("agent is a plain boolean on the task family: off by default, kept through done, refused on a note or event, dropped when the type leaves the family", async () => {
+  await withApp(demoSource(), async ({ base }) => {
+    const { headers } = await signUp(base);
+    const plain = (await api(base, "POST", "/api/entries", { body: NEW, headers })).json.entry;
+    assert.equal(plain.agent, false);
+    const made = await api(base, "POST", "/api/entries", { body: { ...NEW, agent: true }, headers });
+    assert.equal(made.status, 201);
+    assert.deepEqual([made.json.entry.type, made.json.entry.agent], ["task", true]);
+    const patch = (id: string, body: object) => api(base, "PATCH", `/api/entries/${id}`, { body, headers });
+    const done = await patch(made.json.entry.id, { type: "done" });
+    assert.deepEqual([done.json.entry.type, done.json.entry.agent], ["done", true]);
+    const back = await patch(made.json.entry.id, { type: "task" });
+    assert.deepEqual([back.json.entry.type, back.json.entry.agent], ["task", true]);
+    assert.equal((await patch(plain.id, { agent: true })).json.entry.agent, true);
+    assert.equal((await patch(plain.id, { agent: false })).json.entry.agent, false);
+    assert.equal((await patch(plain.id, { agent: "yes" })).status, 400);
+    for (const type of ["note", "event"]) {
+      assert.equal((await api(base, "POST", "/api/entries", { body: { ...NEW, type, agent: true }, headers })).status, 400, type);
+    }
+    const noted = await patch(made.json.entry.id, { type: "note" });
+    assert.deepEqual([noted.json.entry.type, noted.json.entry.agent], ["note", false], "the flag is dropped when the type leaves the task family");
+    const listed = (await api(base, "GET", `/api/entries?from=${NEW.date}&to=${NEW.date}`, { headers })).json.entries;
+    assert.ok(listed.every((entry: { agent: unknown }) => typeof entry.agent === "boolean"));
+  });
+});
+
 test("a free note keeps its collection kind: set on create, changed and cleared by PATCH, and bad kinds are refused", async () => {
   await withApp(demoSource(), async ({ base }) => {
     const { headers } = await signUp(base);

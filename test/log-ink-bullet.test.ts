@@ -5,7 +5,12 @@ import vm from "node:vm";
 
 type Stroke = { d: string; width: number };
 type Strokes = { viewBox: string; strokes: Stroke[] } | null;
-type Model = { TYPES: string[]; strokes: (type: string, seed: string) => Strokes };
+type Model = {
+  TYPES: string[];
+  strokes: (type: string, seed: string) => Strokes;
+  kindOf: (entry: { type: string; agent?: boolean }) => string;
+  fieldsOf: (kind: string) => { type: string; agent?: boolean };
+};
 
 /** The browser files, loaded the way a page loads them: scripts that hang themselves on window.BujoLog. */
 function loadModel(): Model {
@@ -19,7 +24,7 @@ function loadModel(): Model {
 const model = loadModel();
 
 test("every bullet type has strokes", () => {
-  assert.deepEqual([...model.TYPES].sort(), ["dropped", "done", "event", "migrated", "note", "scheduled", "task"].sort());
+  assert.deepEqual([...model.TYPES].sort(), ["agent", "dropped", "done", "event", "migrated", "note", "scheduled", "task"].sort());
   for (const type of model.TYPES) {
     const result = model.strokes(type, "abc")!;
     assert.ok(result.strokes.length >= 1, type);
@@ -63,4 +68,27 @@ test("the dropped bullet is a dot with one diagonal slash through its middle", (
 
 test("an unknown type has no bullet", () => {
   assert.equal(model.strokes("nope", "a"), null);
+});
+
+test("the agent ^ is two strokes that meet at the top, stable per seed and unlike the task dot or the moved >", () => {
+  const { strokes } = model.strokes("agent", "id-1")!;
+  assert.equal(strokes.length, 2);
+  assert.deepEqual(model.strokes("agent", "id-1"), model.strokes("agent", "id-1"));
+  assert.notDeepEqual(model.strokes("agent", "id-1"), model.strokes("task", "id-1"));
+  assert.notDeepEqual(model.strokes("agent", "id-1"), model.strokes("migrated", "id-1"));
+  const [left, right] = strokes.map((stroke) => stroke.d.match(/-?\d+(\.\d+)?/g)!.map(Number));
+  const leftEnd = left.slice(-2);
+  const rightStart = right.slice(0, 2);
+  assert.ok(Math.abs(leftEnd[0] - rightStart[0]) < 1 && Math.abs(leftEnd[1] - rightStart[1]) < 1, "the strokes meet");
+  assert.ok(leftEnd[1] < left[1] && rightStart[1] < right.slice(-1)[0], "the meeting point is the top");
+});
+
+test("kindOf shows the ^ only on an open agent task, fieldsOf maps a pick back to type and flag", () => {
+  assert.equal(model.kindOf({ type: "task", agent: true }), "agent");
+  assert.equal(model.kindOf({ type: "task", agent: false }), "task");
+  assert.equal(model.kindOf({ type: "task" }), "task");
+  for (const type of ["done", "migrated", "scheduled", "dropped"]) assert.equal(model.kindOf({ type, agent: true }), type);
+  assert.deepEqual({ ...model.fieldsOf("agent") }, { type: "task", agent: true });
+  assert.deepEqual({ ...model.fieldsOf("task") }, { type: "task", agent: false });
+  assert.deepEqual({ ...model.fieldsOf("done") }, { type: "done" });
 });

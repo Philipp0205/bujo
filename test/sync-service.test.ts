@@ -628,3 +628,35 @@ test("priority: a title edit keeps a PRIORITY:2 set in another app, and only an 
     assert.equal(stored(ctx.fake).includes("PRIORITY"), false);
   });
 });
+
+test("agent: an agent task is a VTODO with CATEGORIES:agent through create, done and back, and the flag off removes only that tag", async () => {
+  await withSync(async (ctx) => {
+    const created = make(ctx, { agent: true });
+    ctx.service.enqueue(USER_ID, created);
+    await ctx.service.idle();
+    assert.equal(reread(ctx, created.id).sync, "synced");
+    assert.ok(stored(ctx.fake).includes("CATEGORIES:agent"));
+    ctx.fake.touch(BOX, "uid-1.ics", stored(ctx.fake).replace("CATEGORIES:agent", "CATEGORIES:Haushalt,agent"));
+
+    const done = ctx.entries.update(USER_ID, created.id, { type: "done" }, NOW)!;
+    assert.equal(done.agent, true);
+    ctx.service.enqueue(USER_ID, done);
+    await ctx.service.idle();
+    assert.equal(reread(ctx, created.id).sync, "synced");
+    assert.ok(stored(ctx.fake).includes("STATUS:COMPLETED") && stored(ctx.fake).includes("CATEGORIES:Haushalt,agent"));
+
+    const plain = ctx.entries.update(USER_ID, created.id, { type: "task", agent: false }, NOW)!;
+    ctx.service.enqueue(USER_ID, plain);
+    await ctx.service.idle();
+    assert.equal(reread(ctx, created.id).sync, "synced");
+    assert.ok(stored(ctx.fake).includes("CATEGORIES:Haushalt") && !stored(ctx.fake).includes("agent"));
+  });
+});
+
+test("agent: a plain task create writes no CATEGORIES even when it has tags", async () => {
+  await withSync(async (ctx) => {
+    ctx.service.enqueue(USER_ID, make(ctx));
+    await ctx.service.idle();
+    assert.equal(stored(ctx.fake).includes("CATEGORIES"), false);
+  });
+});

@@ -41,7 +41,7 @@
   /** The server refused the change: the row goes back to what it was, with a short line saying so. */
   function refused(host, entry) {
     delete busy[entry.id];
-    L.done.flip.apply(L.done.flip.rowOf(entry.id), entry.type, marked(host, entry, entry.type));
+    L.done.flip.apply(L.done.flip.rowOf(entry.id), entry.type, marked(host, entry, entry.type), entry.agent);
     L.toast.show(L.copy.errors.actionFailed, 'fail');
   }
 
@@ -51,7 +51,7 @@
     var type = owner && L.done.model.next(owner.entry.type);
     if (!type || busy[id] || owner.selecting()) return;
     busy[id] = true;
-    L.done.flip.apply(L.done.flip.rowOf(id), type, marked(owner.host, owner.entry, type));
+    L.done.flip.apply(L.done.flip.rowOf(id), type, marked(owner.host, owner.entry, type), owner.entry.agent);
     L.feel.feedback.cue('check');
     L.outbox.save.update(owner.entry, { type: type }).then(function (next) { saved(owner.host, id, next); }, function () { refused(owner.host, owner.entry); });
   }

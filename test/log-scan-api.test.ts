@@ -361,6 +361,25 @@ test("apply: a paper line without * leaves an important entry important, and imp
   });
 });
 
+test("apply: a ^ line creates an agent task, a kept x leaves the flag, and a plain bullet clears it", async () => {
+  await withLogScan(async (ctx) => {
+    const first = await scanLines(ctx, [line("none", "20.11.2026"), line("^", "Backup testen"), line("•", "Brot kaufen")]);
+    await applyTo(ctx, first, [{ id: "l2", type: "task", title: "Backup testen", agent: true }, { id: "l3", type: "task", title: "Brot kaufen", agent: false }]);
+    const agentOf = async (title: string) => ((await entriesOf(ctx.base, ctx.signed)) as Array<{ title: string; agent?: boolean; type: string }>).find((e) => e.title === title)!;
+    assert.equal((await agentOf("Backup testen")).agent, true);
+    assert.equal((await agentOf("Brot kaufen")).agent, false);
+    const closed = await scanLines(ctx, [line("none", "20.11.2026"), line("x", "Backup testen")]);
+    await applyTo(ctx, closed, [{ id: "l2", type: "done", title: "Backup testen" }]);
+    assert.deepEqual([(await agentOf("Backup testen")).type, (await agentOf("Backup testen")).agent], ["done", true], "an x cannot show the flag, so it stays");
+    const plain = await scanLines(ctx, [line("none", "20.11.2026"), line("•", "Backup testen")]);
+    await applyTo(ctx, plain, [{ id: "l2", type: "task", title: "Backup testen", agent: false }]);
+    assert.deepEqual([(await agentOf("Backup testen")).type, (await agentOf("Backup testen")).agent], ["task", false], "a plain bullet clears it");
+    const made = await scanLines(ctx, [line("none", "20.11.2026"), line("x", "Neu erledigt")]);
+    await applyTo(ctx, made, [{ id: "l2", type: "done", title: "Neu erledigt" }]);
+    assert.equal((await agentOf("Neu erledigt")).agent, false, "created from an x: not an agent task");
+  });
+});
+
 test("apply: a bad request writes nothing at all", async () => {
   await withLogScan(async ({ base, ocr, signed }) => {
     ocr.setLines(PAGE);

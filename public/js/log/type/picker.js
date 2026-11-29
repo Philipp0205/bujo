@@ -20,20 +20,26 @@
     overlay = null;
   }
 
-  /** Applies a plain type: a flip between task and done is the one-tap toggle, any other type is a saved change. */
+  /** Applies a plain type: a flip between task and done is the one-tap toggle (it keeps the agent flag), any other type is a saved change. */
   function apply(entry, type) {
     var flips = (entry.type === 'task' && type === 'done') || (entry.type === 'done' && type === 'task');
     if (flips) L.done.toggle.toggle(entry.id);
     else L.move.pick.save(entry, { type: type }).catch(L.move.pick.fail);
   }
 
+  /** Agent or Task was picked: both are a task, and the pick sets the agent flag on or off. */
+  function applyTask(entry, kind) {
+    L.move.pick.save(entry, L.ink.bulletModel.fieldsOf(kind)).catch(L.move.pick.fail);
+  }
+
   /** A type was picked for an entry: the picker closes, then the type applies, or the move chooser opens for > and <. */
-  function pick(entry, type) {
+  function pick(entry, kind) {
     close();
-    if (type === entry.type) return;
-    if (L.move.model.KINDS.migrate === type) L.move.pick.chooseMove(entry, 'migrate');
-    else if (L.move.model.KINDS.schedule === type) L.move.pick.chooseMove(entry, 'schedule');
-    else apply(entry, type);
+    if (kind === L.ink.bulletModel.kindOf(entry)) return;
+    if (L.move.model.KINDS.migrate === kind) L.move.pick.chooseMove(entry, 'migrate');
+    else if (L.move.model.KINDS.schedule === kind) L.move.pick.chooseMove(entry, 'schedule');
+    else if (kind === 'agent' || (kind === 'task' && entry.agent)) applyTask(entry, kind);
+    else apply(entry, kind);
   }
 
   /** The important switch: a full-width row under the types, a * and the word. It flips the flag at once and leaves the type alone. */
@@ -85,7 +91,7 @@
   function card(entry) {
     var types = L.inline.type.order().filter(function (type) { return !(entry.collectionId && movesDay(type)); });
     return h('div', { class: 'type-chooser', role: 'group', 'aria-label': L.copy.inline.typeChooser, 'data-testid': 'type-chooser' },
-      types.map(function (type) { return L.inline.type.option(type, entry.type, function () { pick(entry, type); }); }),
+      types.map(function (type) { return L.inline.type.option(type, L.ink.bulletModel.kindOf(entry), function () { pick(entry, type); }); }),
       importantToggle(entry),
       collectionRow(entry),
       fileable(entry) ? noteRow(entry) : null);

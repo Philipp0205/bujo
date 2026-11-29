@@ -203,7 +203,7 @@ test("type set through the marker, tag, day and time through the bar are saved w
   await page.keyboard.type("Zahnarzt");
 
   await page.getByTestId("type-marker").click();
-  await expect(page.locator(".type-chooser .type-option")).toHaveCount(6);
+  await expect(page.locator(".type-chooser .type-option")).toHaveCount(7);
   await expect(line(page)).toHaveValue("Zahnarzt");
   await page.locator('.type-chooser .type-option[data-type="event"]').click();
   await expect(page.getByTestId("type-chooser")).toHaveCount(0);

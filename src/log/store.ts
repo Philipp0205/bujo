@@ -6,6 +6,12 @@ import { originOf } from "./origin.ts";
 import { settleHorizon } from "./horizon.ts";
 import { createNotebookStore } from "./notebooks.ts";
 import type { DateRange, Entry, EntryHorizon, EntryPatch, EntrySection, MoveDirection, NewEntry, NoteKind, RemoteLink, ScanEntry, ScanSnapshot, SyncChange, TagUse } from "./types.ts";
+import { AGENT_TYPES } from "./types.ts";
+
+/** 1 when the flag is set on a type that can be an agent task, else 0: a note or an event quietly drops it. */
+function agentBit(type: string, agent: boolean | undefined): number {
+  return agent && (AGENT_TYPES as readonly string[]).includes(type) ? 1 : 0;
+}
 
 /** A row with the scan provenance columns: the store reads them to derive onPaper, and listScan to hand out the snapshot. */
 type Row = {
@@ -22,6 +28,7 @@ type Row = {
   collection_id: string | null;
   notebook_id: string | null;
   important: number;
+  agent: number;
   has_photo: number;
   sync: Entry["sync"];
   sync_error: string | null;
@@ -115,7 +122,7 @@ export type EntryStore = {
 
 /** The entry columns, the scan provenance (read to derive onPaper, never sent), the tag list as JSON (in written order) and a flag for a stored photo (the bytes are never selected here). */
 const COLUMNS =
-  "id, date, horizon, time, type, title, body, note_kind, section, collection_id, notebook_id, important, sync, sync_error, position, paper_page, indent, created_at, updated_at, " +
+  "id, date, horizon, time, type, title, body, note_kind, section, collection_id, notebook_id, important, agent, sync, sync_error, position, paper_page, indent, created_at, updated_at, " +
   "scan_key, scan_type, scan_title, scan_tags, scan_time, scan_at, origin, " +
   "(SELECT json_group_array(tag) FROM (SELECT tag FROM entry_tags WHERE entry_id = entries.id ORDER BY position)) AS tags_json, " +
   "EXISTS (SELECT 1 FROM entry_photos WHERE entry_id = entries.id) AS has_photo";
@@ -188,6 +195,7 @@ function toEntry(row: Row): Entry {
     collectionId: row.collection_id ?? null,
     notebookId: row.body ? (row.notebook_id ?? null) : null,
     important: Number(row.important) === 1,
+    agent: Number(row.agent) === 1,
     hasPhoto: Number(row.has_photo) === 1,
     sync: row.sync,
     syncError: row.sync_error,
@@ -392,7 +400,7 @@ export function createEntryStore(db: Db): EntryStore {
       const placed = settleHorizon(input, horizon);
       inTransaction(db, () => {
         db.prepare(
-          "INSERT INTO entries (id, user_id, date, horizon, time, type, title, body, note_kind, section, collection_id, important, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO entries (id, user_id, date, horizon, time, type, title, body, note_kind, section, collection_id, important, agent, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).run(
           id,
           userId,
@@ -406,6 +414,7 @@ export function createEntryStore(db: Db): EntryStore {
           input.section ?? null,
           collectionId,
           input.important ? 1 : 0,
+          agentBit(placed.type, input.agent),
           nextPosition(userId, { collectionId, date: placed.date, horizon }),
           now,
           now,
@@ -427,7 +436,7 @@ export function createEntryStore(db: Db): EntryStore {
       const indent = stays ? next.indent : (patch.indent ?? 0);
       inTransaction(db, () => {
         db.prepare(
-          "UPDATE entries SET date = ?, horizon = ?, time = ?, type = ?, title = ?, body = ?, note_kind = ?, section = ?, collection_id = ?, important = ?, position = ?, paper_page = ?, indent = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          "UPDATE entries SET date = ?, horizon = ?, time = ?, type = ?, title = ?, body = ?, note_kind = ?, section = ?, collection_id = ?, important = ?, agent = ?, position = ?, paper_page = ?, indent = ?, updated_at = ? WHERE user_id = ? AND id = ?",
         ).run(
           next.date,
           next.horizon,
@@ -439,6 +448,7 @@ export function createEntryStore(db: Db): EntryStore {
           next.section ?? null,
           collectionId,
           next.important ? 1 : 0,
+          agentBit(next.type, next.agent),
           position,
           // Another day is another sheet of paper: the entry is not on that page, so it goes to the end as unwritten.
           stays ? current.page : null,

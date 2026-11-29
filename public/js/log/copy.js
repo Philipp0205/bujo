@@ -14,8 +14,8 @@
     notSynced: 'not synced',
     queued: 'waiting to send',
     done: {
-      /** The accessible name of the bullet button, by the entry's current type: what a tap on it does. */
-      toggle: { task: 'Mark as done', done: 'Mark as not done' }
+      /** The accessible name of the bullet button, by the bullet kind the entry shows: what a tap on it does. */
+      toggle: { task: 'Mark as done', agent: 'Mark agent task as done', done: 'Mark as not done' }
     },
     offline: {
       hint: 'You\u2019re offline. New entries will be sent when you are back.',
@@ -83,6 +83,7 @@
     retry: 'Try again',
     typeLabels: {
       task: 'Task',
+      agent: 'Agent',
       note: 'Note',
       event: 'Event',
       done: 'Done',
@@ -90,6 +91,8 @@
       scheduled: 'Scheduled',
       dropped: 'Dropped'
     },
+    /** The spoken name of a bullet on a row, by bullet kind. An open agent task is named as one; every other kind uses its type label. */
+    bulletName: function (kind) { return kind === 'agent' ? 'Agent task' : L.copy.typeLabels[kind]; },
     important: {
       /** The toggle in the long-press type picker, and the spoken name of the * in the margin. */
       toggle: 'Important',
