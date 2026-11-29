@@ -2,7 +2,7 @@
  * What the suggestion strip offers for the word at the caret. Pure: no DOM, no fetch. Needs fuzzy.js, dates.js (suggest),
  * tags.js and copy.js.
  *
- * optionsFor(token, line, pool, today) answers a list of { kind, label, hint, insert, value }:
+ * options.tags(query, line, pool) and options.dates(query, today) answer a list of { kind, label, hint, insert, value }:
  *   kind 'tag'   an existing tag, label "#name", insert "#name" (its own spelling). Tags the line has already are left out.
  *   kind 'new'   "use #typed" for a valid word that is no tag yet, always last
  *   kind 'date'  a day, label "Mo 23.11.", hint "morgen", insert "@23.11." (see dates.js)
@@ -50,10 +50,5 @@
     return days.concat(months);
   }
 
-  /** The options for a token ({ kind: 'tag' | 'date', query }). */
-  function optionsFor(token, line, pool, today) {
-    return token.kind === 'tag' ? tagOptions(token.query, line, pool) : dateOptions(token.query, today);
-  }
-
-  L.suggest.options = { optionsFor: optionsFor };
+  L.suggest.options = { tags: tagOptions, dates: dateOptions };
 })();
