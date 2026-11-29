@@ -9,15 +9,15 @@
 
   var P = window.BujoPlugins;
 
-  /** One symbol item; the text is the clipboard bullet and is left out when the kind has none. */
-  function symbol(kind, order, sprite, flags, text, draw) {
-    var item = { id: 'bujo.bullets.' + kind, kind: kind, order: order, sprite: sprite, writable: flags.writable, scan: true, draw: draw };
+  /** One symbol item. Every bullet is offered in scan review; the text is the clipboard bullet and is left out when the kind has none. */
+  function symbol(kind, order, sprite, writable, text, draw) {
+    var item = { id: 'bujo.bullets.' + kind, kind: kind, order: order, sprite: sprite, writable: writable, scan: true, draw: draw };
     if (text !== undefined) item.text = text;
     return item;
   }
 
-  var WRITE = { writable: true };
-  var SCAN_ONLY = { writable: false };
+  var WRITE = true;
+  var SCAN_ONLY = false;
 
   /** The eight bullets, in the order the pickers list them (dropped last, it is only offered where a scan is reviewed). */
   function symbols() {
