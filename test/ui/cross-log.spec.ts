@@ -70,7 +70,15 @@ const dest = (page: Page, key: string) => move(page).locator(`[data-dest="${key}
 
 /** Opens the log (or a link into it) and waits until its scripts are wired, so a tap is heard. */
 async function openLog(page: Page, query = ""): Promise<void> {
-  await page.goto(`${app.baseUrl}/${query}`);
+  const url = `${app.baseUrl}/${query}`;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.goto(url);
+      break;
+    } catch (error) {
+      if (attempt >= 2 || !String(error).includes("ERR_ABORTED")) throw error;
+    }
+  }
   await expect(switcher(page)).toBeVisible();
   await page.waitForFunction(() => !!document.querySelector(".paper-add, .month-calendar"));
 }
@@ -332,8 +340,9 @@ test("moving back to the old day takes its trace away", async ({ page }) => {
   await chooseMove(page, "Hin und zurück", "scheduled");
   await move(page).getByTestId("move-date").fill(day(1));
   await expect(traceRows(page)).toHaveCount(1);
+  await expect(page.getByTestId("edit-sheet")).toBeHidden();
 
-  await page.goto(`${app.baseUrl}/?day=${day(1)}`);
+  await openLog(page, `?day=${day(1)}`);
   await live(page, "Hin und zurück").click();
   await marker(page).click();
   await chooser(page).locator('.type-option[data-type="scheduled"]').click();

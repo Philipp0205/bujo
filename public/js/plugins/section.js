@@ -27,7 +27,13 @@
     return button;
   }
 
-  /** One row: the texts on the left, the switch on the right. */
+  /** The right-hand control: the switch, or a quiet "Always on" label for a core plugin. */
+  function control(entry) {
+    if (entry.core) return h('span', { class: 'bj-plugin-core ak-row-sub', 'data-plugin-core': entry.manifest.id }, P.copy.alwaysOn);
+    return toggle(entry.manifest, entry.enabled);
+  }
+
+  /** One row: the texts on the left, the switch (or the core label) on the right. */
   function row(entry) {
     var m = entry.manifest;
     return h('li', { class: 'bj-plugin-row', 'data-plugin-id': m.id },
@@ -35,7 +41,7 @@
         h('p', { class: 'ak-row-title' }, m.name),
         h('p', { class: 'ak-row-sub' }, m.description),
         h('p', { class: 'ak-row-sub' }, P.copy.version(m.version))),
-      toggle(m, entry.enabled));
+      control(entry));
   }
 
   /** The settings section: a title, one line of hint and the list of plugins. */

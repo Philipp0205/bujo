@@ -31,9 +31,9 @@
       try { backend.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { /* blocked store: the choice lasts until reload */ }
     }
 
-    /** Whether a plugin is on: registered, and not switched off. */
+    /** Whether a plugin is on: registered, and either core (always on) or not switched off. */
     function isEnabled(id) {
-      return !!plugins[id] && readState()[id] !== false;
+      return !!plugins[id] && (plugins[id].manifest.core === true || readState()[id] !== false);
     }
 
     function emit(id, enabled) {
@@ -72,6 +72,7 @@
     /** Switches a plugin on or off, saves it, activates or deactivates it and tells the listeners. */
     function setEnabled(id, enabled) {
       if (!plugins[id]) throw new Error('Unknown plugin: ' + id);
+      if (!enabled && plugins[id].manifest.core === true) throw new Error('Core plugin cannot be switched off: ' + id);
       var state = readState();
       state[id] = !!enabled;
       writeState(state);
@@ -79,9 +80,9 @@
       emit(id, !!enabled);
     }
 
-    /** Every registered plugin as { manifest, enabled }, in registration order, for Settings. */
+    /** Every registered plugin as { manifest, enabled, core }, in registration order, for Settings. */
     function list() {
-      return order.map(function (id) { return { manifest: plugins[id].manifest, enabled: isEnabled(id) }; });
+      return order.map(function (id) { return { manifest: plugins[id].manifest, enabled: isEnabled(id), core: plugins[id].manifest.core === true }; });
     }
 
     /** The contributions of one type (views, commands, renderers, scanParsers) from enabled plugins only, each tagged with its plugin id. */
