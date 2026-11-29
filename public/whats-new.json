@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-11-29-migrate-schedule",
+    "date": "2026-11-29",
+    "title": "Moved, scheduled and tomorrow are now separate",
+    "bullets": [
+      "Moved (>) takes a task to the next monthly log or into a collection.",
+      "Scheduled (<) sets a task for a month of the future log, or for a date.",
+      "Move to tomorrow is its own action and leaves no mark."
+    ]
+  },
+  {
     "id": "2026-11-29-agent-bullet",
     "date": "2026-11-29",
     "title": "A new ^ bullet for tasks for agents",

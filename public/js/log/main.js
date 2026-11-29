@@ -222,6 +222,8 @@
   function takeSaved(entry, kind, old) {
     var at = state.server.findIndex(function (item) { return item.id === entry.id; });
     if (entry.collectionId) {
+      var from = at >= 0 ? state.server[at] : old;
+      if (from) state.serverTraces = L.move.traces.afterFiled(state.serverTraces, from, kind);
       if (at >= 0) state.server.splice(at, 1);
       return;
     }

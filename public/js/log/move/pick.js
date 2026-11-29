@@ -2,7 +2,7 @@
  * The move of a closed row: what a row swipe does once it commits. It opens the move chooser on the log (a paper overlay), and a pick goes
  * on the entry the way a pick in the editor does: the model puts the place on a line, the change is saved through the outbox, and a real
  * move leaves its trace. Closing the chooser with no pick changes nothing. No fetch of its own.
- * Needs inline/model.js, move/model.js, move/chooser.js, outbox/save.js, toast.js and copy.js.
+ * Needs inline/model.js, move/model.js, move/chooser.js, collections/chooser.js, outbox/save.js, toast.js and copy.js.
  * host: entries() the entries on screen, today(), upsert(entry, kind) to take the saved entry, remove(id, note) to forget one that left (note is the note that took it, to refresh), paint() to redraw the page after it.
  * Every page that shows rows (the log, a collection page) wires its own host; a call goes to the host that holds the entry.
  * The migration review (migrate/sheet.js) uses move(), choose() and drop() too, so a kept or scheduled task takes the same path as a swipe.
@@ -57,12 +57,30 @@
     move(entry, kind, target).catch(fail);
   }
 
-  /** Opens the chooser (a paper overlay) for an entry. A pick goes to onPick(place), closing it with no pick calls nothing. noHere leaves out "this day". */
-  function choose(entry, kind, onPick, noHere) {
+  /** Opens the chooser (a paper overlay) for an entry. A pick goes to onPick(place), the collection choice of a migration to onCollection(); closing it with no pick calls nothing. */
+  function choose(entry, kind, onPick, onCollection) {
     var line = L.inline.model.fromEntry(entry);
-    var choices = L.move.model.options(line, kind, hostOf(entry.id).today());
-    if (noHere) choices.here = false;
-    L.move.chooser.open({ kind: kind, overlay: true, choices: choices, selected: null, today: hostOf(entry.id).today(), onPick: onPick });
+    var today = hostOf(entry.id).today();
+    L.move.chooser.open({
+      kind: kind, overlay: true, choices: L.move.model.options(line, kind, today), selected: null, today: today, onPick: onPick, onCollection: onCollection
+    });
+  }
+
+  /** The entry is filed into a collection as a migration: a plain task there, a > trace on the page it left. Resolves with the saved entry. */
+  function toCollection(entry, collectionId) {
+    return save(entry, L.move.model.collectionBody(entry, collectionId));
+  }
+
+  /** The collection choice of a migration: the chooser of collections opens (the same paper look), and the pick files the entry. */
+  function chooseCollection(entry, onSaved) {
+    L.move.chooser.close();
+    L.collections.chooser.open({ entry: entry, onSaved: function (body) { onSaved(body.collectionId); } });
+  }
+
+  /** "Move to tomorrow": the entry goes to the next daily log as a plain task, with no > or < mark and no trace. Resolves with the saved entry. */
+  function moveTomorrow(entry) {
+    var line = L.inline.model.fromEntry(entry);
+    return move(entry, 'tomorrow', L.move.model.tomorrow(line, hostOf(entry.id).today()));
   }
 
   /** Opens the chooser for the entry of a swiped row, in the kind the swipe asked for. */
@@ -74,7 +92,9 @@
 
   /** Opens the chooser for an entry and moves it on a pick. Also the path of the type picker's > and <. */
   function chooseMove(entry, kind) {
-    choose(entry, kind, function (target) { pick(entry, kind, target); });
+    choose(entry, kind, function (target) { pick(entry, kind, target); }, function () {
+      chooseCollection(entry, function (collectionId) { toCollection(entry, collectionId).catch(fail); });
+    });
   }
 
   /** The entry is struck out as no longer relevant: it stays on its day with the same id, as a dropped line. */
@@ -101,5 +121,5 @@
     L.move.swipe.init({ root: options.root, active: function () { return !options.select.on(); }, holding: heldForDrag, onSwipe: open });
   }
 
-  L.move.pick = { init: init, move: move, choose: choose, chooseMove: chooseMove, save: save, drop: drop, gone: gone, fail: fail, entryOf: entryOf };
+  L.move.pick = { init: init, move: move, choose: choose, chooseMove: chooseMove, chooseCollection: chooseCollection, toCollection: toCollection, moveTomorrow: moveTomorrow, save: save, drop: drop, gone: gone, fail: fail, entryOf: entryOf };
 })();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { openDetails, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { openDetails, pinClock, pinnedDay, pinnedLastDay, pinnedMonth, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 import { openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -186,11 +186,13 @@ test("moving an agent task keeps its id, leaves a trace and the moved entry is s
   await option(page, "migrated").click();
   const chooser = page.getByTestId("move-chooser");
   await expect(chooser).toHaveAttribute("data-kind", "migrate");
-  await chooser.locator(`[data-dest="day:${pinnedDay(1)}"]`).click();
+  await chooser.locator(`[data-dest="month:${pinnedMonth(1)}"]`).click();
   await expect(page.getByTestId("trace-row")).toHaveAttribute("data-trace", "migrated");
 
-  await expect.poll(async () => (await saved(page, "Agent wandert"))[0]?.date).toBe(pinnedDay(1));
-  expect((await saved(page, "Agent wandert"))[0]).toMatchObject({ id, type: "task", agent: true });
+  await expect.poll(async () => {
+    const response = await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedDay(0)}&to=${pinnedLastDay(1)}`);
+    return ((await response.json()).entries as Array<{ id: string; date: string; horizon: string; type: string; agent: boolean }>).find((entry) => entry.id === id);
+  }).toMatchObject({ id, date: pinnedLastDay(1), horizon: "month-task", type: "task", agent: true });
 });
 
 // A 1x1 PNG. The fake OCR service ignores the pixels and answers the lines the test sets.

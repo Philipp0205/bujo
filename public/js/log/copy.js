@@ -66,15 +66,17 @@
       /** The accessible name of a trace row's glyph: what the line on this page says happened to the entry. */
       traceLabel: { migrated: 'Moved', scheduled: 'Scheduled' },
       chooserLabel: 'Choose where the entry goes',
-      migrateTitle: 'Move to',
+      migrateTitle: 'Move on to',
       scheduleTitle: 'Schedule for',
-      thisDay: 'This day',
-      today: 'Today',
-      nextDay: 'Next day',
-      pickDay: 'Pick a day',
-      pickDayLabel: 'Day to move to',
-      thisMonth: 'This month',
+      nextMonthly: 'Next monthly log',
+      collection: 'A collection',
+      scheduleHint: 'Pick a month of the future log',
+      pickDay: 'Or a date',
+      pickDayLabel: 'Date to schedule for',
       futureHeading: 'Future months',
+      /** The "Move to tomorrow" action: its own move, with no > or < mark. */
+      tomorrow: 'Move to tomorrow',
+      tomorrowHint: 'To the next daily log, no mark',
       /** The aria name of a future month chip: the full month name and year. */
       monthLabel: function (month) { return L.copy.horizon.monthName(month); }
     },
@@ -120,13 +122,16 @@
       keep: 'Keep',
       keepHint: 'Move it to today',
       schedule: 'Schedule',
-      scheduleHint: 'Pick a later day or month',
+      scheduleHint: 'Set it for a month of the future log',
+      tomorrow: 'Move to tomorrow',
+      tomorrowHint: 'To the next daily log',
       drop: 'Drop',
       dropHint: 'Not relevant any more',
       keepAll: 'Keep all remaining',
       close: 'Close',
       kept: function (count) { return count + ' kept'; },
       scheduled: function (count) { return count + ' scheduled'; },
+      movedTomorrow: function (count) { return count + ' moved to tomorrow'; },
       dropped: function (count) { return count + ' dropped'; }
     },
     remind: {

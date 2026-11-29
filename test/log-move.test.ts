@@ -148,3 +148,75 @@ test("PATCH refuses a trace alone and a bad trace kind with a 400", async () => 
     assert.equal((await api(base, "GET", `/api/entries?from=2026-11-01&to=2026-11-30`, { headers })).json.entries[0].date, "2026-11-20");
   });
 });
+
+/** A collection row to file entries on, made straight in the db. */
+function collection(db: Db, id = "col-1"): string {
+  db.prepare("INSERT INTO collections (id, user_id, name, created_at) VALUES (?, ?, ?, ?)").run(id, USER, "Books", 1);
+  return id;
+}
+
+test("filing on a collection with a > trace leaves the trace on the old page, and the date it keeps does not clear it", () => {
+  const { db, store, traces } = setup();
+  const made = store.create(USER, entry({ title: "Buch" }), 100);
+  const filed = updateEntry(db, USER, made.id, { collectionId: collection(db), trace: "migrated" }, 200)!;
+  assert.equal(filed.id, made.id);
+  assert.equal(filed.collectionId, "col-1");
+  assert.deepEqual({ date: filed.date, horizon: filed.horizon }, { date: "2026-11-20", horizon: "day" });
+  assert.deepEqual(traces.list(USER, RANGE).map((trace) => [trace.entryId, trace.date, trace.horizon, trace.kind, trace.title]), [[made.id, "2026-11-20", "day", "migrated", "Buch"]]);
+});
+
+test("filing on a collection with no trace asked leaves none, and a repeat adds no second trace", () => {
+  const { db, store, traces } = setup();
+  const a = store.create(USER, entry({ title: "A" }), 100);
+  const b = store.create(USER, entry({ title: "B" }), 100);
+  const id = collection(db);
+  updateEntry(db, USER, a.id, { collectionId: id }, 200);
+  assert.equal(traces.list(USER, RANGE).length, 0);
+  updateEntry(db, USER, b.id, { collectionId: id, trace: "migrated" }, 200);
+  updateEntry(db, USER, b.id, { collectionId: id, trace: "migrated" }, 300);
+  assert.equal(traces.list(USER, RANGE).length, 1);
+});
+
+test("taking an entry back to the log on the page its trace stands on clears that trace", () => {
+  const { db, store, traces } = setup();
+  const made = store.create(USER, entry(), 100);
+  updateEntry(db, USER, made.id, { collectionId: collection(db), trace: "migrated" }, 200);
+  assert.equal(traces.list(USER, RANGE).length, 1);
+  updateEntry(db, USER, made.id, { collectionId: null }, 300);
+  assert.equal(traces.list(USER, RANGE).length, 0);
+});
+
+test("a move to tomorrow keeps the id, leaves no trace and is a plain task on the next day", () => {
+  const { db, store, traces } = setup();
+  const made = store.create(USER, entry({ type: "scheduled" }), 100);
+  const moved = updateEntry(db, USER, made.id, { date: "2026-11-21", horizon: "day", type: "task" }, 200)!;
+  assert.deepEqual({ id: moved.id, date: moved.date, horizon: moved.horizon, type: moved.type }, { id: made.id, date: "2026-11-21", horizon: "day", type: "task" });
+  assert.equal(traces.list(USER, RANGE).length, 0);
+});
+
+test("a > to the next monthly log is a month-task with a > trace, and a < to a date is a scheduled day entry with a < trace", () => {
+  const { db, store, traces } = setup();
+  const a = store.create(USER, entry({ title: "A" }), 100);
+  const b = store.create(USER, entry({ title: "B" }), 100);
+  const next = updateEntry(db, USER, a.id, { date: "2026-12-31", horizon: "month-task", type: "task", trace: "migrated" }, 200)!;
+  assert.deepEqual({ date: next.date, horizon: next.horizon, type: next.type }, { date: "2026-12-31", horizon: "month-task", type: "task" });
+  const dated = updateEntry(db, USER, b.id, { date: "2026-12-14", horizon: "day", type: "scheduled", trace: "scheduled" }, 200)!;
+  assert.deepEqual({ date: dated.date, horizon: dated.horizon, type: dated.type }, { date: "2026-12-14", horizon: "day", type: "scheduled" });
+  assert.deepEqual(traces.list(USER, RANGE).map((trace) => [trace.entryId, trace.kind]).sort(), [[a.id, "migrated"], [b.id, "scheduled"]].sort());
+});
+
+test("PATCH files an entry on a collection with a > trace: the trace shows on its day, the entry is off the day list", async () => {
+  await withApp(demoSource(), async ({ base }) => {
+    const { headers } = await signUp(base);
+    const made = await api(base, "POST", "/api/entries", { body: { date: "2026-11-20", type: "task", title: "Ins Regal" }, headers });
+    const id = made.json.entry.id as string;
+    const col = (await api(base, "POST", "/api/collections", { body: { name: "Books" }, headers })).json.collection.id as string;
+    const patch = await api(base, "PATCH", `/api/entries/${id}`, { body: { collectionId: col, trace: "migrated" }, headers });
+    assert.equal(patch.status, 200);
+    assert.equal(patch.json.entry.collectionId, col);
+    const day = await api(base, "GET", "/api/entries?from=2026-11-20&to=2026-11-20&traces=1", { headers });
+    assert.deepEqual(day.json.entries, []);
+    assert.deepEqual(day.json.traces.map((t: { entryId: string; kind: string }) => [t.entryId, t.kind]), [[id, "migrated"]]);
+  });
+});
+

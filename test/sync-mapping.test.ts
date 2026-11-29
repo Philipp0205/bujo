@@ -62,6 +62,13 @@ test("a month or future task, done or migrated entry has DUE = the last day of i
   assert.equal(todoShape({ type: "scheduled", title: "t", date: "2026-12-14", horizon: "month-calendar" }).due, "2026-12-14");
 });
 
+test("the moves: a < to a date keeps DUE of that day, a > to the next monthly log has DUE = its last day, a move to tomorrow has none", () => {
+  assert.equal(todoShape({ type: "scheduled", title: "t", date: "2026-12-14", horizon: "day" }).due, "2026-12-14");
+  assert.equal(todoShape({ type: "task", title: "t", date: "2026-12-31", horizon: "month-task" }).due, "2026-12-31");
+  assert.equal(todoShape({ type: "task", title: "t", date: "2027-02-28", horizon: "future" }).due, "2027-02-28");
+  assert.equal(todoShape({ type: "task", title: "t", date: "2026-11-16", horizon: "day" }).due, null);
+});
+
 test("dropped: STATUS:CANCELLED as a VTODO, no COMPLETED, no DUE on a day", () => {
   const lines = icsOf("dropped");
   assert.ok(lines.includes("STATUS:CANCELLED"));

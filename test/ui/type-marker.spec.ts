@@ -140,7 +140,7 @@ test("Back closes the chooser first, then the sheet", async ({ page }) => {
   await expect(page.getByTestId("edit-sheet")).toBeHidden();
 });
 
-test("an existing entry set to scheduled asks where it goes, and This day keeps its date with no trace", async ({ page }) => {
+test("an existing entry set to scheduled asks for a future-log month, and a date pick schedules it with a < trace", async ({ page }) => {
   const created = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: day(2), type: "task", title: "Marker Termin" } });
   expect(created.status()).toBe(201);
   await page.goto(`${app.baseUrl}/?day=${day(2)}`);
@@ -152,20 +152,14 @@ test("an existing entry set to scheduled asks where it goes, and This day keeps 
   const move = page.getByTestId("move-chooser");
   await expect(move).toBeVisible();
   await expect(move).toHaveAttribute("data-kind", "schedule");
+  await expect(move.locator('[data-dest="here"]')).toHaveCount(0);
   await expect(title(page)).toBeFocused();
-  await move.locator('[data-dest="here"]').click();
+  await move.getByTestId("move-date").fill(day(5));
   await expect(move).toHaveCount(0);
 
-  await expect(marker(page).locator("use")).toHaveAttribute("href", "#g-sched");
-  await page.locator(".inline-bar [data-key=date]").click();
-  await expect(page.locator('.inline-pop input[name="date"]')).toHaveValue(day(2));
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-
   await expect(page.getByTestId("edit-sheet")).toBeHidden();
-  await expect(row(page, "Marker Termin")).toHaveAttribute("data-type", "scheduled");
-  await expect(page.getByTestId("trace-row")).toHaveCount(0);
-  expect((await serverEntries(page, "Marker Termin"))[0]).toMatchObject({ type: "scheduled", date: day(2) });
+  await expect(page.getByTestId("trace-row")).toHaveAttribute("data-trace", "scheduled");
+  expect((await serverEntries(page, "Marker Termin"))[0]).toMatchObject({ type: "scheduled", date: day(5) });
 });
 
 test("offline, a type picked from the marker is queued with the entry and shown as waiting to send", async ({ page }) => {

@@ -53,7 +53,7 @@ async function entryOf(page: Page, text: string): Promise<Entry> {
 const review = (page: Page) => page.getByTestId("migrate-review");
 const prompt = (page: Page) => page.getByTestId("migrate-prompt");
 const item = (page: Page) => page.getByTestId("migrate-item");
-const act = (page: Page, name: "keep" | "schedule" | "drop") => page.getByTestId(`migrate-${name}`);
+const act = (page: Page, name: "keep" | "schedule" | "tomorrow" | "drop") => page.getByTestId(`migrate-${name}`);
 const chooser = (page: Page) => page.getByTestId("move-chooser");
 const live = (page: Page, text: string) => page.locator(".paper-row:not(.paper-trace)", { hasText: text });
 const traceRows = (page: Page) => page.getByTestId("trace-row");
@@ -161,6 +161,24 @@ test("Schedule opens the schedule chooser, closing it leaves the task open, a pi
   expect((await stored(page)).traces).toEqual([expect.objectContaining({ entryId: id, date: day(-2), kind: "scheduled" })]);
   await openLog(page, `?day=${day(-2)}`);
   await expect(traceRows(page)).toHaveAttribute("data-trace", "scheduled");
+});
+
+test("Move to tomorrow sits beside Keep, Schedule and Drop: the next daily log, same id, no trace, and Keep still means today", async ({ page }) => {
+  const id = await seed(page, { date: day(-2), title: "Auf morgen schieben" });
+  await openLog(page);
+  await prompt(page).click();
+  await expect(act(page, "tomorrow")).toContainText("Move to tomorrow");
+  await expect(act(page, "keep")).toContainText("Move it to today");
+  await act(page, "tomorrow").click();
+  await expect(page.getByTestId("migrate-tomorrow")).toHaveText("1 moved to tomorrow");
+  await closeReview(page);
+
+  // Move to tomorrow is tomorrow from today, even when the task is from an earlier day. Keep still means today.
+  expect(await entryOf(page, "Auf morgen schieben")).toMatchObject({ id, date: day(1), horizon: "day", type: "task" });
+  expect((await stored(page)).traces).toHaveLength(0);
+  await openLog(page, `?day=${day(-2)}`);
+  await expect(traceRows(page)).toHaveCount(0);
+  await expect(live(page, "Auf morgen schieben")).toHaveCount(0);
 });
 
 test("Drop strikes the task through on its old day: same id, not done, not on today, no trace", async ({ page }) => {
