@@ -17,6 +17,8 @@
     theme: { name: 'Theme', description: 'Light, dark or follow the phone.' },
     font: { name: 'Font', description: 'The handwriting font of the paper.' },
     feel: { name: 'Sound and haptics', description: 'A pen tick, a page turn sound and a short buzz.' },
+    whatsNew: { name: 'What\'s new', description: 'The list of recent changes, and the notice after an update.' },
+    agentTokens: { name: 'Agent tokens', description: 'Tokens for scripts and AI agents to use /api/v1 and /mcp.' },
     bulkDelete: {
       name: 'Bulk delete',
       description: 'Delete several entries at once from the daily log\'s select mode.',

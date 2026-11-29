@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-core-plugins-2",
+    "date": "2026-11-29",
+    "title": "What's new and agent tokens are plugins",
+    "bullets": [
+      "What's new and Agent tokens now show in Settings > Plugins.",
+      "Agent tokens can be switched off there."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins",
     "date": "2026-11-29",
     "title": "Theme, font and sound are plugins",

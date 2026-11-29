@@ -4,7 +4,7 @@
 // signed out, and a redirect must never be stored as the page. Registered only from signed-in pages.
 importScripts('/app-kit/ak-sw.js');
 AppKitSW.setup({
-  version: 'v116',
+  version: 'v117',
   prefix: 'bujo',
   shell: [
     '/index.html',
@@ -126,6 +126,8 @@ AppKitSW.setup({
     '/js/plugins/first-party/theme.js',
     '/js/plugins/first-party/font.js',
     '/js/plugins/first-party/feel.js',
+    '/js/plugins/first-party/whats-new.js',
+    '/js/plugins/first-party/agent-tokens.js',
     '/js/plugins/first-party/bulk-delete.js',
     '/js/plugins/section.js',
     '/js/log/select/model.js',
@@ -225,6 +227,10 @@ AppKitSW.setup({
     '/js/font/copy.js',
     '/js/font/section.js',
     '/js/settings.js',
+    '/js/tokens/copy.js',
+    '/js/tokens/data.js',
+    '/js/tokens/rows.js',
+    '/js/tokens/section.js',
     '/js/scan.js',
     '/manifest.webmanifest?v=1',
     '/icons/icon-192.png',
