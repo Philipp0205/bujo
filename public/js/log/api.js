@@ -86,10 +86,12 @@
     });
   }
 
-  /** A new collection with this name. Resolves with it (the one that exists already when the name is taken). */
-  function createCollection(name) {
-    return call('POST', '/api/collections', { name: name }).then(function (body) {
-      return body.collection;
+  /** A new collection with this name, and its first page number when one is given. Resolves with it (the one that exists already when the name is taken). */
+  function createCollection(name, paperPage) {
+    var body = { name: name };
+    if (typeof paperPage === 'number') body.paperPage = paperPage;
+    return call('POST', '/api/collections', body).then(function (res) {
+      return res.collection;
     });
   }
 
@@ -107,9 +109,21 @@
     });
   }
 
-  /** Files a collection (with its page photos) in another notebook. Local only. Resolves with it; rejects with the server's text in message. */
+  /** Files a collection (with its extra pages and its page photos) in another notebook. Local only. Resolves with it; rejects with the server's text in message. */
   function setCollectionNotebook(id, notebookId) {
     return call('PATCH', '/api/collections/' + encodeURIComponent(id), { notebookId: notebookId }).then(function (body) {
+      return body.collection;
+    });
+  }
+
+  /** Adds a physical page to a collection, with its notebook number or null. Resolves with { collection, page }; rejects with the server's error text in message. */
+  function addCollectionPage(id, number) {
+    return call('POST', '/api/collections/' + encodeURIComponent(id) + '/pages', { paperPage: number });
+  }
+
+  /** Sets or clears (null) the notebook number of one page of a collection. Resolves with the collection. */
+  function setCollectionPageNumber(id, page, number) {
+    return call('PATCH', '/api/collections/' + encodeURIComponent(id) + '/pages/' + encodeURIComponent(page), { paperPage: number }).then(function (body) {
       return body.collection;
     });
   }
@@ -188,9 +202,9 @@
     return '/api/entries/' + encodeURIComponent(id) + '/photo';
   }
 
-  /** Keeps the photo (a JPEG Blob) of a scanned page. place is { kind, ref, page } (kind day, month or future) or { collection }. Resolves with the new photo id. */
+  /** Keeps the photo (a JPEG Blob) of a scanned page. place is { kind, ref, page } (kind day, month or future) or { collection, page } (page 1 when left out). Resolves with the new photo id. */
   function uploadPagePhoto(place, blob) {
-    var query = place.collection ? 'collection=' + encodeURIComponent(place.collection)
+    var query = place.collection ? 'collection=' + encodeURIComponent(place.collection) + '&page=' + encodeURIComponent(place.page || 1)
       : 'kind=' + encodeURIComponent(place.kind) + '&ref=' + encodeURIComponent(place.ref) + '&page=' + encodeURIComponent(place.page || 1);
     return Bujo.upload('/api/page-photos?' + query, blob, { guarded: true }).then(function (body) {
       return body.id;
@@ -202,5 +216,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

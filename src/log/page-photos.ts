@@ -7,7 +7,7 @@ import { createNotebookStore } from "./notebooks.ts";
 /** What a page photo shows: a day, a month log, a future log or a collection. */
 export type PhotoKind = "day" | "month" | "future" | "collection";
 
-/** The page a photo shows. `ref` is a date, a month or a collection id. `page` is the physical page of a day, else 1. */
+/** The page a photo shows. `ref` is a date, a month or a collection id. `page` is the physical page of a day or of a collection (1 is the first), else 1. */
 export type PhotoPlace = { kind: PhotoKind; ref: string; page: number };
 
 /** One kept photo of a page, as the notebook detail lists it. */
@@ -17,7 +17,7 @@ type Row = { id: string; kind: PhotoKind; ref: string; page: number; created_at:
 
 /** The page photos of one user: rows in page_photos, JPEG files in a folder. Every photo of a page is kept, newest first. */
 export type PagePhotoStore = {
-  /** Writes the file and the row for a new photo of the place. Undefined when the place is unknown (no such collection). */
+  /** Writes the file and the row for a new photo of the place. Undefined when the place is unknown (no such collection or collection page). */
   add(userId: string, place: PhotoPlace, image: Buffer, now: number): string | undefined;
   /** The JPEG bytes of the user's photo, undefined when it is not theirs or its file is gone. */
   read(userId: string, id: string): Buffer | undefined;
@@ -28,11 +28,20 @@ export function photoKey(place: PhotoPlace): string {
   return `${place.kind}|${place.ref}|${place.page}`;
 }
 
+/** The number written on an added page (2, 3, ...) of a collection: null when it has none yet, undefined when the collection has no such page. */
+function collectionPageNumber(db: Db, place: PhotoPlace): number | null | undefined {
+  const row = db.prepare("SELECT number FROM collection_pages WHERE collection_id = ? AND page = ?").get(place.ref, place.page) as { number: number | null } | undefined;
+  return row ? row.number : undefined;
+}
+
 /** Where a new photo is filed: the notebook and number of the stored page, or the active notebook with no number yet. */
 function filing(db: Db, userId: string, place: PhotoPlace, now: number): { notebookId: string | null; number: number | null; collectionId: string | null } | undefined {
   if (place.kind === "collection") {
     const row = db.prepare("SELECT notebook_id, paper_page FROM collections WHERE user_id = ? AND id = ?").get(userId, place.ref) as { notebook_id: string | null; paper_page: number | null } | undefined;
-    return row ? { notebookId: row.notebook_id ?? null, number: row.paper_page === null ? null : Number(row.paper_page), collectionId: place.ref } : undefined;
+    if (!row) return undefined;
+    const number = place.page === 1 ? row.paper_page : collectionPageNumber(db, place);
+    if (number === undefined) return undefined;
+    return { notebookId: row.notebook_id ?? null, number: number === null ? null : Number(number), collectionId: place.ref };
   }
   const stored = db.prepare("SELECT notebook_id, number FROM paper_pages WHERE user_id = ? AND kind = ? AND ref = ? AND page = ?").get(userId, place.kind, place.ref, place.page) as
     | { notebook_id: string | null; number: number }

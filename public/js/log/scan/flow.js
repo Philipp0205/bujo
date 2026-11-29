@@ -34,7 +34,7 @@
   /** The page of one answer: the log draft and its review state, the note reading and its shrunk photo (and the shrink promise, for keeping a
    * log page), the file it came from, and the type the review starts on (a rescan of a saved note starts on note). */
   function pageOf(answer, photo, file, options, shrunk) {
-    var guess = options.replaceNote ? { type: 'note', source: 'rescan' } : answer.draft.guess;
+    var guess = options.replaceNote ? { type: 'note', source: 'rescan' } : options.addTo ? { type: 'note', source: 'picked' } : answer.draft.guess;
     return {
       draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: guess.type, noteKind: null,
       state: L.scan.model.fromDraft(answer.draft), sheet: null, status: 'pending', error: '', noteValues: null
@@ -83,7 +83,8 @@
    * options.pinned (a rescan of a day) keeps a page with no date on options.day, never on an earlier day it might continue.
    * options.picked (a rescan of a day) files on options.day even when the page shows another date.
    * options.autoCapture opens the phone camera at once, so the tab needs no second tap. options.replaceNote ({ id, title, date }) is a saved
-   * note being scanned again: the review opens on the note type and has that note chosen as the one to update. Closing the screen while photos are read
+   * note being scanned again: the review opens on the note type and has that note chosen as the one to update. options.addTo ({ id, name }) is a
+   * collection the pages are added to: the review opens on the Collection type with that collection chosen, and the camera keeps its tray. Closing the screen while photos are read
    * drops the late answer: no review opens and no error shows.
    */
   function start(options) {

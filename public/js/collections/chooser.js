@@ -1,7 +1,8 @@
 /*
  * The collection chooser: a paper overlay (the look of the move chooser) that lists the collections, files an entry on the one tapped,
  * names a new one on the spot, and (for an entry already on a page) takes it back to the daily log. askName() is the same naming form
- * alone, for the Notes index; askRename() and confirmDelete() serve the collection page. A tap on the veil closes it with no pick.
+ * alone, for the Notes index; askRename() and confirmDelete() serve the collection page, as do askPage() (the number of one page) and askAddPage();
+ * askExisting() lists the collections for a scanned page. A tap on the veil closes it with no pick.
  * No saving of its own for a pick: it goes to options.onSaved(body).
  * Needs ak-dom.js, copy.js (the collection copy), collections/model.js, dates.js and api.js.
  */
@@ -113,10 +114,13 @@
     overlay.querySelector('input').focus();
   }
 
-  /** The index form (Add to index): a numeric page input, a button, and "Remove from index" to clear. send(page|null) saves; the server's text shows when it refuses (400). */
-  function pageForm(collection, onSaved) {
+  /** The index form (Add to index): a numeric page input, a button, and "Remove from index" to clear. send(page|null) saves; the server's text shows when it refuses (400).
+   * pageNo is the physical page of the collection the number belongs to (1, the first, when left out). */
+  function pageForm(collection, onSaved, pageNo) {
     var copy = L.collections.copy;
-    var current = L.collections.model.pageOf(collection);
+    var at = pageNo || 1;
+    var found = L.collections.model.pagesOf(collection).filter(function (entry) { return entry.page === at; })[0];
+    var current = found && typeof found.number === 'number' ? found.number : null;
     var input = h('input', {
       class: 'collection-name collection-page-input', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off',
       'data-testid': 'collection-page-input', placeholder: copy.pagePlaceholder, 'aria-label': copy.pageLabel, value: current === null ? '' : String(current)
@@ -126,7 +130,8 @@
     var node = h('form', { class: 'collection-form', novalidate: true }, input, h('button', { class: 'collection-create', type: 'submit', 'data-action': 'save-page' }, copy.pageSave), note);
     function send(page) {
       note.textContent = '';
-      L.api.setCollectionPage(collection.id, page).then(function (saved) { close(); onSaved(saved); }, function (error) {
+      var saving = at === 1 ? L.api.setCollectionPage(collection.id, page) : L.api.setCollectionPageNumber(collection.id, at, page);
+      saving.then(function (saved) { close(); onSaved(saved); }, function (error) {
         note.textContent = error && error.status === 400 && error.message ? error.message : copy.pageFailed;
       });
     }
@@ -140,12 +145,50 @@
     return [node, clear];
   }
 
-  /** Opens the page number form for a collection. onSaved(collection) runs once the server has the number (or its removal). */
-  function askPage(collection, onSaved) {
+  /** Opens the page number form for one page of a collection (the first when pageNo is left out). onSaved(collection) runs once the server has the number (or its removal). */
+  function askPage(collection, onSaved, pageNo) {
     var copy = L.collections.copy;
-    var parts = pageForm(collection, onSaved);
-    show(h('div', { class: 'move-chooser collection-chooser', role: 'dialog', 'aria-label': copy.pageTitle, 'data-testid': 'collection-page-sheet' }, h('p', { class: 'collection-title' }, copy.pageTitle), parts[0], parts[1]));
+    var parts = pageForm(collection, onSaved, pageNo);
+    var title = pageNo > 1 ? copy.pageNumberTitle(pageNo) : copy.pageTitle;
+    show(h('div', { class: 'move-chooser collection-chooser', role: 'dialog', 'aria-label': title, 'data-testid': 'collection-page-sheet' }, h('p', { class: 'collection-title' }, title), parts[0], parts[1]));
     overlay.querySelector('input').focus();
+  }
+
+  /**
+   * Opens the Add page sheet: scan a page (hooks.onScan(), which starts the camera for this collection) or add one by hand with its
+   * notebook number (empty for none). hooks.onAdded(collection) runs once the server has the new page.
+   */
+  function askAddPage(collection, hooks) {
+    var copy = L.collections.copy;
+    var input = h('input', {
+      class: 'collection-name collection-page-input', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off',
+      'data-testid': 'collection-add-page-number', placeholder: copy.addPageNumberPlaceholder, 'aria-label': copy.addPageNumberLabel
+    });
+    var note = h('p', { class: 'collection-note', role: 'status', 'data-testid': 'collection-note' });
+    var form = h('form', { class: 'collection-form', novalidate: true }, input, h('button', { class: 'collection-create', type: 'submit', 'data-action': 'add-page-manual' }, copy.addPageSave), note);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var number = L.collections.model.parsePage(input.value);
+      if (!number.ok) { note.textContent = copy.pageInvalid; return; }
+      L.api.addCollectionPage(collection.id, number.value).then(function (added) { close(); hooks.onAdded(added.collection); }, function () { note.textContent = copy.addPageFailed; });
+    });
+    var scan = h('button', { class: 'collection-leave', type: 'button', 'data-action': 'add-page-scan', 'data-testid': 'collection-add-page-scan', onclick: function () { close(); hooks.onScan(); } }, copy.addPageScan);
+    show(h('div', { class: 'move-chooser collection-chooser', role: 'dialog', 'aria-label': copy.addPageTitle, 'data-testid': 'collection-add-page-sheet' }, h('p', { class: 'collection-title' }, copy.addPageTitle), scan, form));
+  }
+
+  /** Opens a list of the existing collections to pick one for a scanned page. onPick(collection) runs on a tap. The veil closes it with no pick. */
+  function askExisting(onPick) {
+    var copy = L.collections.copy;
+    show(h('div', { class: 'move-chooser collection-chooser', 'data-testid': 'collection-chooser' }, h('p', { class: 'collection-note' }, copy.loading)));
+    L.api.listCollections().then(function (collections) {
+      if (!overlay) return;
+      var pick = function (collection) { close(); onPick(collection); };
+      show(h('div', { class: 'move-chooser collection-chooser', role: 'dialog', 'aria-label': copy.target.chooseTitle, 'data-testid': 'collection-chooser' },
+        h('p', { class: 'collection-title' }, copy.target.chooseTitle),
+        collections.length ? collections.map(function (collection) { return choice(collection, {}, pick); }) : h('p', { class: 'collection-note' }, copy.chooserEmpty)));
+    }, function () {
+      if (overlay) show(h('div', { class: 'move-chooser collection-chooser' }, h('p', { class: 'collection-note', role: 'alert' }, copy.chooserLoadFailed)));
+    });
   }
 
   /** Opens the delete confirm: says the page goes with its entries and photos. onConfirm runs on Delete; Cancel (or the veil) leaves everything as it is. */
@@ -164,5 +207,5 @@
       remove, cancel, note));
   }
 
-  L.collections.chooser = { open: open, askName: askName, askRename: askRename, askPage: askPage, confirmDelete: confirmDelete, close: close };
+  L.collections.chooser = { open: open, askName: askName, askRename: askRename, askPage: askPage, askAddPage: askAddPage, askExisting: askExisting, confirmDelete: confirmDelete, close: close };
 })();

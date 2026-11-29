@@ -56,14 +56,39 @@
     moveTitle: 'Move page to notebook',
     moveFailed: 'Could not move the page. Try again.',
 
-    pageMark: function (n) { return 'p. ' + n; },
+    pageMarks: function (numbers) { return numbers.length === 1 ? 'p. ' + numbers[0] : 'pp. ' + numbers.join(', '); },
+    pageChip: function (page, number) { return number === null ? 'Page ' + page + ': no number' : 'Page ' + page + ': p. ' + number; },
+    pagesLabel: 'Pages of this collection',
     pageAction: 'Add to index',
     pageTitle: 'Add to the index of your notebook',
+    pageNumberTitle: function (page) { return 'Notebook number of page ' + page; },
     pageLabel: 'Notebook page number (1 to 9999)',
     pagePlaceholder: 'Page 1 to 9999',
     pageSave: 'Add to index',
     pageClear: 'Remove from index',
     pageInvalid: 'Use a whole number from 1 to 9999.',
-    pageFailed: 'Could not save the page number. Try again.'
+    pageFailed: 'Could not save the page number. Try again.',
+
+    addPage: 'Add page',
+    addPageTitle: 'Add a page to this collection',
+    addPageScan: 'Scan a page',
+    addPageNumberLabel: 'Notebook page number (optional)',
+    addPageNumberPlaceholder: 'Page number, or leave empty',
+    addPageSave: 'Add page',
+    addPageFailed: 'Could not add the page. Try again.',
+
+    target: {
+      group: 'Where the page goes',
+      modeNew: 'New collection',
+      modeExisting: 'Add to existing collection',
+      nameLabel: 'Name of the new collection',
+      choose: 'Choose a collection',
+      chooseTitle: 'Add the page to',
+      numberLabel: 'Notebook page number',
+      numberPlaceholder: 'Page number, or leave empty',
+      nameRequired: 'Give the collection a name.',
+      pickRequired: 'Choose the collection this page goes to.',
+      filedFailed: 'Could not file the page on the collection. Try again.'
+    }
   };
 })();

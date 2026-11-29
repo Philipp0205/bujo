@@ -179,7 +179,13 @@
     return { id: found.id, title: found.title, date: found.date, keepDate: !page.note.dateFromPage, explicit: !!options.replaceNote };
   }
 
-  /** Opens the free-note sheet of a page, which holds the photo until the person saves. A save settles the page as saved. */
+  /** What the review of a collection page starts with: the notebook number the scan read (editable), and the collection a scan started from one belongs to. */
+  function targetOf(session, page) {
+    return { number: page.state ? page.state.paperText : '', collection: session.options.addTo || null };
+  }
+
+  /** Opens the free-note sheet of a page, which holds the photo until the person saves. A save settles the page as saved: the Notes tab shows it,
+   * opened on the collection when the scan was started from that collection's Add page. */
   function openNote(session, page, closed) {
     return L.note.sheet.open({
       mode: 'review',
@@ -188,7 +194,8 @@
       match: offeredNote(page, session.options),
       typeRow: topOf(session, page).node,
       noteKind: function () { return L.scan.picker.model.subOf(page); },
-      onSaved: function () { settle(session, page, 'saved', { view: 'notes' }); },
+      target: targetOf(session, page),
+      onSaved: function (entry, filed) { settle(session, page, 'saved', { view: 'notes', collection: session.options.addTo && filed ? filed.collection : null }); },
       // Delete in the review: the saved note it would update is gone (land on Notes), or the unsaved scan is dropped like Skip.
       onDeleted: function () { settle(session, page, 'skipped', { view: 'notes' }); },
       onDiscarded: function () { settle(session, page, 'skipped', null); },

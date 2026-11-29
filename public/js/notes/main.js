@@ -52,14 +52,17 @@
     var target = BujoIndex.model.targetOf(item);
     if (!target.collection) { BujoNotebooks.screen.keepForBack(); return BujoNav.router.go('log', { open: target }); }
     BujoIndex.screen.close();
-    openCollection({ id: item.ref, name: item.label || '', count: 0, paperPage: item.number });
+    openCollection({ id: item.ref, name: item.label || '', count: 0, pages: [{ page: item.page, number: item.number }] });
   }
 
-  /** The router shows Notes: leaves an open collection page or page list, then shows the notebooks list (or the notebook Back returns to). */
+  /** The router shows Notes: leaves an open collection page or page list, then shows the notebooks list (or the notebook Back returns to).
+   * ctx.collection (set after a page was filed on one) opens that collection's page instead. */
   function show(ctx) {
     L.collections.page.close();
     BujoIndex.screen.close();
-    return BujoNotebooks.screen.show(ctx);
+    var result = BujoNotebooks.screen.show(ctx);
+    if (ctx && ctx.collection) openCollection(ctx.collection);
+    return result;
   }
 
   BujoNotebooks.screen.init(root, { onOpenCollection: openCollection, onOpenPage: openPage, onOpenIndex: openIndex, leaveSub: leaveSub, suspended: suspended });

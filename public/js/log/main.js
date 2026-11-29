@@ -150,9 +150,11 @@
     L.scan.flow.start({ day: values.date, replaceNote: { id: values.id, title: values.title, date: values.date }, onApplied: applied, autoCapture: true });
   }
 
-  /** A scan request of the router: the scan of a saved note again when it names one (from the Notes tab), else a plain scan. */
+  /** A scan request of the router: pages for a collection when it names one (the Add page of a collection page), the scan of a saved note again when it
+   * names one (from the Notes tab), else a plain scan. */
   function scanFor(ctx) {
-    if (ctx.replaceNote) rescanNote(ctx.replaceNote);
+    if (ctx.addTo) L.scan.flow.start({ day: state.today, addTo: ctx.addTo, onApplied: applied, autoCapture: true });
+    else if (ctx.replaceNote) rescanNote(ctx.replaceNote);
     else startScan();
   }
 
@@ -264,7 +266,7 @@
    * future page the Future view, a day the Daily view even when it is outside the usual window. A month the views do not reach
    * opens the Daily view on its first day instead. */
   function applied(result) {
-    if (result.view === 'notes') { BujoNav.router.go('notes'); return; }
+    if (result.view === 'notes') { BujoNav.router.go('notes', result.collection ? { collection: result.collection } : undefined); return; }
     land(result);
     reload();
     L.gap.banner.after(result.paperNumber);

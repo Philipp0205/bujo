@@ -3,7 +3,7 @@
  * toggle, important star, long press picker and edit sheet), under the name of the page, with a line at the bottom to add more.
  * Swipes and the page turn of the daily log are left out: a collection has no days. It draws into the root it is given and keeps
  * its own state. Needs everything the log rows need (view.js, done/, move/pick.js, type/picker.js, sheet.js, note/), plus
- * collections/copy.js, collections/model.js, api.js and ink/decorate.js.
+ * collections/copy.js, collections/model.js, collections/chooser.js, api.js, nav/router.js and ink/decorate.js.
  */
 (function () {
   'use strict';
@@ -26,27 +26,28 @@
     add: function () {}
   };
 
-  /** The page header: the name of the collection with its notebook page ("p. 12") when it has one, and the way back to the index. */
+  /** The page header: the name of the collection with the notebook pages it is written on ("p. 12", "pp. 12, 15") and the way back to the index. */
   function head() {
     var copy = L.collections.copy;
-    var page = L.collections.model.pageOf(state.collection);
+    var numbers = L.collections.model.numbersOf(state.collection);
     return h('div', { class: 'paper-head' },
       h('h1', { 'data-testid': 'collection-title' }, state.collection.name),
-      page === null ? null : h('span', { class: 'collection-page-mark', 'data-testid': 'collection-page-mark' }, copy.pageMark(page)),
+      numbers.length === 0 ? null : h('span', { class: 'collection-page-mark', 'data-testid': 'collection-page-mark' }, copy.pageMarks(numbers)),
       h('button', { class: 'paper-link collection-back', type: 'button', 'data-action': 'collection-back', 'aria-label': copy.backLabel, onclick: back }, copy.back));
   }
 
-  /** The controls that manage the page: rename it, give it a notebook page number, move it to another notebook, or delete it (after a confirm). Small paper links under the title. */
+  /** The controls that manage the page: add a page, rename, give it a notebook page number, move it to another notebook, or delete it (after a confirm). Small paper links under the title. */
   function tools() {
     var copy = L.collections.copy;
     return h('div', { class: 'collection-tools' },
+      h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-add-page', 'data-testid': 'collection-add-page', onclick: addPage }, copy.addPage),
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-rename', 'data-testid': 'collection-rename-open', onclick: rename }, copy.rename),
-      h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-page', 'data-testid': 'collection-page-open', onclick: askPage }, copy.pageAction),
+      h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-page', 'data-testid': 'collection-page-open', onclick: function () { askPage(1); } }, copy.pageAction),
       moveLink(),
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-delete', 'data-testid': 'collection-delete-open', onclick: confirmRemove }, copy.delete));
   }
 
-  /** The Move to notebook link: hidden until the notebooks are read and there is another one. A pick files the page (and its photos) there, then returns to the notebook. */
+  /** The Move to notebook link: hidden until the notebooks are read and there is another one. A pick files the collection, its extra pages and its photos there, then returns to the notebook. */
   function moveLink() {
     var copy = L.collections.copy;
     var notebooks = [];
@@ -67,11 +68,33 @@
     return node;
   }
 
-  /** Asks for the notebook page number, then shows it next to the title. */
-  function askPage() {
+  /** One chip per physical page when the collection has more than one: its number, a tap edits it. Null for a single page. */
+  function pageChips() {
+    var copy = L.collections.copy;
+    var pages = L.collections.model.pagesOf(state.collection);
+    if (pages.length < 2) return null;
+    return h('div', { class: 'collection-pages', role: 'group', 'aria-label': copy.pagesLabel, 'data-testid': 'collection-pages' }, pages.map(function (entry) {
+      return h('button', { class: 'paper-link collection-page-chip', type: 'button', 'data-testid': 'collection-page-chip', 'data-page': String(entry.page), onclick: function () { askPage(entry.page); } }, copy.pageChip(entry.page, entry.number));
+    }));
+  }
+
+  /** Asks for the notebook page number of one page, then shows it next to the title. */
+  function askPage(pageNo) {
     L.collections.chooser.askPage(state.collection, function (saved) {
       state.collection = saved;
       draw();
+    }, pageNo);
+  }
+
+  /** Opens the Add page sheet: scan a page into this collection (the scan camera and tray of the log), or add one by number. */
+  function addPage() {
+    var target = { id: state.collection.id, name: state.collection.name };
+    L.collections.chooser.askAddPage(state.collection, {
+      onScan: function () { BujoNav.router.go('log', { scan: true, addTo: target }); },
+      onAdded: function (collection) {
+        state.collection = collection;
+        draw();
+      }
     });
   }
 
@@ -120,7 +143,7 @@
 
   /** The loading and error notes, or the rows with the add line. */
   function body() {
-    if (state.status === 'ready') return h('section', { class: 'paper-day-group', 'data-testid': 'collection-page' }, tools(), rows(), addLine());
+    if (state.status === 'ready') return h('section', { class: 'paper-day-group', 'data-testid': 'collection-page' }, tools(), pageChips(), rows(), addLine());
     var copy = L.collections.copy;
     var failed = state.status === 'error';
     var note = h('p', { class: 'paper-state', 'data-state': state.status, role: failed ? 'alert' : 'status' }, failed ? copy.loadFailed : copy.loading);

@@ -70,7 +70,9 @@ test("a scan that looks like a saved note offers to update it, with Update chose
   await expect(matchRow(page).locator("[data-action=note-match-update]")).toHaveAttribute("aria-pressed", "true");
   await expect(matchRow(page).locator("[data-action=note-match-new]")).toHaveAttribute("aria-pressed", "false");
   await expect(sheet(page).locator('[data-field="body"]')).toHaveValue(SCANNED_BODY);
-  await expect(sheet(page).locator('[data-field="date"]')).toHaveValue(day(-2));
+  // A collection page shows no day; the update keeps the saved note's own day (checked after the save), and files the page nowhere.
+  await expect(sheet(page).locator('[data-field="date"]')).toHaveCount(0);
+  await expect(sheet(page).getByTestId("collection-target")).toBeHidden();
   expect(await notes(page)).toHaveLength(1);
 
   await sheet(page).locator("[data-action=save-note]").click();
@@ -88,7 +90,8 @@ test("Save as new keeps the saved note and makes a second one", async ({ page })
   await scanNote(page);
   await matchRow(page).locator("[data-action=note-match-new]").click();
   await expect(matchRow(page).locator("[data-action=note-match-new]")).toHaveAttribute("aria-pressed", "true");
-  await expect(sheet(page).locator('[data-field="date"]')).toHaveValue(day(0));
+  await expect(sheet(page).locator('[data-field="date"]')).toHaveCount(0);
+  await expect(sheet(page).getByTestId("collection-target")).toBeVisible();
 
   await sheet(page).locator("[data-action=save-note]").click();
   await expect(sheet(page)).toHaveCount(0);

@@ -70,7 +70,7 @@
   /** One collection as a row: the name, and how many entries it holds. A tap opens its page. */
   function collectionRow(collection, onOpen) {
     var copy = L.collections.copy;
-    var page = L.collections.model.pageOf(collection);
+    var numbers = L.collections.model.numbersOf(collection);
     return h('li', { class: 'collection-item' },
       h('button', {
         class: 'collection-row', type: 'button', 'data-testid': 'collection-row', 'data-id': collection.id,
@@ -78,7 +78,7 @@
       }, h('span', { class: 'collection-row-name' }, collection.name),
         h('span', { class: 'collection-row-meta' },
           h('span', { class: 'collection-row-count' }, copy.count(collection.count)),
-          page === null ? null : h('span', { class: 'collection-row-page', 'data-testid': 'collection-row-page' }, copy.pageMark(page)))));
+          numbers.length === 0 ? null : h('span', { class: 'collection-row-page', 'data-testid': 'collection-row-page' }, copy.pageMarks(numbers)))));
   }
 
   /** The Collections section of the index: its heading and one row per collection. Null when there are none. */

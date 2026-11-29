@@ -11,11 +11,17 @@ import type { Collection } from "../log/types.ts";
  *                           those with a paperPage first by number, then the rest in the order they were made
  *   POST /api/collections   { name, paperPage?, notebookId? } a new collection (201), in notebookId (404 unknown) or else the active notebook. A name the user already has answers that collection with 200 (paperPage ignored then)
  * The entries of a page are GET /api/entries?collection=<id>. An entry joins one with collectionId on POST or PATCH /api/entries.
- *   PATCH  /api/collections/:id   { name? , paperPage?, notebookId? } at least one: { collection }. notebookId moves the page (and its page photos) to that notebook, local only; 404 unknown notebook. paperPage is null or a whole number 1..9999 (null clears it).
+ *   PATCH  /api/collections/:id   { name? , paperPage?, notebookId? } at least one: { collection }. notebookId moves the collection (its extra pages and its page photos) to that notebook, local only; 404 unknown notebook. paperPage is null or a whole number 1..9999 (null clears it).
  *                                 400 bad value or empty body, 404 unknown, 409 another page has that name (ignoring case)
  *   DELETE /api/collections/:id   removes the page with its entries, page photos (rows and JPEG files) and index listing. Nothing goes back to the daily log: { ok: true }. 404 unknown
+ * A collection has pages: pages [{ page, number }], page 1 first (its number is paperPage), then the added ones.
+ *   POST  /api/collections/:id/pages           { paperPage? } adds a physical page with its notebook number (or none): 201 { collection, page }. A collection that is still
+ *                                              blank takes the number on its page 1 instead (page: 1). 400 bad number, 404 unknown
+ *   PATCH /api/collections/:id/pages/:page     { paperPage } sets or (null) clears the number of that page: { collection }. 400 bad number, 404 unknown collection or page
  */
 export async function handleCollectionRoutes(ctx: RouteContext, photoDir?: string): Promise<boolean> {
+  const pages = /^\/api\/collections\/([^/]+)\/pages(?:\/(\d+))?$/.exec(ctx.pathname);
+  if (pages) return handlePages(ctx, decodeURIComponent(pages[1]!), pages[2] === undefined ? undefined : Number(pages[2]));
   const one = /^\/api\/collections\/([^/]+)$/.exec(ctx.pathname);
   if (one) return handleOne(ctx, decodeURIComponent(one[1]!), photoDir);
   if (ctx.pathname !== "/api/collections") return false;
@@ -37,6 +43,27 @@ export async function handleCollectionRoutes(ctx: RouteContext, photoDir?: strin
   const made = store.list(userId).length > before;
   if (made && page.value !== null) collection = store.setPaperPage(userId, collection.id, page.value)!;
   sendJson(ctx.res, made ? 201 : 200, { collection });
+  return true;
+}
+
+/** POST adds a page to a collection, PATCH on a page sets its number. Local only. */
+async function handlePages(ctx: RouteContext, id: string, page: number | undefined): Promise<boolean> {
+  const userId = requireSession(ctx.who).user.id;
+  const store = createCollectionStore(ctx.accounts.db);
+  const adding = page === undefined;
+  if (ctx.method !== (adding ? "POST" : "PATCH")) throw new HttpError(405, `method not allowed (use ${adding ? "POST" : "PATCH"})`);
+  const body = await readJson(ctx.req);
+  const number = adding && !("paperPage" in body) ? { ok: true as const, value: null } : checkPaperPage(body.paperPage);
+  if (!number.ok) throw new HttpError(400, number.error);
+  if (adding) {
+    const added = store.addPage(userId, id, number.value);
+    if (!added) throw new HttpError(404, "unknown collection");
+    sendJson(ctx.res, 201, added);
+    return true;
+  }
+  const collection = store.setPageNumber(userId, id, page, number.value);
+  if (!collection) throw new HttpError(404, "unknown collection or page");
+  sendJson(ctx.res, 200, { collection });
   return true;
 }
 
