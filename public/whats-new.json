@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-11-29-core-plugins-13",
+    "date": "2026-11-29",
+    "title": "Scan parsers and calendar events are server plugins",
+    "bullets": [
+      "Settings lists Calendar events as always on."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-12",
     "date": "2026-11-29",
     "title": "Scan page kinds come from plugins",

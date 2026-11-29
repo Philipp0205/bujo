@@ -1,8 +1,8 @@
 /*
  * First-party core plugin "bujo.bullets": contributes the eight bullets as `symbols` (sprite id, whether a person writes it, whether the scan review offers it,
  * the clipboard bullet and the pen strokes). Always on, not switchable: every entry has a bullet, so they cannot be switched off.
- * The pen helpers (dot, stroke, circle) stay in log/ink/bullet-model.js and are handed to draw(pen). The server parser (src/log/scan/*) keeps its own table
- * until the server registry (step 11). Needs plugins/registry.js.
+ * The pen helpers (dot, stroke, circle) stay in log/ink/bullet-model.js and are handed to draw(pen). The server side of this plugin
+ * (src/plugins/first-party/bullets.ts) holds the scan symbol table. Needs plugins/registry.js.
  */
 (function () {
   'use strict';

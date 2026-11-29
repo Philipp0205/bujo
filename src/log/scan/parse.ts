@@ -1,6 +1,7 @@
 import { correctWords } from "../../scan/match.ts";
 import type { OcrLine, OcrSymbol } from "../../scan/ocr-client.ts";
 import type { EntrySection, EntryType } from "../types.ts";
+import { serverRegistry } from "../../plugins/server.ts";
 import { parseMarkup } from "../markup.ts";
 import { isWeekdayOnly, parseDayRow } from "./calendar.ts";
 import { monthOfPage, monthsOfFuturePage } from "./future.ts";
@@ -9,18 +10,13 @@ import { findHeadings, type Heading } from "./months.ts";
 import { findSections, sectionOf } from "./sections.ts";
 import type { PageKind } from "./types.ts";
 
-/** The bullet of each OCR symbol as a log entry type. A line with no bullet is read as a note. */
-const SYMBOL_TYPES: Record<OcrSymbol, EntryType> = {
-  "•": "task",
-  "^": "task",
-  "–": "note",
-  "○": "event",
-  x: "done",
-  ">": "migrated",
-  "<": "scheduled",
-  "~": "dropped",
-  none: "note",
-};
+let symbolTable: Record<OcrSymbol, EntryType> | null = null;
+
+/** The bullet of each OCR symbol as a log entry type, built once from the server registry (bujo.bullets). A line with no bullet is read as a note. */
+export function symbolTypes(): Record<OcrSymbol, EntryType> {
+  symbolTable ??= Object.fromEntries(serverRegistry().symbolTypes().map((item) => [item.symbol, item.type])) as Record<OcrSymbol, EntryType>;
+  return symbolTable;
+}
 
 /** The part of an OCR line the parser reads. The box is not needed, so a draft can keep lines without it. */
 export type PageLine = Pick<OcrLine, "symbol" | "text" | "confidence" | "indent">;
@@ -89,7 +85,7 @@ function toParsedLine(line: PageLine, index: number): ParsedLine {
   const markup = parseMarkup(correctWords(text), { final: true, dates: false });
   return {
     id: `l${index + 1}`,
-    type: SYMBOL_TYPES[line.symbol],
+    type: symbolTypes()[line.symbol],
     title: markup.title,
     tags: markup.tags,
     time: markup.time,
@@ -112,7 +108,7 @@ function bodyLines(lines: readonly PageLine[], headings: readonly Heading[]): Ar
   return lines.map((line, index) => ({ line, index })).filter(({ index }) => !skip.has(index));
 }
 
-function parseDaily(lines: readonly PageLine[], fallbackDate: string): ParsedPage {
+export function parseDaily(lines: readonly PageLine[], fallbackDate: string): ParsedPage {
   const header = findHeader(lines, fallbackDate);
   const parsed = lines.map((line, index) => ({ ...toParsedLine(line, index), indent: indentOf(lines, index, header?.index ?? null) })).filter((_, index) => index !== header?.index);
   return { kind: "daily", pageDate: header?.date ?? null, month: null, lines: parsed };
@@ -129,7 +125,7 @@ function indentOf(lines: readonly PageLine[], index: number, headerIndex: number
 }
 
 /** A month's task page: the lines under one month heading, with no day. A Work or Private heading is not an entry: the lines below it carry that section. */
-function parseMonthTask(lines: readonly PageLine[], fallbackDate: string, period: string | null): ParsedPage {
+export function parseMonthTask(lines: readonly PageLine[], fallbackDate: string, period: string | null): ParsedPage {
   const headings = findHeadings(lines);
   const sections = findSections(lines);
   const first = headings.find((heading) => heading.type === "month") ?? null;
@@ -149,7 +145,7 @@ function futureMonthOf(index: number, headings: readonly Heading[], months: Map<
 }
 
 /** A future page: each line goes under the month heading above it. A leading day number stays in the title. */
-function parseFuture(lines: readonly PageLine[], fallbackDate: string, period: string | null): ParsedPage {
+export function parseFuture(lines: readonly PageLine[], fallbackDate: string, period: string | null): ParsedPage {
   const headings = findHeadings(lines);
   const months = monthsOfFuturePage(headings, period, fallbackDate);
   const parsed = bodyLines(lines, headings).map(({ line, index }) => ({
@@ -168,7 +164,7 @@ function toCalendarLine(line: PageLine, index: number, lastDay: number | null): 
 }
 
 /** A calendar page: day rows with the weekday letters stripped. Empty days (a number and a weekday, no text) are dropped, and a line with no day number stays on the day above. */
-function parseCalendar(lines: readonly PageLine[], fallbackDate: string, period: string | null): ParsedPage {
+export function parseCalendar(lines: readonly PageLine[], fallbackDate: string, period: string | null): ParsedPage {
   const headings = findHeadings(lines);
   const first = headings.find((heading) => heading.type === "month") ?? null;
   const parsed: ParsedLine[] = [];
@@ -186,8 +182,6 @@ function parseCalendar(lines: readonly PageLine[], fallbackDate: string, period:
  * month, a year) are not entries. Line ids follow the page order (l1, l2, ...) and stay put when heading lines are dropped.
  */
 export function parsePage(lines: readonly PageLine[], fallbackDate: string, kind: PageKind = "daily", period: string | null = null): ParsedPage {
-  if (kind === "future") return parseFuture(lines, fallbackDate, period);
-  if (kind === "calendar") return parseCalendar(lines, fallbackDate, period);
-  if (kind === "month-task") return parseMonthTask(lines, fallbackDate, period);
-  return parseDaily(lines, fallbackDate);
+  const parser = serverRegistry().parserFor(kind) ?? serverRegistry().parserFor("daily");
+  return parser!.parse(lines, fallbackDate, period);
 }
