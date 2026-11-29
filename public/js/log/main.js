@@ -657,7 +657,7 @@
 
   /** True when a row may be picked up to drag: the Daily log is on screen and ready, and nothing is being selected or typed. */
   function canDrag() {
-    return state.view === 'daily' && state.status === 'ready' && !L.select.mode.on() && !L.inline.editor.line();
+    return state.view === 'daily' && state.status === 'ready' && !L.select.mode.on() && !L.inline.editor.line() && L.gesture.gestures.drag() !== null;
   }
 
   /** A drag was dropped: the day shows the new order at once, and it is saved (sent now, or queued while offline). A refusal reads the log again, so the old order returns. */
@@ -675,10 +675,28 @@
     });
   }
 
+  /** Gives the plugin's drag its page (a no-op when the plugin is off). Run again at each press, so a switch-on takes effect without a reload. */
+  function initDrag() {
+    var drag = L.gesture.gestures.drag();
+    if (drag) drag.init({ root: root, onDrop: reorder });
+    return drag;
+  }
+
+  /** The drag hold.js drives: each call goes to the plugin's drag of that moment, and does nothing when there is none. */
+  function dragNow() {
+    function call(name, first) {
+      return function () {
+        var drag = first ? initDrag() : L.gesture.gestures.drag();
+        return drag ? drag[name].apply(drag, arguments) : false;
+      };
+    }
+    return { start: call('start', true), move: call('move'), end: call('end'), cancel: call('cancel') };
+  }
+
   /** The rows' gestures: a press on a row is told apart (scroll, swipe, drag, held still) by gesture/hold.js, and a drag reorders the day. */
   function initGestures() {
-    L.gesture.drag.init({ root: root, onDrop: reorder });
-    L.gesture.hold.init({ root: root, skip: L.type.hold.owns, canDrag: canDrag, drag: L.gesture.drag });
+    initDrag();
+    L.gesture.hold.init({ root: root, skip: L.type.hold.owns, canDrag: canDrag, drag: dragNow() });
   }
 
   /** One-time setup of the page: the install banner, the inline editor, the first rows (from the cache when there is one), what's new. */

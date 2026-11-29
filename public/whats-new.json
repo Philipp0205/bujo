@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-11-29-core-plugins-11",
+    "date": "2026-11-29",
+    "title": "Drag to reorder can be switched off",
+    "bullets": [
+      "Drag to reorder is now a plugin, on by default, that you can turn off in Settings."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-10",
     "date": "2026-11-29",
     "title": "Select and entry actions are plugins",
