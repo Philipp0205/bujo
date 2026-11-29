@@ -19,6 +19,8 @@
     feel: { name: 'Sound and haptics', description: 'A pen tick, a page turn sound and a short buzz.' },
     whatsNew: { name: 'What\'s new', description: 'The list of recent changes, and the notice after an update.' },
     agentTokens: { name: 'Agent tokens', description: 'Tokens for scripts and AI agents to use /api/v1 and /mcp.' },
+    remind: { name: 'Future log reminder', description: 'A monthly nudge to check the Future log.' },
+    gap: { name: 'Missed page reminder', description: 'Names pages you skipped scanning, after a scan and in the review.' },
     bulkDelete: {
       name: 'Bulk delete',
       description: 'Delete several entries at once from the daily log\'s select mode.',

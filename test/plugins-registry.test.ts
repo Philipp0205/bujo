@@ -161,6 +161,21 @@ test("a core plugin is always on: a saved off is ignored and it cannot be switch
   assert.equal(first.plugins.manifest.problems(plugin("test.p", { core: "yes" }).manifest).length, 1);
 });
 
+test("logNudges items need a number order and an onOpen or onApplied function", () => {
+  const { plugins } = load();
+  const bad = [
+    { id: "n", onOpen: run },
+    { id: "n", order: "1", onOpen: run },
+    { id: "n", order: 1 },
+    { id: "n", order: 1, onOpen: "no" },
+    { id: "n", order: 1, onOpen: run, onApplied: 5 },
+  ];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { logNudges: [item] } }).manifest).length > 0, JSON.stringify(item));
+  for (const item of [{ id: "a", order: 1, onOpen: run }, { id: "b", order: 2, onApplied: run }, { id: "c", order: 3, onOpen: run, onApplied: run }]) {
+    assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { logNudges: [item] } }).manifest)), []);
+  }
+});
+
 test("settings and cues contributions are checked, and listed from enabled plugins only", () => {
   const { plugins, backend } = load();
   const registry = plugins.create(backend);
