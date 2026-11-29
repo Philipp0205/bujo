@@ -20,9 +20,21 @@ function dictation(tag: string): string {
   return text.trim();
 }
 
+/** Loads a bujo URL, retrying the ERR_ABORTED that a service-worker takeover can throw on the first goto. */
+async function openPage(page: Page, url: string = app.baseUrl): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.goto(url);
+      break;
+    } catch (error) {
+      if (attempt >= 2 || !String(error).includes("ERR_ABORTED")) throw error;
+    }
+  }
+}
+
 /** Opens a new line on today and returns its field. */
 async function openLine(page: Page): Promise<Locator> {
-  await page.goto(app.baseUrl);
+  await openPage(page);
   await page.locator("[data-action=add-entry]").click();
   await expect(field(page)).toBeFocused();
   return field(page);
@@ -62,8 +74,7 @@ async function storedTitles(page: Page): Promise<string[]> {
 async function expectSavedWhole(page: Page, text: string, probe: string): Promise<void> {
   await expect(today(page).locator(".paper-row[data-id]", { hasText: probe })).toBeVisible();
   expect(await storedTitles(page)).toContain(text);
-  await page.waitForLoadState("networkidle");
-  await page.goto(app.baseUrl).catch(() => page.goto(app.baseUrl));
+  await openPage(page);
   const title = today(page).locator(".paper-row[data-id]", { hasText: probe }).locator(".paper-title");
   await expect(title).toHaveText(text);
   await expectWraps(page, title);
