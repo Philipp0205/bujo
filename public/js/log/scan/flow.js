@@ -31,10 +31,12 @@
     return Promise.resolve(L.scan.model.uploadable(file));
   }
 
-  /** The type a page starts on: the guess, except that a guessed note starts as a log page while no plugin offers a collection kind
-   * (bujo.notes off), so nothing is lost: the page can still be applied to the log. */
+  /** The type a page starts on: the guess, except that a page the scan guessed as a note starts as a log page while no plugin offers a
+   * collection kind (bujo.notes off), so nothing is lost: the page can still be applied to the log. A rescan of a saved note or a page
+   * added to a note keeps note, since the person asked for that note. */
   function startType(guess) {
-    return guess.type === 'note' && L.scan.kinds.types().indexOf('collection') < 0 ? 'log' : guess.type;
+    var asked = guess.source === 'rescan' || guess.source === 'picked';
+    return guess.type === 'note' && !asked && L.scan.kinds.types().indexOf('collection') < 0 ? 'log' : guess.type;
   }
 
   /** The page of one answer: the log draft and its review state, the note reading and its shrunk photo (and the shrink promise, for keeping a

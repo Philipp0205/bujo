@@ -1,7 +1,8 @@
 /*
  * Pure model of the page type picker on top of the scan review: Log or Collection, then Daily, Monthly or Future (or list, tracker, project,
  * misc), then where the page goes (a page number, a month, a range of months). No DOM. The words come from scan/copy.js; the
- * choices of steps 1 and 2 from scan/kinds.js. Needs log/copy.js, dates.js, pages/model.js, scan/copy.js, scan/kinds.js and scan/model.js. A page is { type: 'log' | 'note', noteKind, state }
+ * choices of steps 1 and 2 from scan/kinds.js. Needs log/copy.js, dates.js, pages/model.js, scan/copy.js, scan/kinds.js and
+ * scan/model.js. A page is { type: 'log' | 'note', noteKind, state }
  * (see scan/flow.js); a log page's state is the review state of scan/model.js.
  */
 (function () {

@@ -41,7 +41,6 @@ function load(off: string[] = []): Model {
   return (L.scan as { picker: { model: Model } }).picker.model;
 }
 
-
 const model = load();
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 

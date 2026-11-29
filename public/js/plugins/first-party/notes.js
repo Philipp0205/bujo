@@ -1,9 +1,10 @@
 /*
- * First-party built-in plugin "bujo.notes": contributes the New note start button of a notebook (`notebookActions`) and the File into
- * note row of the type picker (`entryActions`), and the collection choices of the scan page type picker (`scanKinds`), and owns the notes grid of a notebook (the notebook screen draws it only while this
- * plugin is on). Switched off, File into note is gone too, and a scanned page that looks like a note opens as a Log page; nothing is stranded, it only removes a way in. Other ways to notes (a
- * collection, the scan review) are unchanged. The note sheet is looked up when the button runs, so a page without log/note/* can load
- * this file. Needs plugins/registry.js.
+ * First-party built-in plugin "bujo.notes": contributes the New note start button of a notebook (`notebookActions`), the File into
+ * note row of the type picker (`entryActions`) and the collection choices of the scan page type picker (`scanKinds`), and owns the
+ * notes grid of a notebook (the notebook screen draws it only while this plugin is on). Switched off, File into note is gone too, and a
+ * scanned page that looks like a note opens as a Log page; nothing is stranded, it only removes a way in. Other ways to notes (a
+ * collection, a rescan of a saved note) are unchanged. The note sheet is looked up when the button runs, so a page without
+ * log/note/* can load this file. Needs plugins/registry.js.
  */
 (function () {
   'use strict';
