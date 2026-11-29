@@ -94,3 +94,83 @@ Still open: should habits become their own plugin (tracker plus a monthly-page p
 ## Status
 
 The plugin registry landed (step 1 of the migration). It lives in `public/js/plugins/`: manifest check, namespaced storage, the registry with saved on/off state, and Settings > Plugins. Bulk delete in select mode is the first first-party plugin. Community loading is not built; `registry.js` marks the seam.
+
+## Everything as a plugin (2026-11-29)
+
+Philipp asked to finish the move: every feature becomes a core or built-in plugin on top of the registry from #102. This section is the plan. Each conversion is a pure refactor for the user, apart from the new rows in Settings > Plugins.
+
+Two kinds of first-party plugin:
+
+- **Core**: always on. Listed in Settings > Plugins with "Always on" instead of a switch. The app would not make sense without it, or turning it off would only hide a setting while the stored choice keeps working.
+- **Built-in**: ships in the repo, on by default, can be switched off. Off means its contributions are gone: no settings section, no action, no view, no cue.
+
+Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.js`. A core plugin sets `core: true` in its manifest; the registry then ignores a saved "off" and refuses `setEnabled(id, false)`.
+
+### Feature inventory
+
+| Feature | Code today | Becomes | Contribution points |
+| --- | --- | --- | --- |
+| Shell: sign-in, router, tabs, page loading, service worker | `auth.js`, `core.js`, `nav/`, `sw.js` | kernel | - |
+| Storage, sync, outbox, CalDAV, write guards | `src/db.ts`, `src/sync/`, `src/caldav/`, `log/outbox/` | kernel | - |
+| Core API (entries, notebooks, pages, photos) | `log/api.js`, `src/routes/` | kernel | - |
+| Scan pipeline: camera, upload, OCR client, review, apply | `log/scan/` (except per-kind logic), `src/scan/`, `ocr/` | kernel | - |
+| Paper primitives: ink, glyphs, sheets, toasts | `log/ink/`, `log/glyph.js`, `log/sheet.js`, `log/toast.js` | kernel | - |
+| Account email, sign out, Settings > Plugins card | `settings.js`, `plugins/section.js` | kernel | - |
+| Theme boot and font boot (before first paint) | `theme/boot.js`, `font/boot.js` | kernel | - |
+| Theme choice | `theme/section.js` | core `bujo.theme` | settings |
+| Font choice | `font/section.js` | core `bujo.font` | settings |
+| Sound and haptics | `log/feel/` (section, feedback) | built-in `bujo.feel` | settings, cues |
+| What's new | `whats-new/` | core `bujo.whats-new` | settings |
+| Agent tokens | token card in `settings.js`, `src/routes/tokens.ts` | built-in `bujo.agent-tokens` | settings |
+| Daily log (days, pages, inline add and edit, done) | `log/main.js`, `log/view.js`, `log/days.js`, `log/pages/`, `log/inline/`, `log/done/` | core `bujo.daily-log` | views |
+| Entry types and bullets | `log/type/`, `log/glyph.js`, parser | core `bujo.bullets` | symbols |
+| Select mode, copy | `log/select/`, `log/clip.js` | core `bujo.select` | selectActions |
+| Bulk delete | `plugins/first-party/bulk-delete.js` | built-in (done in #102) | commands, selectActions |
+| Drag to reorder | `log/gesture/` | built-in `bujo.reorder` | entryGestures |
+| Move, migrate, schedule, move to tomorrow | `log/move/`, `log/migrate/` | built-in `bujo.migrate` | entryActions, selectActions |
+| Future reminders | `log/remind/` | built-in `bujo.remind` | logBanners |
+| Missed-days banner | `log/gap/` | built-in `bujo.gap` | logBanners |
+| Date and tag suggestions while typing | `log/suggest/`, `log/tags.js` | built-in `bujo.suggest` | suggestions |
+| Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, entryActions, scanKinds |
+| Notebooks and paper | `notebooks/`, `log/paper/`, `log/notebook/` | core `bujo.notebooks` | views |
+| Collections | `collections/`, `src/log/collections.ts` | built-in `bujo.collections` | views, scanKinds |
+| Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | built-in `bujo.horizon` | views, scanKinds |
+| Backlog | `backlog.js`, `backlog.html` | built-in `bujo.backlog` | views |
+| Notebook index | `index/`, `src/log/page-index.ts` | built-in `bujo.index` | views |
+| Calendar events | `src/caldav/vevent.ts`, `src/log/scan/calendar.ts` | built-in `bujo.calendar` | scanKinds (server) |
+| Scan page kinds (daily, future, calendar, month-task) | `log/scan/kind.js`, `src/log/scan/kind.ts`, `parse.ts` | one per owning plugin | scanKinds |
+| MCP and `/api/v1` | `src/mcp/`, `src/routes/v1.ts` | built-in, server side (last) | server tools |
+
+### Contribution points
+
+Same shape as #102: each is a list under `manifest.contributes`, each item has an `id`, and the core asks `registry.contributions(kind)` for the items of enabled plugins. Code inside an item runs only when the core calls it, which is the lazy activation. No new mechanism per point; each one adds a key to `KINDS` and, where needed, a check of its required fields.
+
+- `views`, `commands`, `renderers`, `scanParsers`: from #102.
+- `settings`: `{ id, order, section() }`. `section()` returns the section node. Settings sorts kernel sections and contributed ones by `order` (email 0, theme 10, font 20, sound 30, plugins 40, tokens 50, what's new 60, sign out 100).
+- `cues`: `{ id, cue(kind) }`. The app's feedback points (check, lock, turn) ask the enabled cue items. Off means quiet.
+- `selectActions`: `{ id, order, label, run(ctx) }`. Buttons in the select bar. Bulk delete moves here from its named command.
+- `entryActions`: `{ id, order, label, when(entry), run(ctx) }`. Actions offered on one entry (move, migrate, move to tomorrow, into a note).
+- `entryGestures`: `{ id, attach(row) }`. Hold-and-drag reorder.
+- `logBanners`: `{ id, order, render(ctx) }`. Banners above the daily log (missed days, reminders).
+- `suggestions`: `{ id, match(token), options(token) }`. Providers for the suggestion strip.
+- `symbols`: `{ id, char, glyph, type }`. Bullets and signifiers, so a new bullet like `^` is one contribution.
+- `scanKinds`: `{ id, kind, label, review }`. Client side of a page kind in the kind picker and review; the server side registers with `scanParsers` once the server grows its registry.
+
+### Order of conversion PRs
+
+Least conflicting first. Anything that overlaps an in-flight branch (#128 collections, the `^` bullet, `<` `>` migrate) waits until that branch is merged.
+
+1. **core-plugins-1** (this PR): `settings` and `cues` points, the `core` flag. Converts theme and font (core) and sound and haptics (built-in).
+2. What's new (core) and agent tokens (built-in) as settings contributions.
+3. `logBanners`: missed-days banner and future reminders.
+4. `suggestions`: date and tag suggestions.
+5. `views`: backlog and notebook index as view plugins.
+6. `views`: notes, then the monthly and future log.
+7. Collections as a view plugin (after #128).
+8. `symbols` (after the `^` bullet): bullets become contributions.
+9. `selectActions` and `entryActions` (after `<` `>`): migrate, move to tomorrow, bulk delete off its named command.
+10. `entryGestures`: drag to reorder.
+11. `scanKinds` in the client, then a server registry for `scanParsers` and calendar events.
+12. Daily log, notebooks and select declared as core plugins; MCP and `/api/v1` as a server plugin last.
+
+Stop rule from above still holds: if a step does not make the next feature cheaper, skip it.
