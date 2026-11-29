@@ -1,13 +1,12 @@
 /*
  * The agent token list and the state of its section (fresh token, revoke confirm, scope, typed name). It reads /api/tokens through
  * the cache under its own key, and tells its listeners (Settings) when something changed so the page draws again.
- * Needs core.js and nav/data.js.
+ * Needs core.js and nav/data.js (cache key KEYS.tokens).
  */
 (function () {
   'use strict';
 
   var K = window.BujoTokens = window.BujoTokens || {};
-  var KEY = 'bujo-tokens';
   var state = { tokens: null, fresh: null, confirming: null, scope: 'read', nameDraft: '' };
   var listeners = [];
 
@@ -34,17 +33,17 @@
   /** Reads the list through the cache: the last read is drawn at once, the fresh one replaces it only when it changed. */
   function loadCached() {
     var stale = function (tokens) { if (!state.tokens) accept(tokens); };
-    return BujoNav.data.load(KEY, fetchTokens, { stale: stale, fresh: accept, fail: function () { /* keeps what is shown */ } });
+    return BujoNav.data.load(BujoNav.data.KEYS.tokens, fetchTokens, { stale: stale, fresh: accept, fail: function () { /* keeps what is shown */ } });
   }
 
   /** Reads the list from the server alone after a change, so it cannot be an older shared read. */
   function reload() {
-    return BujoNav.data.fresh(KEY, fetchTokens).then(accept);
+    return BujoNav.data.fresh(BujoNav.data.KEYS.tokens, fetchTokens).then(accept);
   }
 
   /** Reads the list into the cache while another tab is on screen. */
   function warm() {
-    return BujoNav.data.warm(KEY, fetchTokens);
+    return BujoNav.data.warm(BujoNav.data.KEYS.tokens, fetchTokens);
   }
 
   /** Makes a token and keeps it as the fresh one, shown once. */
