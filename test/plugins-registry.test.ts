@@ -215,6 +215,24 @@ test("notebookActions items need an order, a label, a testid and a run function"
   assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { notebookActions: [ok] } }).manifest)), []);
 });
 
+test("selectActions items need an order, a label, a testid and a run function", () => {
+  const { plugins } = load();
+  const ok = { id: "a", order: 10, label: "Delete", testid: "select-delete", run };
+  const bad = [{ ...ok, order: "10" }, { ...ok, order: undefined }, { ...ok, label: " " }, { ...ok, label: undefined }, { ...ok, testid: " " }, { ...ok, run: "no" }, { ...ok, run: undefined }];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { selectActions: [item] } }).manifest).length > 0, JSON.stringify(item));
+  assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { selectActions: [ok] } }).manifest)), []);
+});
+
+test("entryActions items need the same fields, and hint and when are functions when given", () => {
+  const { plugins } = load();
+  const ok = { id: "a", order: 10, label: "Collection", testid: "collection-toggle", run };
+  const bad = [{ ...ok, order: undefined }, { ...ok, label: undefined }, { ...ok, testid: undefined }, { ...ok, run: undefined }, { ...ok, hint: "text" }, { ...ok, when: true }];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { entryActions: [item] } }).manifest).length > 0, JSON.stringify(item));
+  for (const item of [ok, { ...ok, hint: run, when: run }]) {
+    assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { entryActions: [item] } }).manifest)), []);
+  }
+});
+
 test("settings and cues contributions are checked, and listed from enabled plugins only", () => {
   const { plugins, backend } = load();
   const registry = plugins.create(backend);

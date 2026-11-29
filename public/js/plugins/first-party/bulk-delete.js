@@ -1,7 +1,7 @@
 /*
- * First-party plugin: bulk delete in the daily log's select mode. It contributes the command "log.select.delete", which the select
- * bar and select mode use. Switched off, the bar has no Delete button. The delete confirm and the delete loop stay in
- * log/select/confirm.js and log/select/remove.js, which are only called when the command runs.
+ * First-party plugin: bulk delete in the daily log's select mode. It contributes the `selectActions` item that draws the Delete button
+ * of the select bar. Switched off, the bar has no Delete button. The delete confirm and the delete loop stay in
+ * log/select/confirm.js and log/select/remove.js, which are only called when the action runs.
  * Needs plugins/registry.js.
  */
 (function () {
@@ -18,6 +18,14 @@
     });
   }
 
+  /** The Delete button. Its label is a getter, read when the bar is drawn: a page without the log copy can load this file. */
+  function deleteAction() {
+    return {
+      id: 'bujo.bulk-delete.delete', order: 10, testid: 'select-delete', run: run,
+      get label() { var L = window.BujoLog; return L && L.copy ? L.copy.select.remove : P.copy.bulkDelete.name; }
+    };
+  }
+
   P.registry.register({
     manifest: {
       id: 'bujo.bulk-delete',
@@ -25,7 +33,7 @@
       version: 1,
       description: P.copy.bulkDelete.description,
       permissions: [],
-      contributes: { commands: [{ id: 'log.select.delete', title: P.copy.bulkDelete.command, run: run }] }
+      contributes: { selectActions: [deleteAction()] }
     }
   });
 })();

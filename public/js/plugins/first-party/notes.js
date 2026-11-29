@@ -1,5 +1,6 @@
 /*
- * First-party built-in plugin "bujo.notes": contributes the New note start button of a notebook, and owns the notes grid there (the
+ * First-party built-in plugin "bujo.notes": contributes the New note start button of a notebook, the File into note row of the type
+ * picker, and owns the notes grid there (the
  * notebook screen draws it only while this plugin is on). Notes reached from elsewhere (the log, a collection, the scan review) are
  * unchanged. The note sheet is looked up when the button runs, so a page without log/note/* can load this file. Needs plugins/registry.js.
  */
@@ -14,6 +15,24 @@
     L.note.sheet.open({ mode: 'new', values: L.note.model.blank(L.dates.todayIso()), onSaved: ctx.refresh });
   }
 
+  /** True for an entry of the task family, the only ones that can be filed into a note as a line. */
+  function fileable(entry) {
+    var L = window.BujoLog;
+    return ['task', 'done', 'migrated', 'scheduled'].indexOf(entry.type) >= 0 && !L.note.model.isNote(entry);
+  }
+
+  /** The File into note row of the type picker. Label and hint are getters, read when the row is drawn: a page without the log copy can load this file. */
+  function intoNote() {
+    function copy() { var L = window.BujoLog; return L && L.copy && L.copy.into; }
+    return {
+      id: 'bujo.notes.into-note', order: 20, testid: 'into-note-toggle',
+      get label() { return copy() ? copy().pickerLabel : P.copy.notes.name; },
+      hint: function () { return copy().pickerHint; },
+      when: fileable,
+      run: function (ctx) { ctx.close(); window.BujoLog.note.into.open(ctx.entry); }
+    };
+  }
+
   P.registry.register({
     manifest: {
       id: 'bujo.notes',
@@ -21,7 +40,10 @@
       version: 1,
       description: P.copy.notes.description,
       permissions: [],
-      contributes: { notebookActions: [{ id: 'bujo.notes.new-note', order: 10, label: P.copy.notes.newNote, testid: 'new-note', run: run }] }
+      contributes: {
+        notebookActions: [{ id: 'bujo.notes.new-note', order: 10, label: P.copy.notes.newNote, testid: 'new-note', run: run }],
+        entryActions: [intoNote()]
+      }
     }
   });
 })();

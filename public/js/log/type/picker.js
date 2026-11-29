@@ -3,7 +3,7 @@
  * the log, in the look of the edit sheet's type chooser. Task, done, event and note apply at once (task and done through the done toggle,
  * so ink and haptic match a tap). Moved and Scheduled open the move chooser of a swipe (move/pick.js), so a real move leaves its trace and
  * keeps the id; closing that chooser with no pick changes nothing. A tap on the veil closes the picker with no pick.
- * Needs ak-dom.js, copy.js, glyph.js, inline/type.js (order, option), type/hold.js, move/pick.js, done/toggle.js, collections/chooser.js, note/model.js and note/into.js.
+ * Needs ak-dom.js, copy.js, glyph.js, inline/type.js (order, option), type/hold.js, move/pick.js, done/toggle.js and entry/rows.js (the collection and File into note rows come from the plugins' entryActions; Move to tomorrow stays in the picker).
  */
 (function () {
   'use strict';
@@ -60,39 +60,12 @@
     return type === L.move.model.KINDS.migrate || type === L.move.model.KINDS.schedule;
   }
 
-  /** The collection row under the important switch: opens the collection chooser, which files the entry or takes it back to the daily log. */
-  function collectionRow(entry) {
-    var copy = L.collections.copy;
-    return h('button', {
-      class: 'collection-toggle', type: 'button', 'data-testid': 'collection-toggle',
-      onclick: function () {
-        close();
-        L.collections.chooser.open({ entry: entry, onSaved: function (body) { L.move.pick.save(entry, body).catch(L.move.pick.fail); } });
-      }
-    }, h('span', { class: 'collection-toggle-label' }, copy.pickerLabel),
-    h('span', { class: 'collection-toggle-hint' }, entry.collectionId ? copy.hintMove : copy.hintFile));
-  }
-
-  /** True for an entry of the task family, the only ones that can be filed into a note as a line. */
-  function fileable(entry) {
-    return ['task', 'done', 'migrated', 'scheduled'].indexOf(entry.type) >= 0 && !L.note.model.isNote(entry);
-  }
-
-  /** The note row under the collection row: opens the note chooser, which adds the task as a line on a free-form note and takes it off the log. */
-  function noteRow(entry) {
-    var copy = L.copy.into;
-    return h('button', {
-      class: 'collection-toggle', type: 'button', 'data-testid': 'into-note-toggle',
-      onclick: function () { close(); L.note.into.open(entry); }
-    }, h('span', { class: 'collection-toggle-label' }, copy.pickerLabel), h('span', { class: 'collection-toggle-hint' }, copy.pickerHint));
-  }
-
   /** True for an open entry of the daily log: the ones "Move to tomorrow" takes (not done, dropped, events, notes or filed entries). */
   function tomorrowable(entry) {
     return ['task', 'migrated', 'scheduled'].indexOf(entry.type) >= 0 && !entry.collectionId && !L.note.model.isNote(entry);
   }
 
-  /** The "Move to tomorrow" row under the note row: its own move to the next daily log, with no > or < mark. */
+  /** The "Move to tomorrow" row under the plugin entry action rows: its own move to the next daily log, with no > or < mark. */
   function tomorrowRow(entry) {
     var copy = L.copy.move;
     return h('button', {
@@ -101,14 +74,13 @@
     }, h('span', { class: 'collection-toggle-label' }, copy.tomorrow), h('span', { class: 'collection-toggle-hint' }, copy.tomorrowHint));
   }
 
-  /** The card of the picker: one option per type, the type of the entry pressed, then the important switch, the collection row, the note row and Move to tomorrow. */
+  /** The card of the picker: one option per type, the type of the entry pressed, then the important switch, the entry action rows of the plugins, and Move to tomorrow. */
   function card(entry) {
     var types = L.inline.type.order().filter(function (type) { return !(entry.collectionId && movesDay(type)); });
     return h('div', { class: 'type-chooser', role: 'group', 'aria-label': L.copy.inline.typeChooser, 'data-testid': 'type-chooser' },
       types.map(function (type) { return L.inline.type.option(type, L.ink.bulletModel.kindOf(entry), function () { pick(entry, type); }); }),
       importantToggle(entry),
-      collectionRow(entry),
-      fileable(entry) ? noteRow(entry) : null,
+      L.entry.rows.build(entry, close),
       tomorrowable(entry) ? tomorrowRow(entry) : null);
   }
 
