@@ -147,3 +147,35 @@ test("a blocked store does not throw", () => {
   registry.setEnabled("test.one", false);
   assert.equal(registry.isEnabled("test.one"), true);
 });
+
+test("a core plugin is always on: a saved off is ignored and it cannot be switched off", () => {
+  const first = load(new Map([["bujo.plugins.enabled", JSON.stringify({ "test.core": false })]]));
+  const registry = first.plugins.create(first.backend);
+  registry.register(plugin("test.core", { core: true }));
+  assert.equal(registry.isEnabled("test.core"), true);
+  assert.throws(() => registry.setEnabled("test.core", false), /Core plugin/);
+  registry.setEnabled("test.core", true);
+  assert.equal(registry.isEnabled("test.core"), true);
+  registry.register(plugin("test.plain"));
+  assert.deepEqual(plain(registry.list()).map((p) => (p as { core?: boolean }).core), [true, false]);
+  assert.equal(first.plugins.manifest.problems(plugin("test.p", { core: "yes" }).manifest).length, 1);
+});
+
+test("settings and cues contributions are checked, and listed from enabled plugins only", () => {
+  const { plugins, backend } = load();
+  const registry = plugins.create(backend);
+  const bad: Array<Record<string, unknown>> = [
+    { contributes: { settings: [{ id: "s", order: 1 }] } },
+    { contributes: { settings: [{ id: "s", section: run }] } },
+    { contributes: { settings: [{ id: "s", order: "1", section: run }] } },
+    { contributes: { cues: [{ id: "c" }] } },
+  ];
+  for (const extra of bad) assert.throws(() => registry.register(plugin("test.bad", extra)), /Invalid plugin manifest/, JSON.stringify(extra));
+  const good = { contributes: { settings: [{ id: "test.s", order: 5, section: run }], cues: [{ id: "test.c", cue: run }] } };
+  registry.register(plugin("test.good", good));
+  assert.deepEqual(plain(registry.contributions("settings").map((c) => c.id)), ["test.s"]);
+  assert.deepEqual(plain(registry.contributions("cues").map((c) => c.id)), ["test.c"]);
+  registry.setEnabled("test.good", false);
+  assert.equal(registry.contributions("settings").length, 0);
+  assert.equal(registry.contributions("cues").length, 0);
+});

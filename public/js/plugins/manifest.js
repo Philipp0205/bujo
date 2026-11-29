@@ -6,6 +6,8 @@
  * @property {Array<{id: string, title: string, run: Function}>} [commands]
  * @property {Array<{id: string, [key: string]: *}>} [renderers]    entry row renderers, one per entry type
  * @property {Array<{id: string, [key: string]: *}>} [scanParsers]  one per scan page kind
+ * @property {Array<{id: string, order: number, section: Function}>} [settings]  settings sections, sorted by order; section() returns a node
+ * @property {Array<{id: string, cue: Function}>} [cues]            feedback cues; cue(kind) plays one
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
@@ -13,6 +15,7 @@
  * @property {number} version       whole number, bumped on each release
  * @property {string} description   one line, shown in Settings > Plugins
  * @property {string[]} permissions what the plugin may do; "network" is the only one so far and is off unless listed
+ * @property {boolean} [core]       always on: a saved "off" is ignored and it cannot be switched off
  * @property {Contributes} contributes
  */
 (function () {
@@ -21,7 +24,7 @@
   var P = window.BujoPlugins = window.BujoPlugins || {};
 
   var ID = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
-  var KINDS = ['views', 'commands', 'renderers', 'scanParsers'];
+  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues'];
   var PERMISSIONS = ['network'];
 
   function isText(value) { return typeof value === 'string' && value.trim() !== ''; }
@@ -36,6 +39,8 @@
       if (seen[item.id]) problems.push(kind + ' id "' + item.id + '" is listed twice');
       seen[item.id] = true;
       if (kind === 'commands' && typeof item.run !== 'function') problems.push('command "' + item.id + '" needs a run function');
+      if (kind === 'settings' && (typeof item.section !== 'function' || typeof item.order !== 'number')) problems.push('settings "' + item.id + '" needs an order number and a section function');
+      if (kind === 'cues' && typeof item.cue !== 'function') problems.push('cue "' + item.id + '" needs a cue function');
     });
     return problems;
   }
@@ -48,6 +53,7 @@
     if (!isText(manifest.name)) found.push('name is required');
     if (!isText(manifest.description)) found.push('description is required');
     if (typeof manifest.version !== 'number' || manifest.version < 1 || Math.floor(manifest.version) !== manifest.version) found.push('version must be a whole number from 1');
+    if (manifest.core !== undefined && typeof manifest.core !== 'boolean') found.push('core must be true or false');
     if (!Array.isArray(manifest.permissions)) found.push('permissions must be an array');
     else manifest.permissions.forEach(function (name) { if (PERMISSIONS.indexOf(name) < 0) found.push('unknown permission "' + name + '"'); });
     var contributes = manifest.contributes;

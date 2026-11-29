@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-core-plugins",
+    "date": "2026-11-29",
+    "title": "Theme, font and sound are plugins",
+    "bullets": [
+      "Theme, font and sound and haptics now show in Settings > Plugins.",
+      "Sound and haptics can be switched off there."
+    ]
+  },
+  {
     "id": "2026-11-29-migrate-schedule",
     "date": "2026-11-29",
     "title": "Moved, scheduled and tomorrow are now separate",

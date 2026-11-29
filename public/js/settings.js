@@ -1,5 +1,5 @@
 /*
- * bujo settings: account email, theme, agent tokens, what's new, sign out. Plain JS, no build step.
+ * bujo settings: account email, then the sections of the enabled plugins (theme, font, sound), plugins, agent tokens, what's new, sign out. Plain JS, no build step.
  * A token is shown once, right after it is created. Only its prefix is listed afterwards.
  * The page registers with BujoNav.router, which shows it on a cold load of /settings and again whenever the Account tab is
  * tapped (the page stays in the document, hidden, while another tab is on screen). The account is read through AppKit.swr.
@@ -189,6 +189,20 @@
       } }, 'Sign out'));
   }
 
+  /** The settings sections in page order: the kernel's own (email, plugins, tokens, what's new, sign out) and the enabled plugins', by order. */
+  function sections() {
+    var kernel = [
+      { order: 0, section: emailSection },
+      { order: 40, section: BujoPlugins.section.section },
+      { order: 50, section: tokenSection },
+      { order: 60, section: BujoWhatsNew.settingsRow.section },
+      { order: 100, section: signOut }
+    ];
+    return kernel.concat(BujoPlugins.registry.contributions('settings'))
+      .sort(function (a, b) { return a.order - b.order; })
+      .map(function (item) { return item.section(); });
+  }
+
   function render() {
     var title = h('div', { class: 'bj-head' }, h('h1', { class: 'ak-large-title' }, 'Settings'));
     if (!state.me) {
@@ -197,7 +211,7 @@
       return;
     }
     var focus = document.activeElement && document.activeElement.id;
-    app.replaceChildren.apply(app, [title, emailSection(), BujoTheme.section.section(), BujoFont.section.section(), BujoLog.feel.section.section(), BujoPlugins.section.section(), tokenSection(), BujoWhatsNew.settingsRow.section(), signOut()].filter(Boolean));
+    app.replaceChildren.apply(app, [title].concat(sections()).filter(Boolean));
     BujoLog.ink.decorate.screen(app);
     if (focus) { var again = document.getElementById(focus); if (again) again.focus(); }
   }
@@ -216,5 +230,6 @@
     return BujoNav.data.warm(BujoNav.data.KEYS.settings, fetchAccount);
   }
 
+  BujoPlugins.registry.onChange(function () { if (state.me) render(); });
   BujoNav.router.start('account', { show: show, warm: warm });
 })();

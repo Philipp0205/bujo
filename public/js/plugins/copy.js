@@ -11,8 +11,12 @@
     hint: 'Switch features on or off. Saved on this phone only.',
     on: 'On',
     off: 'Off',
+    alwaysOn: 'Always on',
     version: function (n) { return 'Version ' + n; },
     toggleLabel: function (name) { return name + ' on or off'; },
+    theme: { name: 'Theme', description: 'Light, dark or follow the phone.' },
+    font: { name: 'Font', description: 'The handwriting font of the paper.' },
+    feel: { name: 'Sound and haptics', description: 'A pen tick, a page turn sound and a short buzz.' },
     bulkDelete: {
       name: 'Bulk delete',
       description: 'Delete several entries at once from the daily log\'s select mode.',
