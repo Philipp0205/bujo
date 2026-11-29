@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-11-29-core-plugins-10",
+    "date": "2026-11-29",
+    "title": "Select and entry actions are plugins",
+    "bullets": [
+      "Delete in select mode and the rows of the type picker now come from plugins."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-9",
     "date": "2026-11-29",
     "title": "Bullets are a core plugin",

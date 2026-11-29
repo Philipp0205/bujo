@@ -124,14 +124,14 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 | Agent tokens | token card in `settings.js`, `src/routes/tokens.ts` | built-in `bujo.agent-tokens` | settings |
 | Daily log (days, pages, inline add and edit, done) | `log/main.js`, `log/view.js`, `log/days.js`, `log/pages/`, `log/inline/`, `log/done/` | core `bujo.daily-log` | views |
 | Entry types and bullets | `log/type/`, `log/glyph.js`, parser | core `bujo.bullets` (client done, parser with step 11) | symbols |
-| Select mode, copy | `log/select/`, `log/clip.js` | core `bujo.select` | selectActions |
-| Bulk delete | `plugins/first-party/bulk-delete.js` | built-in (done in #102) | commands, selectActions |
+| Select mode, copy | `log/select/`, `log/clip.js` | core `bujo.select` | selectActions (the point is in the kernel's select bar, `bujo.select` itself is not built) |
+| Bulk delete | `plugins/first-party/bulk-delete.js` | built-in (done in #102) | selectActions |
 | Drag to reorder | `log/gesture/` | built-in `bujo.reorder` | entryGestures |
 | Move, migrate, schedule, move to tomorrow | `log/move/`, `log/migrate/` | built-in `bujo.migrate` | entryActions, selectActions |
 | Future reminders | `log/remind/` | built-in `bujo.remind` | logNudges |
 | Missed-days banner | `log/gap/` | built-in `bujo.gap` | logNudges |
 | Date and tag suggestions while typing | `log/suggest/`, `log/tags.js` | built-in `bujo.tag-suggest`, `bujo.date-suggest` | suggestions |
-| Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, notebookActions, entryActions, scanKinds |
+| Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, notebookActions, entryActions (File into note done), scanKinds |
 | Notebooks and paper | `notebooks/`, `log/paper/`, `log/notebook/` | core `bujo.notebooks` | views |
 | Collections | `collections/`, `src/log/collections.ts` | core `bujo.collections` | notebookActions, scanKinds (step 11) |
 | Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | core `bujo.horizon` | views, scanKinds |
@@ -149,8 +149,8 @@ Same shape as #102: each is a list under `manifest.contributes`, each item has a
 - `settings`: `{ id, order, section() }`. `section()` returns the section node. Settings sorts kernel sections and contributed ones by `order` (email 0, theme 10, font 20, sound 30, plugins 40, tokens 50, what's new 60, sign out 100).
 - `cues`: `{ id, cue(kind) }`. The app's feedback points (check, lock, turn) ask the enabled cue items. Off means quiet.
 - `notebookActions`: `{ id, order, label, testid, run(ctx) }`. Start buttons on the open notebook, `ctx` is `{ detail, refresh(), openCollection(collection) }` (`openCollection` is the host's way to open a collection page). The enabled items are sorted by `order` (`notebooks/actions.js`); there is no kernel action left. `bujo.notes` contributes New note (order 10), `bujo.collections` New collection (order 20).
-- `selectActions`: `{ id, order, label, run(ctx) }`. Buttons in the select bar. Bulk delete moves here from its named command.
-- `entryActions`: `{ id, order, label, when(entry), run(ctx) }`. Actions offered on one entry (move, migrate, move to tomorrow, into a note).
+- `selectActions`: `{ id, order, label, testid, run(ctx) }`. Buttons in the select bar after Copy, sorted by `order` (`log/select/actions.js`), off while nothing is ticked. `ctx` is `{ entries, host, done(failed) }`. `bujo.bulk-delete` contributes Delete (order 10).
+- `entryActions`: `{ id, order, label, testid, hint?(entry), when?(entry), run(ctx) }`. Rows of the type picker under the important switch, sorted by `order` (`log/entry/actions.js`, drawn by `log/entry/rows.js`). `ctx` is `{ entry, close(), save(body) }`. `bujo.collections` contributes the collection row (order 10), `bujo.notes` File into note (order 20).
 - `entryGestures`: `{ id, attach(row) }`. Hold-and-drag reorder.
 - `logNudges`: `{ id, order, onOpen?(ctx), onApplied?(result, ctx) }`. Nudges at two moments, not banners drawn into the log: `onOpen` when the log opens (future-log reminder), `onApplied` after a scan is applied (missing-page banner). At least one hook is required; `ctx` has `today()` and `openView(name)`. A throwing hook is skipped.
 - `suggestions`: `{ id, kind, options(token, ctx) }`. Providers for the suggestion strip. `kind` is `'tag'` or `'date'` and is matched against the word at the caret; `options` returns a list of options. `ctx` is `{ line, pool(), today }`, where `pool()` gives the tag pool items. The core joins the options of the enabled providers of that kind in registration order; a throwing provider is skipped.
@@ -169,7 +169,7 @@ Least conflicting first. Anything that overlaps an in-flight branch (#128 collec
 6. `views`: notes, then the monthly and future log. Notes done: `bujo.notes` contributes New note (`notebookActions`) and owns the notes grid of a notebook. Notes reached from elsewhere are unchanged: File into note moves with `entryActions` in step 9, the note scan kind with step 11. Monthly and future log done as the core plugin `bujo.horizon` (always on, 'log' views), because migrate (>) sends entries to the monthly log, schedule (<) to the future log, and scans of those pages land there, so switching it off would strand entries.
 7. Collections done as the core plugin `bujo.collections` (always on; contributes New collection as a `notebookActions` item), because entries filed into a collection (by migrate, by filing from a scan, by collection page scans) live only on that collection's page, so switching it off would strand them.
 8. Bullets done as the core plugin `bujo.bullets` (always on, client side; contributes the eight `symbols`, since every entry has a bullet). The server parser (`src/log/scan/*`) follows with the server registry in step 11.
-9. `selectActions` and `entryActions` (after `<` `>`): migrate, move to tomorrow, bulk delete off its named command.
+9. `selectActions` and `entryActions` (after `<` `>`): migrate, move to tomorrow, bulk delete off its named command. Done: the select bar (bulk delete) and the type picker rows (collection, File into note). Move to tomorrow and migrate follow once #130 is on the stack.
 10. `entryGestures`: drag to reorder.
 11. `scanKinds` in the client, then a server registry for `scanParsers` and calendar events.
 12. Daily log, notebooks and select declared as core plugins; MCP and `/api/v1` as a server plugin last.

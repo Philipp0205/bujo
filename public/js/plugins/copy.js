@@ -30,7 +30,7 @@
     backlog: { name: 'Backlog', title: 'Backlog', description: 'The page of open tasks, reached from the scan page.' },
     notes: {
       name: 'Notes',
-      description: 'Free notes in your notebooks. Turned off, your notes stay saved and come back when you turn it on.',
+      description: 'Free notes in your notebooks and filing a task into one. Turned off, your notes stay saved and come back when you turn it on.',
       newNote: 'New note'
     },
     pageOff: {
@@ -39,8 +39,7 @@
     },
     bulkDelete: {
       name: 'Bulk delete',
-      description: 'Delete several entries at once from the daily log\'s select mode.',
-      command: 'Delete selected entries'
+      description: 'Delete several entries at once from the daily log\'s select mode.'
     }
   };
 })();
