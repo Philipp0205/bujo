@@ -45,11 +45,10 @@
       B.view.noteSection(groups, openNote, detail.collections.length > 0));
   }
 
-  /** The start buttons of the active notebook: New collection (kernel) and the enabled plugins' actions, in order. */
+  /** The start buttons of the active notebook: the plugins' actions (New note, New collection), in order. */
   function startActions() {
-    var kernel = [{ id: 'bujo.new-collection', order: 20, label: L.collections.copy.newCollection, testid: 'new-collection', run: newCollection }];
-    var ctx = { detail: state.detail, refresh: refreshDetail };
-    var items = N.actions.list(kernel).map(function (item) {
+    var ctx = { detail: state.detail, refresh: refreshDetail, openCollection: handlers.onOpenCollection };
+    var items = N.actions.list([]).map(function (item) {
       return { label: item.label, testid: item.testid, run: function () { item.run(ctx); } };
     });
     return B.view.actions(items);
@@ -105,11 +104,6 @@
   function openNote(id) {
     var entry = state.detail.notes.filter(function (item) { return item.id === id; })[0];
     if (entry) L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(entry), onSaved: refreshDetail });
-  }
-
-  /** Asks for a name, then opens the new (empty) collection page. */
-  function newCollection() {
-    L.collections.chooser.askName(handlers.onOpenCollection);
   }
 
   /** Asks for a name and a page count, then starts the notebook and shows the list with it on top. */

@@ -16,18 +16,23 @@ function load(items: Action[]): Actions {
   return { list: (kernel) => JSON.parse(JSON.stringify(actions.list(kernel))) };
 }
 
-const kernel = [{ id: "collection", order: 20 }];
+const kernel = [{ id: "kernel", order: 20 }];
 
 test("notebook actions: the kernel action and the contributed ones come sorted by order", () => {
   const actions = load([{ id: "late", order: 30 }, { id: "note", order: 10 }]);
-  assert.deepEqual(actions.list(kernel).map((item) => item.id), ["note", "collection", "late"]);
+  assert.deepEqual(actions.list(kernel).map((item) => item.id), ["note", "kernel", "late"]);
 });
 
 test("notebook actions: registration order breaks a tie, the kernel action first", () => {
   const actions = load([{ id: "a", order: 20 }, { id: "b", order: 20 }]);
-  assert.deepEqual(actions.list(kernel).map((item) => item.id), ["collection", "a", "b"]);
+  assert.deepEqual(actions.list(kernel).map((item) => item.id), ["kernel", "a", "b"]);
 });
 
 test("notebook actions: with no plugin enabled only the kernel actions are left", () => {
-  assert.deepEqual(load([]).list(kernel).map((item) => item.id), ["collection"]);
+  assert.deepEqual(load([]).list(kernel).map((item) => item.id), ["kernel"]);
+});
+
+test("notebook actions: core New note then New collection, with no kernel action", () => {
+  const actions = load([{ id: "bujo.collections.new-collection", order: 20 }, { id: "bujo.notes.new-note", order: 10 }]);
+  assert.deepEqual(actions.list([]).map((item) => item.id), ["bujo.notes.new-note", "bujo.collections.new-collection"]);
 });

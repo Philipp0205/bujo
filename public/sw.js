@@ -131,6 +131,7 @@ AppKitSW.setup({
     '/js/plugins/first-party/theme.js',
     '/js/plugins/first-party/font.js',
     '/js/plugins/first-party/horizon.js',
+    '/js/plugins/first-party/collections.js',
     '/js/plugins/first-party/feel.js',
     '/js/plugins/first-party/whats-new.js',
     '/js/plugins/first-party/agent-tokens.js',

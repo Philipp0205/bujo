@@ -10,7 +10,7 @@
  * @property {Array<{id: string, cue: Function}>} [cues]            feedback cues; cue(kind) plays one
  * @property {Array<{id: string, order: number, onOpen?: Function, onApplied?: Function}>} [logNudges]  nudges at two moments: the log opened, a scan applied
  * @property {Array<{id: string, kind: string, options: Function}>} [suggestions]  suggestion strip providers; kind is 'tag' or 'date', options(token, ctx) returns a list
- * @property {Array<{id: string, order: number, label: string, testid: string, run: Function}>} [notebookActions]  start buttons on the open notebook; run(ctx) with ctx = { detail, refresh() }
+ * @property {Array<{id: string, order: number, label: string, testid: string, run: Function}>} [notebookActions]  start buttons on the open notebook; run(ctx) with ctx = { detail, refresh(), openCollection(collection) }
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
