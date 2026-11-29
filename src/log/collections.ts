@@ -6,7 +6,7 @@ import { createNotebookStore } from "./notebooks.ts";
 /** The longest collection name, in characters. */
 export const COLLECTION_NAME_MAX = 60;
 
-type Row = { id: string; name: string; created_at: number; count: number; paper_page: number | null };
+type Row = { id: string; name: string; created_at: number; count: number; paper_page: number | null; notebook_id: string | null };
 
 /** The highest notebook page number a collection can have. */
 export const PAPER_PAGE_MAX = 9999;
@@ -16,8 +16,10 @@ export type CollectionStore = {
   /** Every collection of the user with how many entries it holds, like an index: those with a page number first by number, then the rest in the order they were made. */
   list(userId: string, notebookId?: string): Collection[];
   get(userId: string, id: string): Collection | undefined;
-  /** A new, empty collection without a page number, in the user's active notebook. A name the user already has (ignoring case) answers that collection and makes no second one. */
-  create(userId: string, name: string, now: number): Collection;
+  /** A new, empty collection without a page number, in the given notebook (the user's active one when none is given; the caller checks the id). A name the user already has (ignoring case) answers that collection and makes no second one. */
+  create(userId: string, name: string, now: number, notebookId?: string): Collection;
+  /** Files a collection in another notebook, and its page photos with it. Undefined for an unknown id; the caller checks the notebook id. Local only. */
+  setNotebook(userId: string, id: string, notebookId: string): Collection | undefined;
   /** Sets or (with null) clears the notebook page number. Undefined for an unknown id. */
   setPaperPage(userId: string, id: string, page: number | null): Collection | undefined;
   /** Renames a collection. Undefined for an unknown id; "taken" when a different collection has that name (ignoring case). */
@@ -50,7 +52,14 @@ export function checkPaperPage(value: unknown): Checked<number | null> {
 
 function toCollection(row: Row): Collection {
   const page = row.paper_page;
-  return { id: row.id, name: row.name, count: Number(row.count), createdAt: Number(row.created_at), paperPage: page === null || page === undefined ? null : Number(page) };
+  return {
+    id: row.id,
+    name: row.name,
+    count: Number(row.count),
+    createdAt: Number(row.created_at),
+    paperPage: page === null || page === undefined ? null : Number(page),
+    notebookId: row.notebook_id ?? null,
+  };
 }
 
 /** Deletes every entry filed on a page (their tags, photos and traces go with them by cascade). Nothing is moved onto a day. */
@@ -60,7 +69,7 @@ function deleteEntries(db: Db, userId: string, id: string): void {
 
 /** The collections table, always scoped to one user. */
 export function createCollectionStore(db: Db): CollectionStore {
-  const select = "SELECT c.id, c.name, c.created_at, c.paper_page, (SELECT COUNT(*) FROM entries e WHERE e.collection_id = c.id) AS count FROM collections c WHERE c.user_id = ?";
+  const select = "SELECT c.id, c.name, c.created_at, c.paper_page, c.notebook_id, (SELECT COUNT(*) FROM entries e WHERE e.collection_id = c.id) AS count FROM collections c WHERE c.user_id = ?";
 
   function get(userId: string, id: string): Collection | undefined {
     const row = db.prepare(`${select} AND c.id = ?`).get(userId, id) as Row | undefined;
@@ -76,12 +85,24 @@ export function createCollectionStore(db: Db): CollectionStore {
 
     get,
 
-    create(userId, name, now) {
+    create(userId, name, now, chosen) {
       const same = db.prepare(`${select} AND lower(c.name) = lower(?)`).get(userId, name) as Row | undefined;
       if (same) return toCollection(same);
       const id = crypto.randomUUID();
-      const notebookId = createNotebookStore(db).active(userId, now).id;
+      const notebookId = chosen ?? createNotebookStore(db).active(userId, now).id;
       db.prepare("INSERT INTO collections (id, user_id, name, created_at, notebook_id) VALUES (?, ?, ?, ?, ?)").run(id, userId, name, now, notebookId);
+      return get(userId, id)!;
+    },
+
+    setNotebook(userId, id, notebookId) {
+      if (!get(userId, id)) return undefined;
+      const room = createNotebookStore(db).get(userId, notebookId)?.pageCount ?? 0;
+      inTransaction(db, () => {
+        db.prepare("UPDATE collections SET notebook_id = ? WHERE user_id = ? AND id = ?").run(notebookId, userId, id);
+        // A page number past the end of the new notebook means nothing there, so it is cleared.
+        db.prepare("UPDATE collections SET paper_page = NULL WHERE user_id = ? AND id = ? AND paper_page > ?").run(userId, id, room);
+        db.prepare("UPDATE page_photos SET notebook_id = ? WHERE user_id = ? AND collection_id = ?").run(notebookId, userId, id);
+      });
       return get(userId, id)!;
     },
 

@@ -20,6 +20,7 @@ type Row = {
   note_kind: NoteKind | null;
   section: EntrySection | null;
   collection_id: string | null;
+  notebook_id: string | null;
   important: number;
   has_photo: number;
   sync: Entry["sync"];
@@ -114,7 +115,7 @@ export type EntryStore = {
 
 /** The entry columns, the scan provenance (read to derive onPaper, never sent), the tag list as JSON (in written order) and a flag for a stored photo (the bytes are never selected here). */
 const COLUMNS =
-  "id, date, horizon, time, type, title, body, note_kind, section, collection_id, important, sync, sync_error, position, paper_page, indent, created_at, updated_at, " +
+  "id, date, horizon, time, type, title, body, note_kind, section, collection_id, notebook_id, important, sync, sync_error, position, paper_page, indent, created_at, updated_at, " +
   "scan_key, scan_type, scan_title, scan_tags, scan_time, scan_at, origin, " +
   "(SELECT json_group_array(tag) FROM (SELECT tag FROM entry_tags WHERE entry_id = entries.id ORDER BY position)) AS tags_json, " +
   "EXISTS (SELECT 1 FROM entry_photos WHERE entry_id = entries.id) AS has_photo";
@@ -185,6 +186,7 @@ function toEntry(row: Row): Entry {
     noteKind: row.note_kind ?? null,
     section: row.section ?? null,
     collectionId: row.collection_id ?? null,
+    notebookId: row.body ? (row.notebook_id ?? null) : null,
     important: Number(row.important) === 1,
     hasPhoto: Number(row.has_photo) === 1,
     sync: row.sync,
@@ -297,6 +299,13 @@ export function createEntryStore(db: Db): EntryStore {
     db.prepare("UPDATE entries SET notebook_id = ? WHERE user_id = ? AND id = ?").run(createNotebookStore(db).active(userId, now).id, userId, id);
   }
 
+  /** Files a free note in the notebook the person chose, else (no notebook yet) in the active one. A body-less entry is never filed. A given id must be checked by the caller. */
+  function fileNote(userId: string, id: string, chosen: string | undefined, now: number): void {
+    const note = db.prepare("SELECT 1 FROM entries WHERE user_id = ? AND id = ? AND body IS NOT NULL AND body <> ''").get(userId, id);
+    if (note && chosen !== undefined) db.prepare("UPDATE entries SET notebook_id = ? WHERE user_id = ? AND id = ?").run(chosen, userId, id);
+    else fileNoteInNotebook(userId, id, now);
+  }
+
   return {
     list(userId, range) {
       const rows = db
@@ -402,7 +411,7 @@ export function createEntryStore(db: Db): EntryStore {
           now,
         );
         writeTags(id, input.tags);
-        fileNoteInNotebook(userId, id, now);
+        fileNote(userId, id, input.notebookId, now);
       });
       return get(userId, id)!;
     },
@@ -439,7 +448,7 @@ export function createEntryStore(db: Db): EntryStore {
           id,
         );
         if (patch.tags !== undefined) writeTags(id, patch.tags);
-        fileNoteInNotebook(userId, id, now);
+        fileNote(userId, id, patch.notebookId, now);
       });
       settleIndent(userId, get(userId, id)!);
       if (!stays) renumber(userId, groupIds(userId, current));

@@ -1,7 +1,7 @@
 /*
  * The free-note sheet (mock 06 without Obsidian): one paper sheet to review a scanned note and to view or edit a saved one.
  * It edits title, day and markdown, saves through /api/entries (and stores the scan photo with the note), and copies the markdown.
- * Dismissing writes nothing. Needs ak-dom.js, ak-sheet.js, nav/overlays.js, core.js, copy.js, dates.js, glyph.js, api.js, note/model.js, note/photo.js, note/remove.js and note/editor/view.js (and note/match.js for a scan that looks like a saved note).
+ * Dismissing writes nothing. Needs ak-dom.js, ak-sheet.js, nav/overlays.js, core.js, copy.js, dates.js, glyph.js, api.js, note/model.js, note/photo.js, note/remove.js, note/notebook.js and note/editor/view.js (and note/match.js for a scan that looks like a saved note).
  */
 (function () {
   'use strict';
@@ -37,6 +37,8 @@
   function readValues(id, inputs, options) {
     var values = { id: id, title: inputs.title.value, date: inputs.date.value, body: inputs.body.value };
     if (options.noteKind) values.noteKind = options.noteKind();
+    // A saved note moves at once (note/notebook.js); a review keeps the notebook it was given until the save.
+    if (options.mode !== 'saved' && options.values.notebookId) values.notebookId = options.values.notebookId;
     return values;
   }
 
@@ -126,22 +128,37 @@
     }, L.copy.note.scanAgain);
   }
 
-  /**
-   * The Delete note link of a saved note (a 44px paper link): asks first, then removes the note and its photo on the server and closes the sheet.
-   * The host hears of it through options.onDeleted(values), else options.onSaved(values), which every host already uses to read its list again.
-   */
-  function deleteButton(options, close) {
-    if (options.mode !== 'saved' || options.values.id === null) return null;
-    var values = options.values;
-    function remove() {
-      return L.api.remove(values.id).then(function () {
+  /** Removes a saved note on the server, then closes the sheet and tells the host. Rejects (the confirm says so) when the server refuses. */
+  function removing(id, values, done) {
+    return function (close) {
+      return L.api.remove(id).then(function () {
         close();
-        (options.onDeleted || options.onSaved)(values);
+        done(values);
       });
-    }
+    };
+  }
+
+  /**
+   * What the Delete link does for this sheet, or null when none is offered: a saved note is removed (host: options.onDeleted, else onSaved),
+   * a scan review that updates a saved note (options.match) removes that note and applies nothing (host: onDeleted), and any other review
+   * discards the scan without creating a note (host: onDiscarded). Only the discard words differ: a scan that is not saved has nothing to delete.
+   */
+  function deletion(options) {
+    var values = options.values;
+    var none = function () {};
+    if (options.mode === 'saved' && values.id !== null) return { title: values.title, discard: false, run: removing(values.id, values, options.onDeleted || options.onSaved) };
+    if (options.mode !== 'review') return null;
+    if (options.match) return { title: options.match.title, discard: false, run: removing(options.match.id, values, options.onDeleted || none) };
+    return { title: values.title, discard: true, run: function (close) { close(); (options.onDiscarded || none)(); return Promise.resolve(); } };
+  }
+
+  /** The Delete note link (a 44px paper link): asks first (the confirm in note/remove.js), then deletes or discards as `deletion` says. */
+  function deleteButton(options, close) {
+    var plan = deletion(options);
+    if (!plan) return null;
     return h('button', {
       class: 'paper-link note-delete', type: 'button', 'data-action': 'delete-note', 'data-testid': 'note-delete',
-      onclick: function () { L.note.remove.open({ title: values.title, onConfirm: remove }); }
+      onclick: function () { L.note.remove.open({ title: plan.title, discard: plan.discard, onConfirm: function () { return plan.run(close); } }); }
     }, L.copy.note.delete);
   }
 
@@ -166,7 +183,8 @@
    * options.match is the saved note a scan looks like ({ id, title, date, keepDate, explicit }): the review offers to update it. options.onRescan(values)
    * adds Scan again to a saved note. options.typeRow is the type picker node of a scan, shown above the form; options.noteKind() (optional) says
    * the collection kind (list, tracker, project, misc) the note is saved with.
-   * options.onClosed() (optional) runs when the sheet closes, however it closes. options.onDeleted(values) (optional) runs after a saved note is deleted (default: onSaved). The returned handle has values(): the form as it is now.
+   * options.onClosed() (optional) runs when the sheet closes, however it closes. options.onDeleted(values) (optional) runs after a saved note is deleted (default: onSaved). options.onMoved(values) (optional) runs after a saved note moved to another notebook (default: onSaved).
+   * options.onDiscarded() (optional) runs after a review is discarded with Delete. In a review, options.values.notebookId is the notebook the note will be filed in (null: the active one). The returned handle has values(): the form as it is now.
    */
   function open(options) {
     var copy = L.copy.note;
@@ -203,7 +221,8 @@
       submit();
     } },
       dayRow(inputs, copy.dayHint), field(copy.title, inputs.title), editorView(inputs, options), photoField(options), copyButton(inputs),
-      rescanButton(options, function () { sheet.close(); }), deleteButton(options, function () { sheet.close(); }));
+      rescanButton(options, function () { sheet.close(); }), L.note.notebook.controls(options, function () { sheet.close(); }),
+      deleteButton(options, function () { sheet.close(); }));
     var offer = matchRow(options, inputs);
     var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan sheet-note', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'note-title', 'data-testid': 'note-sheet', 'data-mode': options.mode },
       head(options, function () { sheet.close(); }),

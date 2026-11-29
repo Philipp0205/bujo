@@ -52,6 +52,9 @@
     deleteConfirm: 'Delete page',
     deleteCancel: 'Cancel',
     deleteFailed: 'Could not delete the page. Try again.',
+    move: 'Move to notebook',
+    moveTitle: 'Move page to notebook',
+    moveFailed: 'Could not move the page. Try again.',
 
     pageMark: function (n) { return 'p. ' + n; },
     pageAction: 'Add to index',

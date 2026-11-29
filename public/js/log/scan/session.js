@@ -189,6 +189,9 @@
       typeRow: topOf(session, page).node,
       noteKind: function () { return L.scan.picker.model.subOf(page); },
       onSaved: function () { settle(session, page, 'saved', { view: 'notes' }); },
+      // Delete in the review: the saved note it would update is gone (land on Notes), or the unsaved scan is dropped like Skip.
+      onDeleted: function () { settle(session, page, 'skipped', { view: 'notes' }); },
+      onDiscarded: function () { settle(session, page, 'skipped', null); },
       onClosed: closed
     });
   }

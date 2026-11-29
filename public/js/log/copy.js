@@ -256,6 +256,12 @@
       added: 'Added to the note',
       failed: 'Could not add it to the note. Try again.'
     },
+    /** The notebook chooser shared by the note sheet and the collection page. */
+    notebookChoice: {
+      active: 'Active notebook',
+      ended: function (day) { return 'Ended ' + day; },
+      cancel: 'Cancel'
+    },
     note: {
       untitled: 'Untitled note',
       savedHeading: 'Note',
@@ -286,6 +292,13 @@
       deleteConfirm: 'Delete note',
       deleteCancel: 'Cancel',
       deleteFailed: 'Could not delete the note. Try again.',
+      discardTitle: function (title) { return 'Discard \u201c' + title + '\u201d?'; },
+      discardBody: 'This scan will not be saved. Nothing in Nextcloud is touched.',
+      discardConfirm: 'Discard note',
+      move: 'Move to notebook',
+      moveTitle: 'Move to notebook',
+      moveFailed: 'Could not move the note. Try again.',
+      goesTo: function (name) { return 'Goes to ' + name; },
       save: 'Save',
       editor: {
         modes: 'Note view',

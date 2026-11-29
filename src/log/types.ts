@@ -39,6 +39,8 @@ export type Entry = {
   section?: EntrySection | null;
   /** The custom collection (a named page) the entry is filed on, or null when it sits on the daily log. A collection entry is not on any day page. */
   collectionId: string | null;
+  /** The notebook a free note is filed in. Null for a log line (it has none). The API always sends it; a built entry may leave it out. */
+  notebookId?: string | null;
   /** The handwritten * before the bullet. Maps to PRIORITY:1 on the sync target. */
   important: boolean;
   /** True when a scan photo is stored with the note. The bytes are at GET /api/entries/:id/photo, never in the list. */
@@ -89,6 +91,8 @@ export type NewEntry = {
   section?: EntrySection | null;
   /** The collection to file the entry on. Left out or null means the daily log. A collection entry always has the "day" horizon. */
   collectionId?: string | null;
+  /** The notebook to file a free note in. Left out means the active one. Only for a note (a body). */
+  notebookId?: string;
   /** Left out means not important. */
   important?: boolean;
 };
@@ -107,7 +111,7 @@ export type ScanSnapshot = {
 };
 
 /** A custom collection: a named page of entries (like "books to read"). `count` is how many entries are filed on it. */
-export type Collection = { id: string; name: string; count: number; createdAt: number; paperPage: number | null };
+export type Collection = { id: string; name: string; count: number; createdAt: number; paperPage: number | null; notebookId: string | null };
 
 /** One tag in use, for the autocomplete: how many entries carry it and when one of them last changed. */
 export type TagUse = { tag: string; count: number; lastUsed: number };

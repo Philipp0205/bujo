@@ -930,6 +930,12 @@ html[data-ak-scheme="dark"] { --mark-new: #7fa6d6; --mark-type: #b79ad6; }
 .detail-form .note-rescan { justify-self: start; margin: 24px 0 0 var(--text-col); }
 /* Delete note: a pen-ink link with a 44px hit area, set apart under the other links. */
 .detail-form .note-delete { justify-self: start; display: flex; align-items: center; min-height: 44px; margin: 12px 0 0 var(--text-col); color: var(--paper-muted); }
+/* Move to notebook: the same 44px link above Delete, and the line that says where a scanned note will land. Both stay out of sight until there is another notebook. */
+.detail-form .note-move { justify-self: start; display: flex; align-items: center; min-height: 44px; margin: 12px 0 0 var(--text-col); }
+.detail-form .note-goes-to { margin: 24px 0 0 var(--text-col); }
+.detail-form .note-goes-to + .note-move { margin-top: 0; }
+.detail-form .note-move[hidden],
+.detail-form .note-goes-to[hidden] { display: none; }
 
 /* The scan photo: a thumbnail on four paper lines under the markdown, and the full-size view over the page. */
 .detail-form .note-photo-field { margin-top: 24px; }
