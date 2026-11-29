@@ -89,10 +89,10 @@
     return { node: node, show: show };
   }
 
-  /** The inputs of the form. Title is one line, capped like the server caps it. Tags are one field, words separated by spaces. */
+  /** The inputs of the form. Title is one line with no length cap. Tags are one field, words separated by spaces. */
   function inputs(values) {
     return {
-      title: h('input', { class: 'ak-input', type: 'text', name: 'title', maxlength: 200, autocomplete: 'off', value: values.title }),
+      title: h('input', { class: 'ak-input', type: 'text', name: 'title', autocomplete: 'off', value: values.title }),
       tag: h('input', { class: 'ak-input', type: 'text', name: 'tag', maxlength: 500, autocomplete: 'off', value: L.tags.join(values.tags || []) }),
       date: h('input', { class: 'ak-input', type: 'date', name: 'date', required: true, value: values.date }),
       time: h('input', { class: 'ak-input', type: 'time', name: 'time', value: values.time || '' })

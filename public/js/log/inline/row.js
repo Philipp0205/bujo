@@ -40,7 +40,6 @@
       class: 'paper-edit-input',
       rows: 1,
       name: 'title',
-      maxlength: 200,
       autocomplete: 'off',
       autocapitalize: 'sentences',
       enterkeyhint: 'done',

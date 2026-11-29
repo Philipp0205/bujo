@@ -230,7 +230,6 @@ test("bad input is a 400 with an error message", async () => {
     const badBodies: Array<Record<string, unknown>> = [
       {},
       { ...NEW, title: "   " },
-      { ...NEW, title: "x".repeat(201) },
       { ...NEW, tags: ["t".repeat(41)] },
       { ...NEW, tags: Array.from({ length: 11 }, (_, i) => `t${i}`) },
       { ...NEW, tags: "Reise" },

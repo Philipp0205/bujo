@@ -388,7 +388,7 @@ test("apply: a bad request writes nothing at all", async () => {
     const bads: unknown[] = [
       { date: DAY, items: [] },
       { date: DAY, items: [good, { id: "l3", type: "event", title: "" }] },
-      { date: DAY, items: [good, { id: "l3", type: "event", title: "x".repeat(201) }] },
+      { date: DAY, items: [good, { id: "l3", type: "event", title: "two\nlines" }] },
       { date: DAY, items: [good, { id: "l9", type: "task", title: "Unbekannt" }] },
       { date: DAY, items: [good, good] },
       { date: DAY, items: [good, { id: "l3", type: "flag", title: "Falscher Typ" }] },

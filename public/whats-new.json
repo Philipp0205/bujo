@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-entry-length",
+    "date": "2026-11-29",
+    "title": "Entries have no length cap",
+    "bullets": [
+      "A long dictated line now saves in full.",
+      "Long entries wrap on the page."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-7",
     "date": "2026-11-29",
     "title": "Monthly and future log are a core plugin",
