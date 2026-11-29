@@ -3,6 +3,7 @@ import { createCollectionStore } from "../log/collections.ts";
 import { isEntryHorizon } from "../log/horizon.ts";
 import { checkFiling, commitFiling } from "../log/into-note.ts";
 import { updateEntry } from "../log/move.ts";
+import { createNotebookStore } from "../log/notebooks.ts";
 import { markWritten } from "../log/paper.ts";
 import { createPhotoStore } from "../log/photo-store.ts";
 import { createEntryStore, EntryIdTaken, type EntryStore } from "../log/store.ts";
@@ -39,8 +40,8 @@ function methodNotAllowed(allow: string): never {
  *   GET   /api/entries?kind=notes  every free note (a non-empty body) of any day, newest first
  *   GET   /api/entries?collection=<id>  { collection, entries }: the entries filed on one collection, in page order (they are never in the day lists)
  *   GET   /api/tags                the tags of the log in use: [{ tag, count, lastUsed }], newest use first
- *   POST  /api/entries             a new entry, at the end of its day. An optional client id (a UUID) makes it idempotent: a repeat answers 200 with the stored entry, an id of another user is a 409
- *   PATCH /api/entries/:id         change date, horizon, type, title, tags (a list, empty when none), time, indent (0 or 1), body (the markdown of a free note, null when none) or collectionId (a collection id files the entry on that page, null puts it back on the daily log). Add trace ("migrated" or "scheduled") to leave a ">" or "<" trace on the old page when the edit moves the entry to another page: same id, same UID
+ *   POST  /api/entries             a new entry, at the end of its day. An optional notebookId (a free note only, else 400; unknown is 404) files a note in that notebook instead of the active one. An optional client id (a UUID) makes it idempotent: a repeat answers 200 with the stored entry, an id of another user is a 409
+ *   PATCH /api/entries/:id         change notebookId (moves a free note to that notebook, local only; 400 for a log line, 404 for an unknown notebook), date, horizon, type, title, tags (a list, empty when none), time, indent (0 or 1), body (the markdown of a free note, null when none) or collectionId (a collection id files the entry on that page, null puts it back on the daily log). Add trace ("migrated" or "scheduled") to leave a ">" or "<" trace on the old page when the edit moves the entry to another page: same id, same UID
  *   DELETE /api/entries/:id        remove the entry (a note with its photo too) from bujo (local only, nothing is deleted on Nextcloud), answers its day
  *   POST  /api/entries/:id/move    { direction: "up" | "down" } swap places with the neighbour in the day, answers the day
  *   POST  /api/entries/order       { date, horizon, ids } put those entries of one day (or month lane) in that order, in the places they held (drag and drop), answers the day. 400 for a bad body, 404 for an id that is not in that day or an order across a paper page boundary. Local only
@@ -74,6 +75,7 @@ export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
     if (method !== "POST") methodNotAllowed("GET or POST");
     const input = valid(checkNewEntry(await readJson(req, { max: ENTRY_BODY_MAX })));
     requireCollection(ctx, userId, input.collectionId);
+    requireNotebook(ctx, userId, input.notebookId, Boolean(input.body));
     return createEntry(ctx, store, userId, input);
   }
 
@@ -100,6 +102,7 @@ export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
   if (method !== "PATCH") methodNotAllowed("PATCH or DELETE");
   const patch = valid(checkEntryPatch(await readJson(req, { max: ENTRY_BODY_MAX })));
   requireCollection(ctx, userId, patch.collectionId);
+  requireNotebook(ctx, userId, patch.notebookId, Boolean(patch.body ?? store.get(userId, id)?.body));
   const entry = updateEntry(accounts.db, userId, id, patch, accounts.now());
   if (!entry) throw new HttpError(404, "unknown entry");
   const unflag = patch.important === false;
@@ -196,6 +199,13 @@ function listCollection(ctx: RouteContext, store: EntryStore, userId: string): b
 /** A collectionId a request names must be one of the user's collections (null and absent are fine: the daily log). */
 function requireCollection(ctx: RouteContext, userId: string, id: string | null | undefined): void {
   if (id && !createCollectionStore(ctx.accounts.db).get(userId, id)) throw new HttpError(404, "unknown collection");
+}
+
+/** A notebookId a request names must be one of the user's notebooks (404) and may only come with a free note (400). Absent is fine: the active notebook. */
+function requireNotebook(ctx: RouteContext, userId: string, id: string | undefined, isNote: boolean): void {
+  if (id === undefined) return;
+  if (!isNote) throw new HttpError(400, "only a free note belongs to a notebook");
+  if (!createNotebookStore(ctx.accounts.db).get(userId, id)) throw new HttpError(404, "unknown notebook");
 }
 
 /** POST { direction } swaps the entry with its neighbour in the day and answers the day in its new order. Never starts a push. */

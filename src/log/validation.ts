@@ -85,7 +85,7 @@ function unknownField(body: Record<string, unknown>, allowed: readonly string[])
   return Object.keys(body).find((key) => !allowed.includes(key));
 }
 
-const FIELDS = ["date", "horizon", "type", "title", "tags", "time", "body", "collectionId", "noteKind", "section", "important"] as const;
+const FIELDS = ["date", "horizon", "type", "title", "tags", "time", "body", "collectionId", "noteKind", "section", "important", "notebookId"] as const;
 const PATCH_FIELDS = [...FIELDS, "indent"] as const;
 const CREATE_FIELDS = [...FIELDS, "id"] as const;
 /** The shape crypto.randomUUID() makes: 8-4-4-4-12 lowercase hex with dashes. */
@@ -159,6 +159,10 @@ function checkFields(body: Record<string, unknown>): Checked<EntryPatch> {
     if (body.collectionId !== null && !isEntryId(body.collectionId)) return fail("collectionId must be a collection id or null");
     out.collectionId = body.collectionId;
   }
+  if ("notebookId" in body) {
+    if (typeof body.notebookId !== "string" || body.notebookId === "") return fail("notebookId must be a notebook id");
+    out.notebookId = body.notebookId;
+  }
   if ("noteKind" in body) {
     if (body.noteKind !== null && !(NOTE_KINDS as readonly unknown[]).includes(body.noteKind)) return fail(`noteKind must be null or one of ${NOTE_KINDS.join(", ")}`);
     out.noteKind = body.noteKind as NoteKind | null;
@@ -196,9 +200,10 @@ export function checkNewEntry(body: Record<string, unknown>): Checked<NewEntry> 
   if ("id" in body && !isEntryId(body.id)) return fail("id must be a UUID like 3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b");
   const fields = checkFields(body);
   if (!fields.ok) return fields;
-  const { date, horizon = "day", type, title, tags = [], time = null, body: text = null, collectionId, noteKind, section, important = false } = fields.value;
+  const { date, horizon = "day", type, title, tags = [], time = null, body: text = null, collectionId, noteKind, section, important = false, notebookId } = fields.value;
   const entry: NewEntry = { date: date!, horizon, type: type!, title: title!, tags, time, body: text, important };
   if (collectionId !== undefined) entry.collectionId = collectionId;
+  if (notebookId !== undefined) entry.notebookId = notebookId;
   if (noteKind !== undefined) entry.noteKind = noteKind;
   if (section !== undefined) entry.section = section;
   return { ok: true, value: "id" in body ? { id: body.id as string, ...entry } : entry };

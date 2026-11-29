@@ -22,7 +22,7 @@
 
   /** The sheet values for a saved note. */
   function fromEntry(entry) {
-    return { id: entry.id, title: entry.title, date: entry.date, body: entry.body || '', hasPhoto: !!entry.hasPhoto };
+    return { id: entry.id, title: entry.title, date: entry.date, body: entry.body || '', hasPhoto: !!entry.hasPhoto, notebookId: entry.notebookId || null };
   }
 
   /** True for an entry that holds a free note: a short rapid-log line has no body. */
@@ -43,6 +43,7 @@
     var fields = { date: values.date, title: values.title.trim().slice(0, TITLE_MAX), body: values.body };
     if (values.id === null) fields.type = 'note';
     if (values.noteKind) fields.noteKind = values.noteKind;
+    if (values.notebookId) fields.notebookId = values.notebookId;
     return fields;
   }
 

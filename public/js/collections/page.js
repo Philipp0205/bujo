@@ -36,13 +36,35 @@
       h('button', { class: 'paper-link collection-back', type: 'button', 'data-action': 'collection-back', 'aria-label': copy.backLabel, onclick: back }, copy.back));
   }
 
-  /** The controls that manage the page: rename it, give it a notebook page number, or delete it (after a confirm). Small paper links under the title. */
+  /** The controls that manage the page: rename it, give it a notebook page number, move it to another notebook, or delete it (after a confirm). Small paper links under the title. */
   function tools() {
     var copy = L.collections.copy;
     return h('div', { class: 'collection-tools' },
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-rename', 'data-testid': 'collection-rename-open', onclick: rename }, copy.rename),
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-page', 'data-testid': 'collection-page-open', onclick: askPage }, copy.pageAction),
+      moveLink(),
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'collection-delete', 'data-testid': 'collection-delete-open', onclick: confirmRemove }, copy.delete));
+  }
+
+  /** The Move to notebook link: hidden until the notebooks are read and there is another one. A pick files the page (and its photos) there, then returns to the notebook. */
+  function moveLink() {
+    var copy = L.collections.copy;
+    var notebooks = [];
+    var node = h('button', {
+      class: 'paper-link', type: 'button', 'data-action': 'collection-move', 'data-testid': 'collection-move-open',
+      onclick: function () {
+        L.notebook.chooser.open({
+          title: copy.moveTitle, notebooks: notebooks, selectedId: null, failed: copy.moveFailed,
+          onPick: function (notebook) { return L.api.setCollectionNotebook(state.collection.id, notebook.id).then(function () { back(); }); }
+        });
+      }
+    }, copy.move);
+    node.hidden = true;
+    L.notebook.chooser.offer(state.collection.notebookId || null, 1, function (list) {
+      notebooks = list;
+      node.hidden = false;
+    });
+    return node;
   }
 
   /** Asks for the notebook page number, then shows it next to the title. */

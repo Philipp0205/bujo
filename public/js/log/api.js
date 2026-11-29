@@ -107,6 +107,13 @@
     });
   }
 
+  /** Files a collection (with its page photos) in another notebook. Local only. Resolves with it; rejects with the server's text in message. */
+  function setCollectionNotebook(id, notebookId) {
+    return call('PATCH', '/api/collections/' + encodeURIComponent(id), { notebookId: notebookId }).then(function (body) {
+      return body.collection;
+    });
+  }
+
   /** Deletes a collection with its entries and photos. Nothing goes back to a day. */
   function deleteCollection(id) {
     return call('DELETE', '/api/collections/' + encodeURIComponent(id));
@@ -195,5 +202,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

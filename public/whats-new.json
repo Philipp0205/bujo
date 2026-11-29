@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-note-delete-move",
+    "date": "2026-11-29",
+    "title": "Delete and move notes",
+    "bullets": [
+      "Delete a note from its sheet, or while you review a scan.",
+      "Move a note or a collection page to another notebook."
+    ]
+  },
+  {
     "id": "2026-11-29-plugins",
     "date": "2026-11-29",
     "title": "Switch features on and off",
