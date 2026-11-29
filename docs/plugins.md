@@ -131,14 +131,14 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 | Future reminders | `log/remind/` | built-in `bujo.remind` | logNudges |
 | Missed-days banner | `log/gap/` | built-in `bujo.gap` | logNudges |
 | Date and tag suggestions while typing | `log/suggest/`, `log/tags.js` | built-in `bujo.tag-suggest`, `bujo.date-suggest` | suggestions |
-| Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, notebookActions, entryActions (File into note done), scanKinds |
+| Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, notebookActions, entryActions (File into note done), scanKinds (client done) |
 | Notebooks and paper | `notebooks/`, `log/paper/`, `log/notebook/` | core `bujo.notebooks` | views |
-| Collections | `collections/`, `src/log/collections.ts` | core `bujo.collections` | notebookActions, scanKinds (step 11) |
-| Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | core `bujo.horizon` | views, scanKinds |
+| Collections | `collections/`, `src/log/collections.ts` | core `bujo.collections` | notebookActions (the collection choices of the scan picker are contributed by `bujo.notes`) |
+| Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | core `bujo.horizon` | views, scanKinds (client done: Monthly and Future) |
 | Backlog | `backlog.js`, `backlog.html` | built-in `bujo.backlog` | views (slot page) |
 | Notebook index | `index/`, `src/log/page-index.ts` | built-in `bujo.index` | views (slot notebook) |
 | Calendar events | `src/caldav/vevent.ts`, `src/log/scan/calendar.ts` | built-in `bujo.calendar` | scanKinds (server) |
-| Scan page kinds (daily, future, calendar, month-task) | `log/scan/kind.js`, `src/log/scan/kind.ts`, `parse.ts` | one per owning plugin | scanKinds |
+| Scan page kinds (daily, future, calendar, month-task) | `log/scan/kind.js`, `src/log/scan/kind.ts`, `parse.ts` | one per owning plugin | scanKinds (client picker done in step 11, server next) |
 | MCP and `/api/v1` | `src/mcp/`, `src/routes/v1.ts` | built-in, server side (last) | server tools |
 
 ### Contribution points
@@ -155,7 +155,7 @@ Same shape as #102: each is a list under `manifest.contributes`, each item has a
 - `logNudges`: `{ id, order, onOpen?(ctx), onApplied?(result, ctx) }`. Nudges at two moments, not banners drawn into the log: `onOpen` when the log opens (future-log reminder), `onApplied` after a scan is applied (missing-page banner). At least one hook is required; `ctx` has `today()` and `openView(name)`. A throwing hook is skipped.
 - `suggestions`: `{ id, kind, options(token, ctx) }`. Providers for the suggestion strip. `kind` is `'tag'` or `'date'` and is matched against the word at the caret; `options` returns a list of options. `ctx` is `{ line, pool(), today }`, where `pool()` gives the tag pool items. The core joins the options of the enabled providers of that kind in registration order; a throwing provider is skipped.
 - `symbols`: `{ id, kind, order, sprite, writable, scan, text?, draw(pen) }`. The bullets. `kind` is the bullet kind (`task`, `agent`, `note`, `event`, `done`, `migrated`, `scheduled`, `dropped`), `sprite` the sprite symbol id, `writable` whether it is offered where a person writes a type, `scan` whether the scan review offers it, `text` the clipboard bullet (none for `agent`), `draw(pen)` the pen strokes, with `pen` being `{ dot(), stroke(from, to, width), circle() }` from `log/ink/bullet-model.js`. Lookups: `log/symbols.js` (`all`, `byKind`, `writable`, `scanKinds`), read when asked. Client side only; the server parser follows with the server registry in step 11.
-- `scanKinds`: `{ id, kind, label, review }`. Client side of a page kind in the kind picker and review; the server side registers with `scanParsers` once the server grows its registry.
+- `scanKinds`: `{ id, type: 'log' | 'collection', sub, order, label }`. One choice of step 2 of the scan page type picker (`log/scan/picker/model.js`). `subs(type)` in `log/scan/kinds.js` gives the enabled ones by `order` (registration order breaks a tie), `types()` the types that have at least one, log first. The kernel always puts Daily first in the log (the daily log becomes a core plugin in step 12). `bujo.horizon` contributes Monthly (20) and Future (30), `bujo.notes` list, tracker, project and misc (10 to 40). With `bujo.notes` off the picker offers only Log, and a page the scan guessed as a note starts as a Log page (`flow.js`). Labels are getters on the scan copy. The server side registers with `scanParsers` once the server grows its registry.
 
 ### Order of conversion PRs
 
@@ -171,7 +171,7 @@ Least conflicting first. Anything that overlaps an in-flight branch (#128 collec
 8. Bullets done as the core plugin `bujo.bullets` (always on, client side; contributes the eight `symbols`, since every entry has a bullet). The server parser (`src/log/scan/*`) follows with the server registry in step 11.
 9. `selectActions` and `entryActions` (after `<` `>`): migrate, move to tomorrow, bulk delete off its named command. Done: the select bar (bulk delete) and the type picker rows (collection, File into note). Move to tomorrow and migrate follow once #130 is on the stack.
 10. `entryGestures`: drag to reorder. Done: `bujo.reorder`.
-11. `scanKinds` in the client, then a server registry for `scanParsers` and calendar events.
+11. `scanKinds` in the client, then a server registry for `scanParsers` and calendar events. Client `scanKinds` done (the scan type picker); the server registry is the next PR.
 12. Daily log, notebooks and select declared as core plugins; MCP and `/api/v1` as a server plugin last.
 
 Stop rule from above still holds: if a step does not make the next feature cheaper, skip it.

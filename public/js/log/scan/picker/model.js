@@ -1,7 +1,8 @@
 /*
  * Pure model of the page type picker on top of the scan review: Log or Collection, then Daily, Monthly or Future (or list, tracker, project,
- * misc), then where the page goes (a page number, a month, a range of months). No DOM. The words come from scan/copy.js.
- * Needs log/copy.js, dates.js, pages/model.js, scan/copy.js and scan/model.js. A page is { type: 'log' | 'note', noteKind, state }
+ * misc), then where the page goes (a page number, a month, a range of months). No DOM. The words come from scan/copy.js; the
+ * choices of steps 1 and 2 from scan/kinds.js. Needs log/copy.js, dates.js, pages/model.js, scan/copy.js, scan/kinds.js and
+ * scan/model.js. A page is { type: 'log' | 'note', noteKind, state }
  * (see scan/flow.js); a log page's state is the review state of scan/model.js.
  */
 (function () {
@@ -10,7 +11,6 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.scan = L.scan || {};
 
-  var SUBS = { log: ['daily', 'monthly', 'future'], collection: ['list', 'tracker', 'project', 'misc'] };
   var DEFAULT_NOTE_KIND = 'misc';
   var MONTHLY_KINDS = ['calendar', 'month-task'];
   var RANGE_MONTHS = 3;
@@ -147,8 +147,8 @@
   function options(step, page) {
     var current = steps(page).filter(function (entry) { return entry.step === step; })[0];
     var list;
-    if (step === 'type') list = ['log', 'collection'].map(function (value) { return { value: value, label: copy().type[value] }; });
-    else if (step === 'sub') list = SUBS[typeOf(page)].map(function (value) { return { value: value, label: copy().sub[value] }; });
+    if (step === 'type') list = L.scan.kinds.types().map(function (value) { return { value: value, label: copy().type[value] }; });
+    else if (step === 'sub') list = L.scan.kinds.subs(typeOf(page)).map(function (kind) { return { value: kind.sub, label: kind.label }; });
     else if (step === 'part') list = ['calendar', 'tasks'].map(function (value) { return { value: value, label: copy().part[value] }; });
     else list = targetChoices(page.state);
     return list.map(function (option) { return { value: option.value, label: option.label, selected: current.value === option.value }; });

@@ -15,6 +15,7 @@
  * @property {Array<{id: string, order: number, label: string, testid: string, run: Function}>} [selectActions]  buttons in the select bar after Copy; run(ctx) with ctx = { entries, host, done(failed) }; disabled while nothing is ticked
  * @property {Array<{id: string, order: number, label: string, testid: string, hint?: Function, when?: Function, run: Function}>} [entryActions]  rows of the type picker under the important switch; hint(entry) text, when(entry) boolean; run(ctx) with ctx = { entry, close(), save(body) }
  * @property {Array<{id: string, kind: string, drag: {init: Function, start: Function, move: Function, end: Function, cancel: Function, defer: Function}}>} [entryGestures]  row gestures; kind 'drag' is the hold-and-drag reorder, init(ctx) with ctx = { root, onDrop(slot, ids) }
+ * @property {Array<{id: string, type: 'log' | 'collection', sub: string, order: number, label: string}>} [scanKinds]  choices of step 2 of the scan page type picker; the kernel adds Daily first in the log
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
@@ -31,7 +32,7 @@
   var P = window.BujoPlugins = window.BujoPlugins || {};
 
   var ID = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
-  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges', 'suggestions', 'notebookActions', 'symbols', 'selectActions', 'entryActions', 'entryGestures'];
+  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges', 'suggestions', 'notebookActions', 'symbols', 'selectActions', 'entryActions', 'entryGestures', 'scanKinds'];
   var PERMISSIONS = ['network'];
 
   function isText(value) { return typeof value === 'string' && value.trim() !== ''; }
@@ -66,6 +67,12 @@
     var ok = item.kind === 'drag' && drag && typeof drag === 'object' &&
       ['init', 'start', 'move', 'end', 'cancel', 'defer'].every(function (key) { return typeof drag[key] === 'function'; });
     return ok ? [] : ['entryGestures "' + item.id + '" needs a kind of drag and a drag with init, start, move, end, cancel and defer functions'];
+  }
+
+  /** Problems of one scanKinds item: a type of log or collection, a text sub and label, and a number order. */
+  function scanKindProblems(item) {
+    var ok = (item.type === 'log' || item.type === 'collection') && isText(item.sub) && isText(item.label) && typeof item.order === 'number';
+    return ok ? [] : ['scanKinds "' + item.id + '" needs a type of log or collection, a sub, a label and an order number'];
   }
 
   /** Problems of one symbols item: a text kind and sprite, a number order, boolean writable and scan, a draw function, and a text when given. */
@@ -111,6 +118,7 @@
       if (kind === 'entryGestures') problems.push.apply(problems, gestureProblems(item));
       if (kind === 'views') problems.push.apply(problems, viewProblems(item));
       if (kind === 'symbols') problems.push.apply(problems, symbolProblems(item));
+      if (kind === 'scanKinds') problems.push.apply(problems, scanKindProblems(item));
       if (kind === 'suggestions' && ((item.kind !== 'tag' && item.kind !== 'date') || typeof item.options !== 'function')) problems.push('suggestions "' + item.id + '" needs a kind of tag or date and an options function');
     });
     return problems;
