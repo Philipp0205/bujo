@@ -25,5 +25,10 @@
     return ofSlot('page').filter(function (item) { return item.path === path; })[0] || null;
   }
 
-  P.views = { notebook: notebook, page: page };
+  /** The enabled 'log' views (Future, Month), lowest order first. */
+  function log() {
+    return ofSlot('log').slice().sort(function (a, b) { return a.order - b.order; });
+  }
+
+  P.views = { notebook: notebook, page: page, log: log };
 })();

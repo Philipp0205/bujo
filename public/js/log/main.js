@@ -316,8 +316,8 @@
   /** The cards of the view: a day, a month or the six months. */
   function viewBody(date) {
     var ctx = { entries: drawn(), today: state.today, actions: actions, month: shownMonth(), part: state.part, page: state.futurePage };
-    if (state.view === 'month') return L.horizon.screen.monthBody(ctx);
-    if (state.view === 'future') return L.horizon.screen.futureBody(ctx);
+    var plugged = window.BujoPlugins.views.log().filter(function (item) { return item.view === state.view; })[0];
+    if (plugged) return plugged.body(ctx);
     return L.view.dayPage(date, ctx.entries, actions, state.today, reviewEntries());
   }
 

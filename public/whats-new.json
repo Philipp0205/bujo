@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-11-29-core-plugins-7",
+    "date": "2026-11-29",
+    "title": "Monthly and future log are a core plugin",
+    "bullets": [
+      "They show in Settings > Plugins as always on."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-6",
     "date": "2026-11-29",
     "title": "Notes are a plugin",
