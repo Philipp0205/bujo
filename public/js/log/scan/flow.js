@@ -5,7 +5,7 @@
  * so it never costs the others; a lone photo that fails shows its message on the camera screen as before.
  * Each page starts its own shrink of its photo (keep.begin) while it is read: a note keeps the shrunk photo in its sheet, and after a log apply
  * the session uploads that page's photo for its own paper page (keep.js), so every page of a batch keeps its own photo. A Retry reads and shrinks anew.
- * It joins camera.js, session.js, keep.js and api.js. Needs every scan/ file, note/ and photo/.
+ * It joins camera.js, session.js, keep.js and api.js. Needs every scan/ file (kinds.js for the starting type), note/ and photo/.
  */
 (function () {
   'use strict';
@@ -31,12 +31,18 @@
     return Promise.resolve(L.scan.model.uploadable(file));
   }
 
+  /** The type a page starts on: the guess, except that a guessed note starts as a log page while no plugin offers a collection kind
+   * (bujo.notes off), so nothing is lost: the page can still be applied to the log. */
+  function startType(guess) {
+    return guess.type === 'note' && L.scan.kinds.types().indexOf('collection') < 0 ? 'log' : guess.type;
+  }
+
   /** The page of one answer: the log draft and its review state, the note reading and its shrunk photo (and the shrink promise, for keeping a
    * log page), the file it came from, and the type the review starts on (a rescan of a saved note starts on note). */
   function pageOf(answer, photo, file, options, shrunk) {
     var guess = options.replaceNote ? { type: 'note', source: 'rescan' } : options.addTo ? { type: 'note', source: 'picked' } : answer.draft.guess;
     return {
-      draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: guess.type, noteKind: null,
+      draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: startType(guess), noteKind: null,
       state: L.scan.model.fromDraft(answer.draft), sheet: null, status: 'pending', error: '', noteValues: null
     };
   }

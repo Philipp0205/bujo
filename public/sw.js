@@ -204,6 +204,7 @@ AppKitSW.setup({
     '/js/log/scan/tray.js',
     '/js/log/scan/camera.js',
     '/js/log/scan/kind.js',
+    '/js/log/scan/kinds.js',
     '/js/log/scan/picker/model.js',
     '/js/log/scan/picker/view.js',
     '/js/log/scan/number.js',

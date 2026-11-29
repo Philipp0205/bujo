@@ -1,6 +1,7 @@
 /*
  * First-party core plugin "bujo.horizon": contributes the Future and Month views of the log as 'log' views. Always on: migrate and
- * schedule send entries to these views and scans of those pages land there. The screens and labels are looked up when the log asks,
+ * schedule send entries to these views and scans of those pages land there. Also contributes the Monthly and Future choices of the scan
+ * page type picker (`scanKinds`). The screens and labels are looked up when the log asks,
  * so a page without the log code can load this file. Needs plugins/registry.js.
  */
 (function () {
@@ -38,6 +39,13 @@
     return { id: 'bujo.horizon.' + name, slot: 'log', view: name, order: order, get label() { return label(name); }, body: body };
   }
 
+  /** One scan kind (a Monthly or Future choice of the scan type picker). Its label is a getter, read when the picker is drawn: a page
+   * without the scan copy can load this file. */
+  function scanKind(sub, order) {
+    function copy() { var L = window.BujoLog; return L && L.copy && L.copy.scan ? L.copy.scan.picker.sub : null; }
+    return { id: 'bujo.horizon.' + sub, type: 'log', sub: sub, order: order, get label() { return copy() ? copy()[sub] : sub; } };
+  }
+
   P.registry.register({
     manifest: {
       id: 'bujo.horizon',
@@ -50,7 +58,8 @@
         views: [
           logView('future', 10, futureBody),
           logView('month', 20, monthBody)
-        ]
+        ],
+        scanKinds: [scanKind('monthly', 20), scanKind('future', 30)]
       }
     }
   });
