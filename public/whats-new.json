@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-core-plugins-5",
+    "date": "2026-11-29",
+    "title": "Backlog and page list are plugins",
+    "bullets": [
+      "The backlog and the notebook page list show in Settings > Plugins.",
+      "You can switch either one off there."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-4",
     "date": "2026-11-29",
     "title": "Suggestions are plugins",

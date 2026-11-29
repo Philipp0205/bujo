@@ -202,11 +202,23 @@
 
   /* ---------- start ---------- */
 
-  AppKit.themeColor.start();
-  AppKit.installPrompt.init({ appName: 'bujo', iconUrl: '/icons/icon-192.png' });
-  AppKit.pullToRefresh({ onRefresh: function () { return load(); } });
-  AppKit.sw.register({ url: '/sw.js', scope: '/' });
+  /** Starts the backlog page. */
+  function start() {
+    AppKit.themeColor.start();
+    AppKit.installPrompt.init({ appName: 'bujo', iconUrl: '/icons/icon-192.png' });
+    AppKit.pullToRefresh({ onRefresh: function () { return load(); } });
+    AppKit.sw.register({ url: '/sw.js', scope: '/' });
 
-  render();
-  load();
+    render();
+    load();
+  }
+
+  /** With the backlog plugin off the page only says so, with a link to Settings. */
+  function startOff() {
+    AppKit.themeColor.start();
+    AppKit.sw.register({ url: '/sw.js', scope: '/' });
+    BujoPlugins.offPage.show(app, BujoPlugins.copy.backlog.title);
+  }
+
+  if (BujoPlugins.views.page('/backlog')) start(); else startOff();
 })();

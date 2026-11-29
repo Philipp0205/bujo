@@ -2,7 +2,7 @@
  * The plugin manifest shape and its check. Plain JS, no DOM, no strings for the UI.
  *
  * @typedef {Object} Contributes
- * @property {Array<{id: string, [key: string]: *}>} [views]        screens or sections; id plus whatever the core asks of a view
+ * @property {Array<{id: string, slot: string, [key: string]: *}>} [views]  slot 'notebook': order, entry(count, onOpen), open(root, handlers), close(), isOpen(); slot 'page': path, title
  * @property {Array<{id: string, title: string, run: Function}>} [commands]
  * @property {Array<{id: string, [key: string]: *}>} [renderers]    entry row renderers, one per entry type
  * @property {Array<{id: string, [key: string]: *}>} [scanParsers]  one per scan page kind
@@ -42,6 +42,20 @@
     return found;
   }
 
+  /** Problems of one views item: a slot of notebook (order, entry, open, close, isOpen) or page (a path from "/" and a title). */
+  function viewProblems(item) {
+    var name = 'views "' + item.id + '"';
+    if (item.slot === 'page') {
+      var okPath = isText(item.path) && item.path.charAt(0) === '/';
+      return (okPath && isText(item.title)) ? [] : [name + ' (page) needs a path starting with "/" and a title'];
+    }
+    if (item.slot !== 'notebook') return [name + ' needs a slot of notebook or page'];
+    var fns = ['entry', 'open', 'close', 'isOpen'].filter(function (key) { return typeof item[key] !== 'function'; });
+    var found = typeof item.order === 'number' ? [] : [name + ' (notebook) needs an order number'];
+    if (fns.length) found.push(name + ' (notebook) needs the functions ' + fns.join(', '));
+    return found;
+  }
+
   /** Problems with one contribution list: an array of objects, each with a text id, unique in the list. */
   function checkList(kind, list) {
     if (!Array.isArray(list)) return [kind + ' must be an array'];
@@ -55,6 +69,7 @@
       if (kind === 'settings' && (typeof item.section !== 'function' || typeof item.order !== 'number')) problems.push('settings "' + item.id + '" needs an order number and a section function');
       if (kind === 'cues' && typeof item.cue !== 'function') problems.push('cue "' + item.id + '" needs a cue function');
       if (kind === 'logNudges') problems.push.apply(problems, nudgeProblems(item));
+      if (kind === 'views') problems.push.apply(problems, viewProblems(item));
       if (kind === 'suggestions' && ((item.kind !== 'tag' && item.kind !== 'date') || typeof item.options !== 'function')) problems.push('suggestions "' + item.id + '" needs a kind of tag or date and an options function');
     });
     return problems;

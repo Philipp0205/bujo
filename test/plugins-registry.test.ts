@@ -38,7 +38,7 @@ function plugin(id: string, extra: Record<string, unknown> = {}): Plugin {
   return {
     manifest: {
       id, name: id, version: 1, description: "A plugin", permissions: [],
-      contributes: { commands: [{ id: `${id}.go`, title: "Go", run }], views: [{ id: `${id}.view` }] },
+      contributes: { commands: [{ id: `${id}.go`, title: "Go", run }], views: [{ id: `${id}.view`, slot: "page", path: "/x", title: "X" }] },
       ...extra,
     },
   };
@@ -182,6 +182,20 @@ test("suggestions items need a kind of tag or date and an options function", () 
   for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { suggestions: [item] } }).manifest).length > 0, JSON.stringify(item));
   for (const kind of ["tag", "date"]) {
     assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { suggestions: [{ id: "s", kind, options: run }] } }).manifest)), []);
+  }
+});
+
+test("views items need a slot: notebook (order and four functions) or page (a path from / and a title)", () => {
+  const { plugins } = load();
+  const nb = { id: "v", slot: "notebook", order: 1, entry: run, open: run, close: run, isOpen: run };
+  const bad = [
+    { id: "v" }, { id: "v", slot: "dock" },
+    { ...nb, order: "1" }, { ...nb, order: undefined }, { ...nb, entry: undefined }, { ...nb, open: "no" }, { ...nb, close: undefined }, { ...nb, isOpen: undefined },
+    { id: "v", slot: "page", title: "T" }, { id: "v", slot: "page", path: "x", title: "T" }, { id: "v", slot: "page", path: "/x" }, { id: "v", slot: "page", path: "/x", title: " " },
+  ];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { views: [item] } }).manifest).length > 0, JSON.stringify(item));
+  for (const item of [nb, { id: "p", slot: "page", path: "/backlog", title: "Backlog" }]) {
+    assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { views: [item] } }).manifest)), []);
   }
 });
 
