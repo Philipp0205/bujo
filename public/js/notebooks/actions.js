@@ -1,5 +1,5 @@
 /*
- * The start buttons of an open notebook: the kernel actions plus the `notebookActions` of the enabled plugins, lowest order first
+ * The start buttons of an open notebook: the kernel actions (none now) plus the `notebookActions` of the enabled plugins, lowest order first
  * (registration order breaks a tie). No DOM. Needs plugins/registry.js.
  */
 (function () {

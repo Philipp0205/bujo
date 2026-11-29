@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-11-29-core-plugins-8",
+    "date": "2026-11-29",
+    "title": "Collections are a core plugin",
+    "bullets": [
+      "They show in Settings > Plugins as always on."
+    ]
+  },
+  {
     "id": "2026-11-29-entry-length",
     "date": "2026-11-29",
     "title": "Entries have no length cap",
