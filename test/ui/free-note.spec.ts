@@ -56,12 +56,16 @@ test("a free-note photo reaches the review with the transcribed markdown, and no
   await expect(sheet(page).getByRole("heading", { name: "Free note" })).toBeVisible();
   await expect(sheet(page).locator('[data-field="title"]')).toHaveValue("Küchengarten, Frühjahr");
   await expect(sheet(page).locator('[data-field="body"]')).toHaveValue(MARKDOWN);
-  await expect(sheet(page).locator('[data-field="date"]')).not.toHaveValue("");
+  // A scan of type Collection shows no day: the collection rows (with the page number) stand in its place.
+  await expect(sheet(page).locator('[data-field="date"]')).toHaveCount(0);
+  await expect(sheet(page).getByTestId("note-day")).toHaveCount(0);
+  await expect(sheet(page).getByTestId("collection-target")).toBeVisible();
   await expect(sheet(page).getByText(/obsidian|vault|inbox/i)).toHaveCount(0);
 
-  const date = await sheet(page).locator('[data-field="date"]').inputValue();
-  const stored = await page.request.get(`${app.baseUrl}/api/entries?from=${date}&to=${date}`);
-  expect(JSON.stringify(await stored.json())).not.toContain("Küchengarten");
+  const notes = await page.request.get(`${app.baseUrl}/api/entries?kind=notes`);
+  expect(JSON.stringify(await notes.json())).not.toContain("Küchengarten");
+  const collections = await page.request.get(`${app.baseUrl}/api/collections`);
+  expect(JSON.stringify(await collections.json())).not.toContain("Küchengarten");
 });
 
 test("the gallery input reaches the note review too", async ({ page }) => {

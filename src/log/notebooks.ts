@@ -80,8 +80,11 @@ export function createNotebookStore(db: Db): NotebookStore {
 
   function highestPage(userId: string, id: string): number {
     const row = db
-      .prepare("SELECT MAX(n) AS top FROM (SELECT number AS n FROM paper_pages WHERE user_id = ? AND notebook_id = ? UNION ALL SELECT paper_page AS n FROM collections WHERE user_id = ? AND notebook_id = ?)")
-      .get(userId, id, userId, id) as { top: number | null };
+      .prepare(
+        "SELECT MAX(n) AS top FROM (SELECT number AS n FROM paper_pages WHERE user_id = ? AND notebook_id = ? UNION ALL SELECT paper_page AS n FROM collections WHERE user_id = ? AND notebook_id = ? " +
+          "UNION ALL SELECT p.number AS n FROM collection_pages p JOIN collections c ON c.id = p.collection_id WHERE c.user_id = ? AND c.notebook_id = ?)",
+      )
+      .get(userId, id, userId, id, userId, id) as { top: number | null };
     return Number(row.top ?? 0);
   }
 

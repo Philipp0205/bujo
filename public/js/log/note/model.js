@@ -20,9 +20,9 @@
     return { id: null, title: '', date: today, body: '' };
   }
 
-  /** The sheet values for a saved note. */
+  /** The sheet values for a saved note. A collection page keeps its kind and collection, so the sheet knows to show no day. */
   function fromEntry(entry) {
-    return { id: entry.id, title: entry.title, date: entry.date, body: entry.body || '', hasPhoto: !!entry.hasPhoto, notebookId: entry.notebookId || null };
+    return { id: entry.id, title: entry.title, date: entry.date, body: entry.body || '', hasPhoto: !!entry.hasPhoto, notebookId: entry.notebookId || null, noteKind: entry.noteKind || null, collectionId: entry.collectionId || null };
   }
 
   /** True for an entry that holds a free note: a short rapid-log line has no body. */

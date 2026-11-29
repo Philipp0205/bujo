@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-11-29-collections-pages",
+    "date": "2026-11-29",
+    "title": "Collections have pages, not dates",
+    "bullets": [
+      "A collection shows its notebook page number and no date. You can edit the number.",
+      "Add a page to a collection with Add page, by scan or by number.",
+      "When you scan a collection page, choose a new collection or add it to an existing one."
+    ]
+  },
+  {
     "id": "2026-11-29-note-delete-move",
     "date": "2026-11-29",
     "title": "Delete and move notes",

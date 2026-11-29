@@ -8,16 +8,16 @@ const PAGE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 const KEPT_KINDS: readonly PhotoKind[] = ["day", "month", "future"];
 const REF_MAX = 40;
 
-/** The page a POST names: ?kind=&ref=&page= for a day, month or future log, or ?collection= for a collection. 400 when it is not a page. */
+/** The page a POST names: ?kind=&ref=&page= for a day, month or future log, or ?collection=<id>&page= for a collection (page 1 by default). 400 when it is not a page. */
 function placeOf(params: URLSearchParams): PhotoPlace {
   const collection = params.get("collection");
-  if (collection) return { kind: "collection", ref: collection.slice(0, REF_MAX * 2), page: 1 };
+  const page = Number(params.get("page") ?? "1");
+  if (!Number.isInteger(page) || page < 1 || page > 99) throw new HttpError(400, "page must be a whole number from 1 to 99");
+  if (collection) return { kind: "collection", ref: collection.slice(0, REF_MAX * 2), page };
   const kind = params.get("kind") as PhotoKind | null;
   const ref = params.get("ref") ?? "";
-  const page = Number(params.get("page") ?? "1");
   if (!kind || !KEPT_KINDS.includes(kind)) throw new HttpError(400, "kind must be day, month or future (or send collection)");
   if (ref === "" || ref.length > REF_MAX) throw new HttpError(400, "ref is required");
-  if (!Number.isInteger(page) || page < 1 || page > 99) throw new HttpError(400, "page must be a whole number from 1 to 99");
   return { kind, ref, page };
 }
 
@@ -25,8 +25,9 @@ function placeOf(params: URLSearchParams): PhotoPlace {
  * /api/page-photos, the kept photos of scanned notebook pages. Browser sessions only. The JPEGs are files in a page-photos folder next to
  * the database (the photoDir dependency); without one nothing can be kept and POST answers 503.
  *   POST /api/page-photos?kind=&ref=&page=   a raw image/jpeg body (at most 5 MB): adds a photo to that page and answers 201 { id }. kind is
- *        day, month or future, ref a date or month, page the physical page of a day (default 1). Or ?collection=<id> for a collection.
- *        Older photos of the page stay: a rescan adds one. 415 not a JPEG, 413 too large, 404 unknown collection
+ *        day, month or future, ref a date or month, page the physical page of a day (default 1). Or ?collection=<id>&page=<n> for a collection
+ *        (page is its physical page, 1 is the first and the default; it must exist).
+ *        Older photos of the page stay: a rescan adds one. 415 not a JPEG, 413 too large, 404 unknown collection or page
  *   GET  /api/page-photos/:id                the JPEG, private cache headers. 404 when it is not the user's
  * The photos of a page are listed by GET /api/notebooks/:id: each page has photos [{ id, createdAt }], newest first.
  */
@@ -52,7 +53,7 @@ async function upload(ctx: RouteContext, userId: string, dir: string | undefined
   const { image } = await readPhoto(ctx.req, ["image/jpeg"], PAGE_PHOTO_MAX_BYTES);
   if (!looksLikeJpeg(image)) throw new HttpError(415, "the photo is not a JPEG file");
   const id = createPagePhotoStore(ctx.accounts.db, dir).add(userId, place, image, ctx.accounts.now());
-  if (!id) throw new HttpError(404, "unknown collection");
+  if (!id) throw new HttpError(404, "unknown collection or page");
   sendJson(ctx.res, 201, { id });
   return true;
 }

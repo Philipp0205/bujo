@@ -52,6 +52,11 @@
       h('span', { class: 'scan-date-text' }, day, h('span', { class: 'scan-source' }, hint)), inputs.date);
   }
 
+  /** True for a note that is a page of a collection (a scan of type Collection, or a note filed on one): such a page shows no day, only its page number. */
+  function isCollectionPage(options) {
+    return !!options.target || !!options.values.noteKind || !!options.values.collectionId;
+  }
+
   /** The Copy button: copies the markdown as it is on screen and says "Copied" for a moment. */
   function copyButton(inputs) {
     var copy = L.copy.note;
@@ -88,9 +93,11 @@
   /**
    * Sends the values: a POST for a scanned note, a PATCH for a saved one. A photo not stored yet goes up after the note, once.
    * The new note's id is kept in options.values, so a retry after a failed photo upload edits that note and adds no second one.
+   * filed ({ collection, page }, or null) files the note on that collection.
    */
-  function send(values, pending, options) {
+  function send(values, pending, options, filed) {
     var body = L.note.model.payload(values);
+    if (filed) body.collectionId = filed.collection.id;
     var saved = values.id === null ? L.api.create(body) : L.api.update(values.id, body);
     return saved.then(function (entry) {
       options.values.id = entry.id;
@@ -101,6 +108,23 @@
       }, function () {
         throw new Error(L.copy.note.photoFailed);
       });
+    });
+  }
+
+  /**
+   * The filing a scan of type Collection needs before its note is saved: the collection (made now, or the one picked) and the page added to it.
+   * Nothing when the review updates a saved note instead. The answer is kept in memory, so a retry after a failed save adds no second page.
+   */
+  function filing(options, target, memory) {
+    if (memory.filed) return Promise.resolve(memory.filed);
+    if (!target || options.values.id !== null) return Promise.resolve(null);
+    var choice = target.read();
+    if (choice.problem) return Promise.reject(new Error(choice.problem));
+    return L.collections.filing.file(choice).then(function (filed) {
+      memory.filed = filed;
+      return filed;
+    }, function () {
+      throw new Error(L.collections.copy.target.filedFailed);
     });
   }
 
@@ -162,12 +186,14 @@
     }, L.copy.note.delete);
   }
 
-  /** The row that offers the saved note a scan looks like, or null. A match that keeps its day puts that day in the form while Update is chosen. */
-  function matchRow(options, inputs) {
+  /** The row that offers the saved note a scan looks like, or null. A match that keeps its day puts that day in the form while Update is chosen.
+   * onChoice(update) lets the sheet follow the choice (an update files the page nowhere, so the collection rows go). */
+  function matchRow(options, inputs, onChoice) {
     var match = options.match;
     if (!match) return null;
     var scanned = inputs.date.value;
     function follow(update) {
+      onChoice(update);
       if (!match.keepDate) return;
       inputs.date.value = update ? match.date : scanned;
       inputs.date.dispatchEvent(new Event('input'));
@@ -179,8 +205,10 @@
 
   /**
    * Opens the sheet. options.mode is 'review' (a scan, not saved yet), 'new' (a note typed by hand, not saved yet) or 'saved'. options.values come from the model.
-   * options.photo is { blob, url } for the page photo of a scan, saved with the note. options.onSaved(entry) runs after a successful save.
-   * options.match is the saved note a scan looks like ({ id, title, date, keepDate, explicit }): the review offers to update it. options.onRescan(values)
+   * options.photo is { blob, url } for the page photo of a scan, saved with the note. options.onSaved(entry, filed) runs after a successful save: filed is
+   * { collection, page } when the page was filed on a collection, else null.
+   * options.target ({ number, collection? }) turns the review into a collection page: the day row gives way to the collection rows (new or existing
+   * collection, page number) and the save files the page there. options.match is the saved note a scan looks like ({ id, title, date, keepDate, explicit }): the review offers to update it. options.onRescan(values)
    * adds Scan again to a saved note. options.typeRow is the type picker node of a scan, shown above the form; options.noteKind() (optional) says
    * the collection kind (list, tracker, project, misc) the note is saved with.
    * options.onClosed() (optional) runs when the sheet closes, however it closes. options.onDeleted(values) (optional) runs after a saved note is deleted (default: onSaved). options.onMoved(values) (optional) runs after a saved note moved to another notebook (default: onSaved).
@@ -194,11 +222,23 @@
     var save = h('button', { class: 'ak-btn ak-btn-accent', type: 'submit', form: FORM_ID, 'data-action': 'save-note' },
       options.mode === 'review' ? L.copy.scan.note.save : copy.save);
     var sheet = null;
+    var memory = { filed: null };
+    var target = options.target ? L.collections.target.create({ title: inputs.title, number: options.target.number, collection: options.target.collection }) : null;
 
     function busy(on) {
       save.disabled = on;
       if (on) save.textContent = copy.saving;
       else save.textContent = options.mode === 'review' ? L.copy.scan.note.save : copy.save;
+    }
+
+    /** Saves the note (and the page on its collection): the page photo is kept on the collection page after the note, never blocking the save. */
+    function saveAll(values) {
+      return filing(options, target, memory).then(function (filed) {
+        return send(values, pending, options, filed).then(function (entry) {
+          if (filed && options.photo) L.collections.filing.keepPhoto(filed, options.photo.blob);
+          return { entry: entry, filed: filed };
+        });
+      });
     }
 
     function submit() {
@@ -207,23 +247,24 @@
       Bujo.say(slot, messageFor(key));
       if (key || save.disabled) return;
       busy(true);
-      send(values, pending, options).then(function (entry) {
+      saveAll(values).then(function (done) {
         sheet.close();
-        options.onSaved(entry);
+        options.onSaved(done.entry, done.filed);
       }, function (error) {
         busy(false);
         Bujo.say(slot, error && error.message ? error.message : copy.saveFailed);
       });
     }
 
+    var top = isCollectionPage(options) ? (target ? target.node : null) : dayRow(inputs, copy.dayHint);
     var form = h('form', { class: 'detail-form', id: FORM_ID, novalidate: true, onsubmit: function (event) {
       event.preventDefault();
       submit();
     } },
-      dayRow(inputs, copy.dayHint), field(copy.title, inputs.title), editorView(inputs, options), photoField(options), copyButton(inputs),
+      top, field(copy.title, inputs.title), editorView(inputs, options), photoField(options), copyButton(inputs),
       rescanButton(options, function () { sheet.close(); }), L.note.notebook.controls(options, function () { sheet.close(); }),
       deleteButton(options, function () { sheet.close(); }));
-    var offer = matchRow(options, inputs);
+    var offer = matchRow(options, inputs, function (update) { if (target) target.setVisible(!update); });
     var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan sheet-note', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'note-title', 'data-testid': 'note-sheet', 'data-mode': options.mode },
       head(options, function () { sheet.close(); }),
       h('div', { class: 'ak-sheet-scroll' }, slot, options.typeRow, offer, form),

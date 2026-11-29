@@ -50,5 +50,15 @@
     return typeof collection.paperPage === 'number' ? collection.paperPage : null;
   }
 
-  L.collections.model = { fileBody: fileBody, leaveBody: leaveBody, cleanName: cleanName, newEntry: newEntry, parsePage: parsePage, pageOf: pageOf };
+  /** The physical pages of a collection, [{ page, number }], the first first. An answer without pages (an older cache) has one, its paperPage. */
+  function pagesOf(collection) {
+    return Array.isArray(collection.pages) && collection.pages.length ? collection.pages : [{ page: 1, number: pageOf(collection) }];
+  }
+
+  /** The notebook numbers written on the pages of a collection, ascending (pages without a number are left out). */
+  function numbersOf(collection) {
+    return pagesOf(collection).map(function (entry) { return entry.number; }).filter(function (n) { return typeof n === 'number'; }).sort(function (a, b) { return a - b; });
+  }
+
+  L.collections.model = { fileBody: fileBody, leaveBody: leaveBody, cleanName: cleanName, newEntry: newEntry, parsePage: parsePage, pageOf: pageOf, pagesOf: pagesOf, numbersOf: numbersOf };
 })();

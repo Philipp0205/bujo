@@ -127,6 +127,15 @@ CREATE TABLE IF NOT EXISTS collections (
 );
 CREATE INDEX IF NOT EXISTS idx_collections_user ON collections(user_id, created_at);
 
+-- The pages of a collection after its first. The first page is collections.paper_page; page here is 2, 3, ... and number is the
+-- notebook page number written on it (null: none yet). Older databases get the table on open.
+CREATE TABLE IF NOT EXISTS collection_pages (
+  collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+  page INTEGER NOT NULL,
+  number INTEGER,
+  PRIMARY KEY (collection_id, page)
+);
+
 -- The notebook page number written on a scanned page: a day (ref YYYY-MM-DD, page = the physical page of that day), a month
 -- log (ref YYYY-MM) or a future log (ref = its first month). Older databases get the table on open.
 CREATE TABLE IF NOT EXISTS paper_pages (
