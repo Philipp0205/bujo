@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-plugins",
+    "date": "2026-11-29",
+    "title": "Switch features on and off",
+    "bullets": [
+      "Settings now has a Plugins section with an on/off switch per feature.",
+      "Bulk delete is the first one. Switch it off and the Delete button leaves the select bar."
+    ]
+  },
+  {
     "id": "2026-11-29-remove-radial",
     "date": "2026-11-29",
     "title": "Planet menu removed, long press selects again",
