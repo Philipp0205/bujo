@@ -512,7 +512,7 @@
     return !line.isNew && line.type !== 'done';
   }
 
-  /** A place was picked in the move chooser (null is "this day"). It goes on the line and a real move is saved at once, with its trace. */
+  /** A place was picked in the move chooser. It goes on the line and the move is saved at once, with its trace. */
   function pickPlace(kind, target) {
     if (!active) return;
     L.move.model.apply(active, kind, target);
@@ -523,12 +523,26 @@
     if (active.trace) commit(false);
   }
 
+  /** The collection choice of a migration: the line is saved as it is, then the saved entry is filed there with its > trace. */
+  function pickCollection() {
+    var id = active && active.id;
+    if (!id) return;
+    var entry = active.original;
+    closePop();
+    L.move.pick.chooseCollection(entry, function (collectionId) {
+      settle(function () {
+        var saved = L.move.pick.entryOf(id) || entry;
+        L.move.pick.toCollection(saved, collectionId).catch(L.move.pick.fail);
+      });
+    });
+  }
+
   /** Opens the move chooser for Moved (migrate) or Scheduled (schedule). A written @day or @month is read first, so the chooser shows it as the pick. */
   function openMove(kind) {
     settleMarkup(active);
     L.move.chooser.open({
       kind: kind, choices: L.move.model.options(active, kind, host.today()), selected: L.move.model.filedKey(active), today: host.today(),
-      onPick: function (target) { pickPlace(kind, target); }
+      onPick: function (target) { pickPlace(kind, target); }, onCollection: pickCollection
     });
     syncLayers();
     focusTitle();

@@ -87,14 +87,29 @@
     }, h('span', { class: 'collection-toggle-label' }, copy.pickerLabel), h('span', { class: 'collection-toggle-hint' }, copy.pickerHint));
   }
 
-  /** The card of the picker: one option per type, the type of the entry pressed, then the important switch, the collection row and the note row. */
+  /** True for an open entry of the daily log: the ones "Move to tomorrow" takes (not done, dropped, events, notes or filed entries). */
+  function tomorrowable(entry) {
+    return ['task', 'migrated', 'scheduled'].indexOf(entry.type) >= 0 && !entry.collectionId && !L.note.model.isNote(entry);
+  }
+
+  /** The "Move to tomorrow" row under the note row: its own move to the next daily log, with no > or < mark. */
+  function tomorrowRow(entry) {
+    var copy = L.copy.move;
+    return h('button', {
+      class: 'collection-toggle', type: 'button', 'data-testid': 'move-tomorrow',
+      onclick: function () { close(); L.move.pick.moveTomorrow(entry).catch(L.move.pick.fail); }
+    }, h('span', { class: 'collection-toggle-label' }, copy.tomorrow), h('span', { class: 'collection-toggle-hint' }, copy.tomorrowHint));
+  }
+
+  /** The card of the picker: one option per type, the type of the entry pressed, then the important switch, the collection row, the note row and Move to tomorrow. */
   function card(entry) {
     var types = L.inline.type.order().filter(function (type) { return !(entry.collectionId && movesDay(type)); });
     return h('div', { class: 'type-chooser', role: 'group', 'aria-label': L.copy.inline.typeChooser, 'data-testid': 'type-chooser' },
       types.map(function (type) { return L.inline.type.option(type, L.ink.bulletModel.kindOf(entry), function () { pick(entry, type); }); }),
       importantToggle(entry),
       collectionRow(entry),
-      fileable(entry) ? noteRow(entry) : null);
+      fileable(entry) ? noteRow(entry) : null,
+      tomorrowable(entry) ? tomorrowRow(entry) : null);
   }
 
   /** Opens the picker for the row with this id. */

@@ -13,8 +13,10 @@ type Live = { id: string; date: string; horizon?: string; title: string };
 type Api = {
   move: {
     model: {
-      options: (line: Line, kind: string, today: string) => { here: boolean; next: Place | null; thisMonth: Place | null; months: Place[] };
+      options: (line: Line, kind: string, today: string) => { nextMonth: Place | null; months: Place[]; minDay: string };
       apply: (line: Line, kind: string, target: Place | null) => void;
+      tomorrow: (line: Line, today: string) => Place;
+      collectionBody: (entry: { type: string }, collectionId: string) => Record<string, unknown>;
       filedKey: (line: Line) => string | null;
       dayPlace: (date: string) => Place;
     };
@@ -24,6 +26,7 @@ type Api = {
       withTraces: (entries: unknown[], traces: Pseudo[]) => unknown[];
       derive: (server: Pseudo[], live: Live[], items: Item[]) => Pseudo[];
       afterMove: (server: Pseudo[], before: Live, after: Live, kind: string | null) => Pseudo[];
+      afterFiled: (server: Pseudo[], before: Live, kind: string | null) => Pseudo[];
       forget: (traces: Pseudo[], id: string) => Pseudo[];
     };
   };
@@ -52,35 +55,34 @@ const line = (over: Partial<Line> = {}): Line => ({
 });
 const live = (over: Partial<Live> = {}): Live => ({ id: "a", date: TODAY, title: "Alt", ...over });
 
-test("options: a day entry may go to the next day, this month, or one of the five later months", () => {
+test("options: a migration offers the next monthly log (a month-task, not a future item) and no month list", () => {
   const choices = M.options(line(), "migrate", TODAY);
-  assert.equal(choices.here, false);
-  assert.equal(choices.next!.key, "day:2026-11-24");
-  assert.equal(choices.thisMonth!.key, "month:2026-11");
-  assert.deepEqual(plain(choices.months.map((place) => place.key)), ["month:2026-12", "month:2027-01", "month:2027-02", "month:2027-03", "month:2027-04"]);
+  assert.deepEqual(plain(choices.nextMonth), { key: "month:2026-12", horizon: "month-task", date: "2026-12-31" });
+  assert.deepEqual(plain(choices.months), []);
 });
 
-test("options: a schedule on a day offers This day, and the month places are dated by the last day (February too)", () => {
+test("options: a schedule offers the future-log months after this one only, dated by the last day (February too)", () => {
   const choices = M.options(line(), "schedule", TODAY);
-  assert.equal(choices.here, true);
+  assert.equal(choices.nextMonth, null);
+  assert.deepEqual(plain(choices.months.map((place) => place.key)), ["month:2026-12", "month:2027-01", "month:2027-02", "month:2027-03", "month:2027-04"]);
   const feb = choices.months.find((place) => place.key === "month:2027-02")!;
   assert.deepEqual(plain(feb), { key: "month:2027-02", horizon: "future", date: "2027-02-28" });
-  assert.deepEqual(plain(choices.thisMonth), { key: "month:2026-11", horizon: "month-task", date: "2026-11-30" });
+  assert.equal(choices.minDay, "2026-11-24");
 });
 
-test("options: from a month the next day is tomorrow, and the month the entry is in is left out", () => {
+test("options: the month the entry is in is left out", () => {
+  const inNext = line({ home: "2026-12-31", homeHorizon: "month-task", date: "2026-12-31", horizon: "month-task" });
+  assert.equal(M.options(inNext, "migrate", TODAY).nextMonth, null);
+  const inFuture = line({ home: "2027-01-31", homeHorizon: "future", date: "2027-01-31", horizon: "future" });
+  assert.equal(M.options(inFuture, "schedule", TODAY).months.some((place) => place.key === "month:2027-01"), false);
+});
+
+test("tomorrow: always the day after today, also from a month, an earlier day or a later one", () => {
   const inMonth = line({ home: "2026-11-30", homeHorizon: "month-task", date: "2026-11-30", horizon: "month-task" });
-  const choices = M.options(inMonth, "migrate", TODAY);
-  assert.equal(choices.next!.key, "day:2026-11-24");
-  assert.equal(choices.thisMonth, null);
-  assert.equal(M.options(inMonth, "schedule", TODAY).here, false);
-});
-
-test("options: the next day of an old day is never in the past", () => {
-  const old = line({ home: "2026-11-10", date: "2026-11-10" });
-  assert.equal(M.options(old, "migrate", TODAY).next!.key, "day:2026-11-23");
-  const future = line({ home: "2026-11-27", date: "2026-11-27" });
-  assert.equal(M.options(future, "migrate", TODAY).next!.key, "day:2026-11-28");
+  assert.equal(M.tomorrow(inMonth, TODAY).key, "day:2026-11-24");
+  assert.equal(M.tomorrow(line(), TODAY).key, "day:2026-11-24");
+  assert.equal(M.tomorrow(line({ home: "2026-11-10", date: "2026-11-10" }), TODAY).key, "day:2026-11-24");
+  assert.equal(M.tomorrow(line({ home: "2026-11-27", date: "2026-11-27" }), TODAY).key, "day:2026-11-24");
 });
 
 test("apply: a migration to a day turns a moved or scheduled mark into a task, and asks for a > trace", () => {
@@ -88,6 +90,14 @@ test("apply: a migration to a day turns a moved or scheduled mark into a task, a
   M.apply(moved, "migrate", M.dayPlace("2026-11-24"));
   assert.deepEqual({ date: moved.date, horizon: moved.horizon, type: moved.type, trace: moved.trace, indent: moved.indent }, {
     date: "2026-11-24", horizon: "day", type: "task", trace: "migrated", indent: 0,
+  });
+});
+
+test("apply: a migration to the next monthly log is a month-task dated by its last day, and asks for a > trace", () => {
+  const entry = line();
+  M.apply(entry, "migrate", M.options(entry, "migrate", TODAY).nextMonth);
+  assert.deepEqual({ date: entry.date, horizon: entry.horizon, type: entry.type, trace: entry.trace }, {
+    date: "2026-12-31", horizon: "month-task", type: "task", trace: "migrated",
   });
 });
 
@@ -110,10 +120,26 @@ test("apply: a schedule onto a day makes a scheduled mark, into a month a plain 
   });
 });
 
-test("apply: This day keeps the date and the page, sets the scheduled type, and leaves no trace", () => {
-  const entry = line({ date: "2026-11-25", horizon: "day", trace: "scheduled" });
-  M.apply(entry, "schedule", null);
-  assert.deepEqual({ date: entry.date, type: entry.type, trace: entry.trace }, { date: TODAY, type: "scheduled", trace: null });
+test("apply: tomorrow moves to the next day as a plain task, with no mark and no trace", () => {
+  for (const type of ["task", "migrated", "scheduled"]) {
+    const entry = line({ type });
+    M.apply(entry, "tomorrow", M.tomorrow(entry, TODAY));
+    assert.deepEqual({ date: entry.date, horizon: entry.horizon, type: entry.type, trace: entry.trace }, {
+      date: "2026-11-24", horizon: "day", type: "task", trace: null,
+    });
+  }
+});
+
+test("apply: the page the line is on changes nothing", () => {
+  const entry = line({ type: "task" });
+  M.apply(entry, "schedule", M.dayPlace(TODAY));
+  assert.deepEqual({ date: entry.date, type: entry.type, trace: entry.trace }, { date: TODAY, type: "task", trace: null });
+});
+
+test("collectionBody: a migration into a collection makes a task and asks for a > trace; a task keeps its type", () => {
+  assert.deepEqual(plain(M.collectionBody({ type: "task" }, "c1")), { collectionId: "c1", trace: "migrated" });
+  assert.deepEqual(plain(M.collectionBody({ type: "scheduled" }, "c1")), { collectionId: "c1", trace: "migrated", type: "task" });
+  assert.deepEqual(plain(M.collectionBody({ type: "event" }, "c1")), { collectionId: "c1", trace: "migrated" });
 });
 
 test("filedKey: a place a written @day or @month filed the line in is the pick, a line at home has none", () => {
@@ -165,6 +191,19 @@ test("afterMove: a move that went through adds the trace at once, a repeat does 
   assert.equal(T.afterMove(once, before, after, "scheduled").length, 1);
   assert.equal(T.afterMove(once, after, before, null).length, 0);
   assert.equal(T.afterMove([], before, live({ title: "same page" }), "migrated").length, 0);
+});
+
+test("afterFiled: filing on a collection leaves the trace on the page it left, once, and none without a kind", () => {
+  const once = T.afterFiled([], live(), "migrated");
+  assert.deepEqual(once.map((trace) => [trace.date, trace.type]), [[TODAY, "migrated"]]);
+  assert.equal(T.afterFiled(once, live(), "migrated").length, 1);
+  assert.equal(T.afterFiled([], live(), null).length, 0);
+});
+
+test("derive: a queued filing on a collection leaves the trace on the page the entry stays dated on", () => {
+  const filing: Item = { kind: "update", id: "a", body: { collectionId: "c1", trace: "migrated" } };
+  assert.deepEqual(T.derive([], [live()], [filing]).map((trace) => [trace.date, trace.type]), [[TODAY, "migrated"]]);
+  assert.equal(T.derive([], [live()], [{ kind: "update", id: "a", body: { collectionId: "c1" } }]).length, 0);
 });
 
 test("forget: the traces of a deleted entry go, those of others stay", () => {

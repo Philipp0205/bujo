@@ -21,9 +21,9 @@
     });
   }
 
-  /** The tally of a review: how many were kept, scheduled and dropped. */
+  /** The tally of a review: how many were kept, scheduled, moved to tomorrow and dropped. */
   function tally(decisions) {
-    var count = { kept: 0, scheduled: 0, dropped: 0 };
+    var count = { kept: 0, scheduled: 0, tomorrow: 0, dropped: 0 };
     decisions.forEach(function (decision) { count[decision] += 1; });
     return count;
   }

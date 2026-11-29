@@ -43,6 +43,7 @@
     return h('ul', { class: 'migrate-tally', 'data-testid': 'migrate-summary' },
       h('li', { 'data-testid': 'migrate-kept' }, words.kept(count.kept)),
       h('li', { 'data-testid': 'migrate-scheduled' }, words.scheduled(count.scheduled)),
+      count.tomorrow ? h('li', { 'data-testid': 'migrate-tomorrow' }, words.movedTomorrow(count.tomorrow)) : null,
       h('li', { 'data-testid': 'migrate-dropped' }, words.dropped(count.dropped)));
   }
 

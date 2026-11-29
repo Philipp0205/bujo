@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 type Item = { id: string; date: string; type: string; horizon?: string; position: number; createdAt: number; isTrace?: boolean };
 type Api = {
-  migrate: { model: { reviewable: (entry: Item, today: string) => boolean; open: (entries: Item[], today: string) => Item[]; tally: (decisions: string[]) => { kept: number; scheduled: number; dropped: number } } };
+  migrate: { model: { reviewable: (entry: Item, today: string) => boolean; open: (entries: Item[], today: string) => Item[]; tally: (decisions: string[]) => { kept: number; scheduled: number; tomorrow: number; dropped: number } } };
 };
 
 /** The pure scripts, loaded the way a page loads them: each one hangs itself on window.BujoLog. */
@@ -61,7 +61,8 @@ test("reviewable is the rule both sheets share: an open daily task of an earlier
   assert.equal(M.reviewable(item("trace", "2026-11-22", { isTrace: true }), TODAY), false);
 });
 
-test("tally counts kept, scheduled and dropped", () => {
-  assert.deepEqual({ ...M.tally(["kept", "dropped", "kept", "scheduled", "kept"]) }, { kept: 3, scheduled: 1, dropped: 1 });
-  assert.deepEqual({ ...M.tally([]) }, { kept: 0, scheduled: 0, dropped: 0 });
+test("tally counts kept, scheduled, tomorrow and dropped", () => {
+  assert.deepEqual({ ...M.tally(["kept", "dropped", "kept", "scheduled", "kept"]) }, { kept: 3, scheduled: 1, tomorrow: 0, dropped: 1 });
+  assert.deepEqual({ ...M.tally(["tomorrow", "kept", "tomorrow"]) }, { kept: 1, scheduled: 0, tomorrow: 2, dropped: 0 });
+  assert.deepEqual({ ...M.tally([]) }, { kept: 0, scheduled: 0, tomorrow: 0, dropped: 0 });
 });

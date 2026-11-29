@@ -83,8 +83,9 @@
   /** The traces after one queued update: a move to another page that asked for a trace adds it, a move back home takes that page's trace off. */
   function afterQueued(traces, before, item) {
     var next = landing(before, item.body);
-    if (samePage(before, next)) return traces;
-    var out = clearAt(traces, before.id, next);
+    var filed = !!item.body.collectionId;
+    if (samePage(before, next) && !(filed && item.body.trace)) return traces;
+    var out = filed ? traces : clearAt(traces, before.id, next);
     if (!item.body.trace || present(out, before.id, before)) return out;
     return out.concat([local(before, item.body.trace)]);
   }
@@ -107,12 +108,18 @@
     return out.concat([local(before, kind)]);
   }
 
+  /** The server traces after an entry was filed on a collection: the page it left keeps the trace asked for (the collection is the destination, so nothing is cleared). */
+  function afterFiled(serverTraces, before, kind) {
+    if (!kind || present(serverTraces, before.id, before)) return serverTraces;
+    return serverTraces.concat([local(before, kind)]);
+  }
+
   /** The traces without those of one entry (it was deleted, and its traces went with it). */
   function forget(traces, entryId) {
     return traces.filter(function (trace) { return trace.entryId !== entryId; });
   }
 
   L.move.traces = {
-    isTrace: isTrace, fromServer: fromServer, split: split, withTraces: withTraces, derive: derive, afterMove: afterMove, forget: forget
+    isTrace: isTrace, fromServer: fromServer, split: split, withTraces: withTraces, derive: derive, afterMove: afterMove, afterFiled: afterFiled, forget: forget
   };
 })();
