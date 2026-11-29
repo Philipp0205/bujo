@@ -43,11 +43,16 @@
     L.migrate.sheet.open({ entries: reviewEntries, today: host.today, onOpenMonth: function () { switchView('month'); } });
   }
 
-  /** The future-log nudge, once a month: asked for after the what's-new sheet (a timer lets that sheet finish closing). Not while typing. */
+  /** What a nudge may ask of the log: today's date and a switch to a view. */
+  function nudgeContext() {
+    return { today: function () { return state.today; }, openView: switchView };
+  }
+
+  /** The log nudges of the enabled plugins (the future-log reminder), asked for after the what's-new sheet (a timer lets that sheet finish closing). Not while typing. */
   function remindFuture() {
     window.setTimeout(function () {
       if (L.inline.editor.line()) return;
-      L.remind.future.maybeShow({ today: function () { return state.today; }, onOpenFuture: function () { switchView('future'); } });
+      L.nudges.open(nudgeContext());
     }, 0);
   }
 
@@ -271,7 +276,7 @@
     if (result.view === 'notes') { BujoNav.router.go('notes', result.collection ? { collection: result.collection } : undefined); return; }
     land(result);
     reload();
-    L.gap.banner.after(result.paperNumber);
+    L.nudges.applied(result, nudgeContext());
   }
 
   /** Points the log at the place a result or a request names, without reading anything. */

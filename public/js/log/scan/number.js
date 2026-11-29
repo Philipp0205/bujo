@@ -44,7 +44,7 @@
         note.hidden = text === '';
         note.textContent = text;
         var known = (state.knownPages || []).concat(state.otherNumbers ? state.otherNumbers() : []);
-        var runs = L.gap.model.ranges(L.gap.banner.leaves(known, L.scan.model.paperNumberOf(state).value));
+        var runs = L.gap.on() ? L.gap.model.ranges(L.gap.banner.leaves(known, L.scan.model.paperNumberOf(state).value)) : [];
         gap.hidden = runs.length === 0;
         gap.textContent = runs.length ? L.copy.gap.hint(runs) : '';
       }

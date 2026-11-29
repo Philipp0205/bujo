@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-core-plugins-3",
+    "date": "2026-11-29",
+    "title": "Reminders are plugins",
+    "bullets": [
+      "The missed-page reminder and the future-log nudge show in Settings > Plugins.",
+      "You can switch either one off there."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-2",
     "date": "2026-11-29",
     "title": "What's new and agent tokens are plugins",

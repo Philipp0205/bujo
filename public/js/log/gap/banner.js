@@ -68,5 +68,11 @@
     return L.gap.model.missing(known, number, skipped());
   }
 
+  /** Whether the bujo.gap plugin is on; the review hint asks it (the banner runs through the plugin's own hook). */
+  function on() {
+    return window.BujoPlugins.registry.isEnabled('bujo.gap');
+  }
+
   L.gap.banner = { after: after, hide: hide, known: knownNumbers, leaves: leaves };
+  L.gap.on = on;
 })();

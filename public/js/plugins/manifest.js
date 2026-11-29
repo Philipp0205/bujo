@@ -8,6 +8,7 @@
  * @property {Array<{id: string, [key: string]: *}>} [scanParsers]  one per scan page kind
  * @property {Array<{id: string, order: number, section: Function}>} [settings]  settings sections, sorted by order; section() returns a node
  * @property {Array<{id: string, cue: Function}>} [cues]            feedback cues; cue(kind) plays one
+ * @property {Array<{id: string, order: number, onOpen?: Function, onApplied?: Function}>} [logNudges]  nudges at two moments: the log opened, a scan applied
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
@@ -24,10 +25,21 @@
   var P = window.BujoPlugins = window.BujoPlugins || {};
 
   var ID = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
-  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues'];
+  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges'];
   var PERMISSIONS = ['network'];
 
   function isText(value) { return typeof value === 'string' && value.trim() !== ''; }
+
+  /** Problems of one logNudges item: a number order and at least one of onOpen, onApplied (each a function when given). */
+  function nudgeProblems(item) {
+    var open = item.onOpen;
+    var applied = item.onApplied;
+    var bad = (open !== undefined && typeof open !== 'function') || (applied !== undefined && typeof applied !== 'function');
+    var found = [];
+    if (typeof item.order !== 'number') found.push('logNudges "' + item.id + '" needs an order number');
+    if (bad || (open === undefined && applied === undefined)) found.push('logNudges "' + item.id + '" needs an onOpen or onApplied function');
+    return found;
+  }
 
   /** Problems with one contribution list: an array of objects, each with a text id, unique in the list. */
   function checkList(kind, list) {
@@ -41,6 +53,7 @@
       if (kind === 'commands' && typeof item.run !== 'function') problems.push('command "' + item.id + '" needs a run function');
       if (kind === 'settings' && (typeof item.section !== 'function' || typeof item.order !== 'number')) problems.push('settings "' + item.id + '" needs an order number and a section function');
       if (kind === 'cues' && typeof item.cue !== 'function') problems.push('cue "' + item.id + '" needs a cue function');
+      if (kind === 'logNudges') problems.push.apply(problems, nudgeProblems(item));
     });
     return problems;
   }
