@@ -45,3 +45,10 @@ test("a month task is shown by the Month view the plugin contributes", async ({ 
   const found = await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedLastDay(0)}&to=${pinnedLastDay(0)}`);
   for (const entry of (await found.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
+
+test("after a cold Settings load, the log opened from the tab bar still labels the switcher Future, Month, Daily", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/settings`);
+  await expect(page.locator("[data-plugin-id='bujo.horizon']")).toBeVisible();
+  await page.locator(".ak-tabbar").getByText("Daily log").click();
+  await expect(page.getByTestId("view-switcher").getByRole("button")).toHaveText(["Future", "Month", "Daily"]);
+});
