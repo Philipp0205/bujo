@@ -31,4 +31,9 @@
   }
 
   B.views = { entries: entries, open: open, close: close, isOpen: isOpen };
+
+  /** Whether the bujo.notes plugin is on: the notes grid of a notebook is drawn only then. */
+  B.notesOn = function () {
+    return window.BujoPlugins.registry.isEnabled('bujo.notes');
+  };
 })();
