@@ -32,6 +32,12 @@
     return s ? s.monthBody(ctx) : null;
   }
 
+  /** One 'log' view. Its label is a getter, read each time the log asks for its views: settings.html can register this plugin before
+   * the log copy is loaded, so a label read once at registration would stay the bare view name. */
+  function logView(name, order, body) {
+    return { id: 'bujo.horizon.' + name, slot: 'log', view: name, order: order, get label() { return label(name); }, body: body };
+  }
+
   P.registry.register({
     manifest: {
       id: 'bujo.horizon',
@@ -42,8 +48,8 @@
       core: true,
       contributes: {
         views: [
-          { id: 'bujo.horizon.future', slot: 'log', view: 'future', order: 10, label: label('future'), body: futureBody },
-          { id: 'bujo.horizon.month', slot: 'log', view: 'month', order: 20, label: label('month'), body: monthBody }
+          logView('future', 10, futureBody),
+          logView('month', 20, monthBody)
         ]
       }
     }
