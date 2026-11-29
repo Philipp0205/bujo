@@ -130,7 +130,7 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 | Move, migrate, schedule, move to tomorrow | `log/move/`, `log/migrate/` | built-in `bujo.migrate` | entryActions, selectActions |
 | Future reminders | `log/remind/` | built-in `bujo.remind` | logNudges |
 | Missed-days banner | `log/gap/` | built-in `bujo.gap` | logNudges |
-| Date and tag suggestions while typing | `log/suggest/`, `log/tags.js` | built-in `bujo.suggest` | suggestions |
+| Date and tag suggestions while typing | `log/suggest/`, `log/tags.js` | built-in `bujo.tag-suggest`, `bujo.date-suggest` | suggestions |
 | Notes and the note editor | `notes/`, `log/note/` | built-in `bujo.notes` | views, entryActions, scanKinds |
 | Notebooks and paper | `notebooks/`, `log/paper/`, `log/notebook/` | core `bujo.notebooks` | views |
 | Collections | `collections/`, `src/log/collections.ts` | built-in `bujo.collections` | views, scanKinds |
@@ -152,7 +152,7 @@ Same shape as #102: each is a list under `manifest.contributes`, each item has a
 - `entryActions`: `{ id, order, label, when(entry), run(ctx) }`. Actions offered on one entry (move, migrate, move to tomorrow, into a note).
 - `entryGestures`: `{ id, attach(row) }`. Hold-and-drag reorder.
 - `logNudges`: `{ id, order, onOpen?(ctx), onApplied?(result, ctx) }`. Nudges at two moments, not banners drawn into the log: `onOpen` when the log opens (future-log reminder), `onApplied` after a scan is applied (missing-page banner). At least one hook is required; `ctx` has `today()` and `openView(name)`. A throwing hook is skipped.
-- `suggestions`: `{ id, match(token), options(token) }`. Providers for the suggestion strip.
+- `suggestions`: `{ id, kind, options(token, ctx) }`. Providers for the suggestion strip. `kind` is `'tag'` or `'date'` and is matched against the word at the caret; `options` returns a list of options. `ctx` is `{ line, pool(), today }`, where `pool()` gives the tag pool items. The core joins the options of the enabled providers of that kind in registration order; a throwing provider is skipped.
 - `symbols`: `{ id, char, glyph, type }`. Bullets and signifiers, so a new bullet like `^` is one contribution.
 - `scanKinds`: `{ id, kind, label, review }`. Client side of a page kind in the kind picker and review; the server side registers with `scanParsers` once the server grows its registry.
 
@@ -163,7 +163,7 @@ Least conflicting first. Anything that overlaps an in-flight branch (#128 collec
 1. **core-plugins-1** (this PR): `settings` and `cues` points, the `core` flag. Converts theme and font (core) and sound and haptics (built-in).
 2. What's new (core) and agent tokens (built-in) as settings contributions. Done: `bujo.whats-new` and `bujo.agent-tokens`, token UI in `public/js/tokens/`.
 3. `logNudges`: missed-page banner (`bujo.gap`, also gates the scan review's "pages left unscanned" hint) and the monthly future-log nudge (`bujo.remind`). Done. The monthly-log nudge inside the migration review is not part of it (it lives in the migrate area, open PR #130) and stays on `log/remind/store.js`.
-4. `suggestions`: date and tag suggestions.
+4. `suggestions`: date and tag suggestions. Done: `bujo.tag-suggest` and `bujo.date-suggest`.
 5. `views`: backlog and notebook index as view plugins.
 6. `views`: notes, then the monthly and future log.
 7. Collections as a view plugin (after #128).

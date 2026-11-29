@@ -176,6 +176,15 @@ test("logNudges items need a number order and an onOpen or onApplied function", 
   }
 });
 
+test("suggestions items need a kind of tag or date and an options function", () => {
+  const { plugins } = load();
+  const bad = [{ id: "s", options: run }, { id: "s", kind: "word", options: run }, { id: "s", kind: "tag" }, { id: "s", kind: "date", options: "no" }];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { suggestions: [item] } }).manifest).length > 0, JSON.stringify(item));
+  for (const kind of ["tag", "date"]) {
+    assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { suggestions: [{ id: "s", kind, options: run }] } }).manifest)), []);
+  }
+});
+
 test("settings and cues contributions are checked, and listed from enabled plugins only", () => {
   const { plugins, backend } = load();
   const registry = plugins.create(backend);

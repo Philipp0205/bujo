@@ -15,7 +15,10 @@ type Suggest = {
     suggestMonths: (query: string, today: string) => Array<{ month: string; label: string; hint: string; insert: string }>;
   };
   token: { at: (text: string, caret: number) => Token | null; apply: (text: string, token: Token, insert: string) => { text: string; caret: number } };
-  options: { optionsFor: (token: { kind: string; query: string }, line: { tags: string[] }, pool: Item[], today: string) => Option[] };
+  options: {
+    tags: (query: string, line: { tags: string[] }, pool: Item[]) => Option[];
+    dates: (query: string, today: string) => Option[];
+  };
 };
 
 /** The browser modules, loaded the way a page loads them: scripts that hang themselves on one window.BujoLog. */
@@ -176,7 +179,8 @@ test("token: apply in the middle of a line reuses the space that follows instead
 // ----- options -----
 
 const POOL = [use("health", 3, 300), use("Haushalt", 5, 200), use("Küche", 1, 100)];
-const optionsFor = (kind: "tag" | "date", query: string, tags: string[] = [], pool = POOL) => plain(S.options.optionsFor({ kind, query }, { tags }, pool, TODAY));
+const optionsFor = (kind: "tag" | "date", query: string, tags: string[] = [], pool = POOL) =>
+  plain(kind === "tag" ? S.options.tags(query, { tags }, pool) : S.options.dates(query, TODAY));
 
 test("options: tags come best first with their own spelling, and a new word is offered last", () => {
   const list = optionsFor("tag", "ha");

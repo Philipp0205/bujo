@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-core-plugins-4",
+    "date": "2026-11-29",
+    "title": "Suggestions are plugins",
+    "bullets": [
+      "Tag and date suggestions while typing show in Settings > Plugins.",
+      "You can switch either one off there."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-3",
     "date": "2026-11-29",
     "title": "Reminders are plugins",
