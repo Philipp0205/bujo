@@ -11,6 +11,7 @@
  * @property {Array<{id: string, order: number, onOpen?: Function, onApplied?: Function}>} [logNudges]  nudges at two moments: the log opened, a scan applied
  * @property {Array<{id: string, kind: string, options: Function}>} [suggestions]  suggestion strip providers; kind is 'tag' or 'date', options(token, ctx) returns a list
  * @property {Array<{id: string, order: number, label: string, testid: string, run: Function}>} [notebookActions]  start buttons on the open notebook; run(ctx) with ctx = { detail, refresh(), openCollection(collection) }
+ * @property {Array<{id: string, kind: string, order: number, sprite: string, writable: boolean, scan: boolean, text?: string, draw: Function}>} [symbols]  bullets; kind is the bullet kind, writable = a person writes it, scan = the scan review offers it, text = the clipboard bullet, draw(pen) returns the pen strokes
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
@@ -27,7 +28,7 @@
   var P = window.BujoPlugins = window.BujoPlugins || {};
 
   var ID = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
-  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges', 'suggestions', 'notebookActions'];
+  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges', 'suggestions', 'notebookActions', 'symbols'];
   var PERMISSIONS = ['network'];
 
   function isText(value) { return typeof value === 'string' && value.trim() !== ''; }
@@ -47,6 +48,13 @@
   function actionProblems(item) {
     var ok = typeof item.order === 'number' && isText(item.label) && isText(item.testid) && typeof item.run === 'function';
     return ok ? [] : ['notebookActions "' + item.id + '" needs an order number, a label, a testid and a run function'];
+  }
+
+  /** Problems of one symbols item: a text kind and sprite, a number order, boolean writable and scan, a draw function, and a text when given. */
+  function symbolProblems(item) {
+    var ok = isText(item.kind) && isText(item.sprite) && typeof item.order === 'number' && typeof item.writable === 'boolean' &&
+      typeof item.scan === 'boolean' && typeof item.draw === 'function' && (item.text === undefined || typeof item.text === 'string');
+    return ok ? [] : ['symbols "' + item.id + '" needs a kind, an order number, a sprite, writable and scan booleans, a draw function and, when given, a text string'];
   }
 
   /** Problems of one views item: a slot of notebook (order, entry, open, close, isOpen), page (a path from "/" and a title) or log (view, order, label, body). */
@@ -82,6 +90,7 @@
       if (kind === 'logNudges') problems.push.apply(problems, nudgeProblems(item));
       if (kind === 'notebookActions') problems.push.apply(problems, actionProblems(item));
       if (kind === 'views') problems.push.apply(problems, viewProblems(item));
+      if (kind === 'symbols') problems.push.apply(problems, symbolProblems(item));
       if (kind === 'suggestions' && ((item.kind !== 'tag' && item.kind !== 'date') || typeof item.options !== 'function')) problems.push('suggestions "' + item.id + '" needs a kind of tag or date and an options function');
     });
     return problems;

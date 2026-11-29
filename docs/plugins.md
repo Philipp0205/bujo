@@ -123,7 +123,7 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 | What's new | `whats-new/` | core `bujo.whats-new` | settings |
 | Agent tokens | token card in `settings.js`, `src/routes/tokens.ts` | built-in `bujo.agent-tokens` | settings |
 | Daily log (days, pages, inline add and edit, done) | `log/main.js`, `log/view.js`, `log/days.js`, `log/pages/`, `log/inline/`, `log/done/` | core `bujo.daily-log` | views |
-| Entry types and bullets | `log/type/`, `log/glyph.js`, parser | core `bujo.bullets` | symbols |
+| Entry types and bullets | `log/type/`, `log/glyph.js`, parser | core `bujo.bullets` (client done, parser with step 11) | symbols |
 | Select mode, copy | `log/select/`, `log/clip.js` | core `bujo.select` | selectActions |
 | Bulk delete | `plugins/first-party/bulk-delete.js` | built-in (done in #102) | commands, selectActions |
 | Drag to reorder | `log/gesture/` | built-in `bujo.reorder` | entryGestures |
@@ -154,7 +154,7 @@ Same shape as #102: each is a list under `manifest.contributes`, each item has a
 - `entryGestures`: `{ id, attach(row) }`. Hold-and-drag reorder.
 - `logNudges`: `{ id, order, onOpen?(ctx), onApplied?(result, ctx) }`. Nudges at two moments, not banners drawn into the log: `onOpen` when the log opens (future-log reminder), `onApplied` after a scan is applied (missing-page banner). At least one hook is required; `ctx` has `today()` and `openView(name)`. A throwing hook is skipped.
 - `suggestions`: `{ id, kind, options(token, ctx) }`. Providers for the suggestion strip. `kind` is `'tag'` or `'date'` and is matched against the word at the caret; `options` returns a list of options. `ctx` is `{ line, pool(), today }`, where `pool()` gives the tag pool items. The core joins the options of the enabled providers of that kind in registration order; a throwing provider is skipped.
-- `symbols`: `{ id, char, glyph, type }`. Bullets and signifiers, so a new bullet like `^` is one contribution.
+- `symbols`: `{ id, kind, order, sprite, writable, scan, text?, draw(pen) }`. The bullets. `kind` is the bullet kind (`task`, `agent`, `note`, `event`, `done`, `migrated`, `scheduled`, `dropped`), `sprite` the sprite symbol id, `writable` whether it is offered where a person writes a type, `scan` whether the scan review offers it, `text` the clipboard bullet (none for `agent`), `draw(pen)` the pen strokes, with `pen` being `{ dot(), stroke(from, to, width), circle() }` from `log/ink/bullet-model.js`. Lookups: `log/symbols.js` (`all`, `byKind`, `writable`, `scanKinds`), read when asked. Client side only; the server parser follows with the server registry in step 11.
 - `scanKinds`: `{ id, kind, label, review }`. Client side of a page kind in the kind picker and review; the server side registers with `scanParsers` once the server grows its registry.
 
 ### Order of conversion PRs
@@ -168,7 +168,7 @@ Least conflicting first. Anything that overlaps an in-flight branch (#128 collec
 5. `views`: backlog and notebook index as view plugins. Done: `bujo.backlog` (page view) and `bujo.index` (notebook view).
 6. `views`: notes, then the monthly and future log. Notes done: `bujo.notes` contributes New note (`notebookActions`) and owns the notes grid of a notebook. Notes reached from elsewhere are unchanged: File into note moves with `entryActions` in step 9, the note scan kind with step 11. Monthly and future log done as the core plugin `bujo.horizon` (always on, 'log' views), because migrate (>) sends entries to the monthly log, schedule (<) to the future log, and scans of those pages land there, so switching it off would strand entries.
 7. Collections done as the core plugin `bujo.collections` (always on; contributes New collection as a `notebookActions` item), because entries filed into a collection (by migrate, by filing from a scan, by collection page scans) live only on that collection's page, so switching it off would strand them.
-8. `symbols` (after the `^` bullet): bullets become contributions.
+8. Bullets done as the core plugin `bujo.bullets` (always on, client side; contributes the eight `symbols`, since every entry has a bullet). The server parser (`src/log/scan/*`) follows with the server registry in step 11.
 9. `selectActions` and `entryActions` (after `<` `>`): migrate, move to tomorrow, bulk delete off its named command.
 10. `entryGestures`: drag to reorder.
 11. `scanKinds` in the client, then a server registry for `scanParsers` and calendar events.

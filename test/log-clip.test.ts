@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import vm from "node:vm";
+import { loadSymbols } from "./symbols-load.ts";
 
 type Entry = {
   type: string; title: string; date: string; position: number; createdAt?: number; tags?: string[]; time?: string | null; indent?: number;
@@ -10,11 +9,7 @@ type Entry = {
 
 /** The browser modules, loaded the way a page loads them: scripts that hang themselves on one window.BujoLog. */
 function load(): { format: (entries: Entry[]) => string } {
-  const window: { BujoLog?: { clip: { format: (entries: Entry[]) => string } } } = {};
-  for (const file of ["copy.js", "days.js", "clip.js"]) {
-    vm.runInNewContext(readFileSync(new URL(`../public/js/log/${file}`, import.meta.url), "utf8"), { window });
-  }
-  return window.BujoLog!.clip;
+  return loadSymbols().BujoLog.clip as { format: (entries: Entry[]) => string };
 }
 
 const clip = load();

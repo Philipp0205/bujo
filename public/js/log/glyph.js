@@ -8,21 +8,6 @@
   var L = window.BujoLog = window.BujoLog || {};
   var NS = 'http://www.w3.org/2000/svg';
 
-  var TYPES = ['task', 'agent', 'note', 'event', 'done', 'migrated', 'scheduled'];
-  /** The types the scan review offers: TYPES plus dropped, a struck-through task ("~"). The writing pickers keep TYPES, dropped is not typed in the log. */
-  var SCAN_TYPES = TYPES.concat('dropped');
-  /** TYPES are the bullets a person writes. "agent" is a bullet kind, not an entry type: it stands for a task with the agent flag. dropped has a symbol too: it comes from the migration review or a scan. */
-  var SYMBOLS = {
-    task: 'g-task',
-    agent: 'g-agent',
-    note: 'g-note',
-    event: 'g-event',
-    done: 'g-done',
-    migrated: 'g-moved',
-    scheduled: 'g-sched',
-    dropped: 'g-dropped'
-  };
-
   /** An <svg> that draws one symbol of the sprite. attrs are set on the svg. */
   function use(symbol, attrs) {
     var svg = document.createElementNS(NS, 'svg');
@@ -34,9 +19,9 @@
     return svg;
   }
 
-  /** The glyph of an entry type: dot, dash, circle, x, > or <. */
+  /** The glyph of an entry type: dot, dash, circle, x, > or <. The sprite id comes from the bullet's symbol (log/symbols.js). */
   function typeGlyph(type) {
-    return use(SYMBOLS[type]);
+    return use(L.symbols.byKind(type).sprite);
   }
 
   /** The small ink dot for a sync state. The state is in data-sync, the colour in log.css. */
@@ -50,5 +35,10 @@
     return h('span', { class: 'pill pill-' + item.kind, 'data-kind': item.kind, 'data-hue': item.hue || null, 'data-testid': item.testid || null }, item.text);
   }
 
-  L.glyph = { TYPES: TYPES, SCAN_TYPES: SCAN_TYPES, use: use, typeGlyph: typeGlyph, syncMark: syncMark, pill: pill };
+  /** TYPES are the bullets a person writes ("agent" is a bullet kind, a task with the agent flag); SCAN_TYPES is what the scan review offers (dropped too). Read from the symbols each time. */
+  L.glyph = {
+    get TYPES() { return L.symbols.writable(); },
+    get SCAN_TYPES() { return L.symbols.scanKinds(); },
+    use: use, typeGlyph: typeGlyph, syncMark: syncMark, pill: pill
+  };
 })();
