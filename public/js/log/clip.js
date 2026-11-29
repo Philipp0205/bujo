@@ -1,6 +1,6 @@
 /*
  * The clipboard text of rapid-log entries: one paper line per entry, like the bullets of a bullet journal page.
- * Pure: no DOM, no clipboard. Needs copy.js (the German weekday names) and days.js (the order of a day).
+ * Pure: no DOM, no clipboard. Needs copy.js (the German weekday names), days.js (the order of a day) and symbols.js (the bullets).
  *
  *   {symbol} {title}{ #tag}...{ HH:MM}
  *
@@ -12,20 +12,14 @@
 
   var L = window.BujoLog = window.BujoLog || {};
 
-  /** The bullet of each entry type: the inverse of SYMBOL_TYPES in src/log/scan/parse.ts, so a paste reads like a scanned page. */
-  var SYMBOLS = {
-    task: '\u2022',
-    done: 'x',
-    migrated: '>',
-    scheduled: '<',
-    dropped: '~',
-    event: '\u25cb',
-    note: '\u2013'
-  };
+  /** The bullet of an entry type, from its symbol: the inverse of SYMBOL_TYPES in src/log/scan/parse.ts, so a paste reads like a scanned page. */
+  function bullet(type) {
+    return L.symbols.byKind(type).text;
+  }
 
   /** One line: the bullet, the title, each tag as " #tag", and the time. */
   function line(entry) {
-    var text = SYMBOLS[entry.type] + ' ' + entry.title;
+    var text = bullet(entry.type) + ' ' + entry.title;
     (entry.tags || []).forEach(function (tag) { text += ' #' + tag; });
     if (entry.time) text += ' ' + entry.time;
     return text;

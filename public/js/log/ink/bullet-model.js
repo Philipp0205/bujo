@@ -2,7 +2,7 @@
  * Pure model of the pen-stroke bullets: the strokes of a task dot, an agent ^, a done x, a > or <, a note dash, an event circle and a dropped dot with a short diagonal slash through its middle.
  * strokes(type, seed) gives { viewBox, strokes: [{ d, width }] } in a 16 by 16 box. The same type and seed always give the same
  * strokes (the seed is the entry id), a different seed wobbles a little differently. No DOM, no strings.
- * Needs scan/scribble.js (seedOf, random, smooth).
+ * Needs scan/scribble.js (seedOf, random, smooth) and symbols.js (the strokes of each bullet come from the `symbols` plugins).
  */
 (function () {
   'use strict';
@@ -55,18 +55,6 @@
     return { d: L.scan.scribble.smooth(points), width: width(next, 1.4) };
   }
 
-  var DRAW = {
-    task: function (next) { return [dot(next)]; },
-    note: function (next) { return [stroke(next, [3.4, 8], [12.6, 8], 1.4)]; },
-    event: function (next) { return [circle(next)]; },
-    done: function (next) { return [stroke(next, [4.8, 4.8], [11.2, 11.2], 1.5), stroke(next, [11.2, 4.8], [4.8, 11.2], 1.4)]; },
-    migrated: function (next) { return [stroke(next, [5.8, 4.4], [10.6, 8], 1.4), stroke(next, [10.6, 8], [5.8, 11.6], 1.4)]; },
-    scheduled: function (next) { return [stroke(next, [10.2, 4.4], [5.4, 8], 1.4), stroke(next, [5.4, 8], [10.2, 11.6], 1.4)]; },
-    dropped: function (next) { return [dot(next), stroke(next, [3.8, 12.2], [12.2, 3.8], 1.5)]; },
-    // The ^ of an agent task: two bowed strokes that meet at the top.
-    agent: function (next) { return [stroke(next, [4, 11.4], [8, 4.6], 1.5), stroke(next, [8, 4.6], [12, 11.4], 1.4)]; }
-  };
-
   /** The bullet kind an entry shows: "agent" for an open agent task (the ^), else its type. A done, moved, scheduled or dropped agent task shows its own bullet. */
   function kindOf(entry) {
     return entry.type === 'task' && entry.agent === true ? 'agent' : entry.type;
@@ -79,12 +67,22 @@
     return { type: kind };
   }
 
-  /** The pen strokes of a bullet type, drawn from a seed. Null for a type with no bullet. */
-  function strokes(type, seed) {
-    if (!DRAW[type]) return null;
-    var next = L.scan.scribble.random(L.scan.scribble.seedOf(type + ':' + seed));
-    return { viewBox: BOX, strokes: DRAW[type](next) };
+  /** The pen of one bullet: the helpers bound to its seeded random source, so a symbol's draw(pen) makes the same calls in the same order as before. */
+  function penOf(next) {
+    return {
+      dot: function () { return dot(next); },
+      stroke: function (from, to, base) { return stroke(next, from, to, base); },
+      circle: function () { return circle(next); }
+    };
   }
 
-  L.ink.bulletModel = { TYPES: Object.keys(DRAW), strokes: strokes, kindOf: kindOf, fieldsOf: fieldsOf };
+  /** The pen strokes of a bullet type, drawn from a seed by its symbol (log/symbols.js). Null for a type with no bullet. */
+  function strokes(type, seed) {
+    var symbol = L.symbols.byKind(type);
+    if (!symbol) return null;
+    var next = L.scan.scribble.random(L.scan.scribble.seedOf(type + ':' + seed));
+    return { viewBox: BOX, strokes: symbol.draw(penOf(next)) };
+  }
+
+  L.ink.bulletModel = { strokes: strokes, kindOf: kindOf, fieldsOf: fieldsOf };
 })();
