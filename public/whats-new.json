@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-remove-radial",
+    "date": "2026-11-29",
+    "title": "Planet menu removed, long press selects again",
+    "bullets": [
+      "A long press on an entry starts select mode, as before.",
+      "Hold and then move still drags the entry to a new place."
+    ]
+  },
+  {
     "id": "2026-11-28-radial-menu",
     "date": "2026-11-28",
     "title": "A planet menu on long press",
