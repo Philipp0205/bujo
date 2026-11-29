@@ -65,12 +65,12 @@ test("a tap opens the chooser with every type, symbol and label, the current one
   await expect(title(page)).toBeFocused();
 
   const options = chooser(page).locator(".type-option");
-  await expect(options).toHaveCount(6);
+  await expect(options).toHaveCount(7);
   expect(await options.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-type")))).toEqual(
-    ["task", "done", "migrated", "scheduled", "event", "note"],
+    ["task", "agent", "done", "migrated", "scheduled", "event", "note"],
   );
-  await expect(options.locator(".type-option-label")).toHaveText(["Task", "Done", "Moved", "Scheduled", "Event", "Note"]);
-  await expect(options.locator("svg")).toHaveCount(6);
+  await expect(options.locator(".type-option-label")).toHaveText(["Task", "Agent", "Done", "Moved", "Scheduled", "Event", "Note"]);
+  await expect(options.locator("svg")).toHaveCount(7);
   await expect(option(page, "task")).toHaveAttribute("aria-pressed", "true");
   await expect(chooser(page).locator('.type-option[aria-pressed="true"]')).toHaveCount(1);
 

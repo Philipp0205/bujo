@@ -43,6 +43,8 @@ export type Entry = {
   notebookId?: string | null;
   /** The handwritten * before the bullet. Maps to PRIORITY:1 on the sync target. */
   important: boolean;
+  /** The ^ bullet: a task for an agent. Kept across done, migrated, scheduled and dropped; always false on a note or an event. Maps to CATEGORIES:agent. */
+  agent: boolean;
   /** True when a scan photo is stored with the note. The bytes are at GET /api/entries/:id/photo, never in the list. */
   hasPhoto: boolean;
   sync: SyncState;
@@ -95,7 +97,12 @@ export type NewEntry = {
   notebookId?: string;
   /** Left out means not important. */
   important?: boolean;
+  /** Left out means not an agent task. */
+  agent?: boolean;
 };
+
+/** The types an agent task can have: the task family. A note or an event never carries the agent flag. */
+export const AGENT_TYPES: readonly EntryType[] = ["task", "done", "migrated", "scheduled", "dropped"];
 
 /**
  * The paper line last applied to an entry by a scan: what the next scan compares against.

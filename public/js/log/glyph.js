@@ -8,12 +8,13 @@
   var L = window.BujoLog = window.BujoLog || {};
   var NS = 'http://www.w3.org/2000/svg';
 
-  var TYPES = ['task', 'note', 'event', 'done', 'migrated', 'scheduled'];
+  var TYPES = ['task', 'agent', 'note', 'event', 'done', 'migrated', 'scheduled'];
   /** The types the scan review offers: TYPES plus dropped, a struck-through task ("~"). The writing pickers keep TYPES, dropped is not typed in the log. */
   var SCAN_TYPES = TYPES.concat('dropped');
-  /** TYPES are the bullets a person writes. dropped has a symbol too: it comes from the migration review or a scan. */
+  /** TYPES are the bullets a person writes. "agent" is a bullet kind, not an entry type: it stands for a task with the agent flag. dropped has a symbol too: it comes from the migration review or a scan. */
   var SYMBOLS = {
     task: 'g-task',
+    agent: 'g-agent',
     note: 'g-note',
     event: 'g-event',
     done: 'g-done',

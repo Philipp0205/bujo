@@ -86,6 +86,7 @@
       tags: (line.tags || []).slice(),
       time: line.time || null,
       important: line.important === true,
+      agent: line.agent === true,
       confidence: line.confidence,
       noBullet: line.noBullet,
       status: line.status,
@@ -374,6 +375,8 @@
     if (item.unmatched) body.unmatched = true;
     if (indentOf(state, item) === 1) body.indent = 1;
     if (item.important) body.important = true;
+    // Only a task line speaks for the flag: a ^ sets it, a plain bullet clears it. An x, > or < says nothing, so the entry keeps what it has.
+    if (item.type === 'task') body.agent = item.agent === true;
     return body;
   }
 

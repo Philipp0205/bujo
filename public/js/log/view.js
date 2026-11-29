@@ -50,23 +50,25 @@
 
   /** The bullet of a task or done row: a tap flips it done or not done. While selecting it is just part of the row (the tap bubbles up and ticks). */
   function toggleButton(entry, actions) {
+    var kind = L.ink.bulletModel.kindOf(entry);
     return h('button', {
       class: 'paper-sym paper-sym-btn',
       type: 'button',
       'data-testid': 'toggle-done',
-      'aria-label': L.copy.done.toggle[entry.type],
+      'aria-label': L.copy.done.toggle[kind],
       onclick: function (event) {
         if (actions.select.on()) return;
         event.stopPropagation();
         actions.toggleDone(entry);
       }
-    }, L.ink.bullet.node(entry.type, entry.id));
+    }, L.ink.bullet.node(kind, entry.id));
   }
 
   /** The symbol column: a done toggle for a task or done entry, a plain labelled glyph for every other type. */
   function symbol(entry, actions) {
     if (L.done.model.canToggle(entry)) return toggleButton(entry, actions);
-    return h('span', { class: 'paper-sym', 'aria-label': L.copy.typeLabels[entry.type], role: 'img' }, L.ink.bullet.node(entry.type, entry.id));
+    var kind = L.ink.bulletModel.kindOf(entry);
+    return h('span', { class: 'paper-sym', 'aria-label': L.copy.bulletName(kind), role: 'img' }, L.ink.bullet.node(kind, entry.id));
   }
 
   /** The part of a row that opens the entry: the title with its inked words after it in one button, so a keyboard or screen reader reaches it. */
@@ -97,6 +99,7 @@
       'data-on-paper': entry.onPaper ? 'true' : 'false',
       'data-origin': entry.origin === 'scan' ? 'scan' : 'app',
       'data-important': entry.important ? 'true' : null,
+      'data-agent': entry.agent ? 'true' : null,
       'data-indent': String(indent),
       'data-page': entry.page == null ? null : String(entry.page),
       'aria-selected': picking ? String(ticked) : null,

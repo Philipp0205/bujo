@@ -320,3 +320,43 @@ test("important: readBackMismatch accepts a remote 1-4 left on an unmarked entry
   assert.equal(readBackMismatch(remoteWith(5), UID, shape, true), null);
   assert.equal(readBackMismatch(newTodoFor(shape, UID, NOW), UID, shape, true), null);
 });
+
+const agentShape = (type: Parameters<typeof todoShape>[0]["type"] = "task", title = "Alter Titel") => todoShape({ ...entry(type, title), agent: true });
+const categoriesOf = (ics: string) => priorityOf(ics).categories;
+
+test("agent: a new agent VTODO writes CATEGORIES:agent for every status, a plain one writes no CATEGORIES", () => {
+  for (const type of ["task", "done", "migrated", "scheduled", "dropped"] as const) {
+    const lines = newTodoFor(agentShape(type), UID, NOW).split("\r\n");
+    assert.ok(lines.includes("CATEGORIES:agent"), type);
+  }
+  assert.equal(newTodoFor(plain(), UID, NOW).includes("CATEGORIES"), false);
+  assert.equal(agentShape("done").agent, true);
+  assert.equal(todoShape(entry("task")).agent, false);
+});
+
+test("agent: an agent edit adds the tag next to the remote ones and the same edit again changes nothing", () => {
+  const added = editTodo(REMOTE, UID, patchFor(agentShape()), NOW);
+  assert.deepEqual(categoriesOf(added.ics), ["Haushalt", "agent"]);
+  assert.equal(editTodo(added.ics, UID, patchFor(agentShape()), NOW + 1000).changed, false);
+  const done = editTodo(added.ics, UID, patchFor(agentShape("done")), NOW + 2000);
+  assert.deepEqual(categoriesOf(done.ics), ["Haushalt", "agent"]);
+  assert.ok(done.ics.includes("STATUS:COMPLETED"));
+});
+
+test("agent: turning it off removes only agent, ignoring case, and a plain edit without the tag leaves CATEGORIES alone", () => {
+  const withAgent = REMOTE.replace("CATEGORIES:Haushalt", "CATEGORIES:Haushalt,Agent,Garten");
+  assert.deepEqual(categoriesOf(editTodo(withAgent, UID, patchFor(plain()), NOW).ics), ["Haushalt", "Garten"]);
+  const untouched = editTodo(REMOTE, UID, patchFor(plain("Neu")), NOW);
+  assert.ok(untouched.ics.includes("CATEGORIES:Haushalt") && untouched.ics.includes("SUMMARY:Neu"));
+  const only = REMOTE.replace("CATEGORIES:Haushalt", "CATEGORIES:agent");
+  assert.equal(editTodo(only, UID, patchFor(plain()), NOW).ics.includes("CATEGORIES"), false);
+});
+
+test("agent: readBackMismatch says CATEGORIES when the server lost the tag or kept it after it was turned off", () => {
+  const shape = agentShape();
+  const good = newTodoFor(shape, UID, NOW);
+  assert.equal(readBackMismatch(good, UID, shape), null);
+  assert.match(readBackMismatch(good.replace("CATEGORIES:agent\r\n", ""), UID, shape)!, /CATEGORIES/);
+  assert.match(readBackMismatch(good, UID, plain())!, /CATEGORIES/);
+  assert.equal(readBackMismatch(good.replace("CATEGORIES:agent", "CATEGORIES:Agent"), UID, shape), null);
+});

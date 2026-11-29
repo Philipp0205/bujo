@@ -23,13 +23,14 @@
     parts.forEach(function (part) { if (part) part.classList.add('is-inking'); });
   }
 
-  /** Shows a row as another type right away: its type, glyph and button name, and its "not on paper" mark (gone on a done row, back on a task that is not on paper). Then the ink plays. */
-  function apply(row, type, marked) {
+  /** Shows a row as another type right away: its type, glyph and button name, and its "not on paper" mark (gone on a done row, back on a task that is not on paper). An agent task flips to a done x and back to its ^. Then the ink plays. */
+  function apply(row, type, marked, agent) {
     if (!row) return;
     var sym = row.querySelector('.paper-sym');
+    var kind = L.ink.bulletModel.kindOf({ type: type, agent: agent === true });
     row.setAttribute('data-type', type);
-    sym.replaceChildren(L.ink.bullet.node(type, row.getAttribute('data-id')));
-    sym.setAttribute('aria-label', L.copy.done.toggle[type]);
+    sym.replaceChildren(L.ink.bullet.node(kind, row.getAttribute('data-id')));
+    sym.setAttribute('aria-label', L.copy.done.toggle[kind]);
     var mark = row.querySelector('[data-testid="not-on-paper-mark"]');
     if (mark && !marked) mark.remove();
     else if (!mark && marked) row.appendChild(L.paper.view.rowMark());

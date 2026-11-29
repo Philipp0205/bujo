@@ -93,7 +93,7 @@
     row.setAttribute('data-indent', String(line.indent));
     if (line.id) row.setAttribute('data-id', line.id);
     else row.removeAttribute('data-id');
-    L.inline.type.patch(line.type);
+    L.inline.type.patch(L.ink.bulletModel.kindOf(line));
     patchChips(node, line);
     patchError(node, line);
   }

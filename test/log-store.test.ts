@@ -432,3 +432,34 @@ test("an old database without the horizon column gets it on open and its entries
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("an old database without the agent column gets it on open, and its entries are not agent tasks", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bujo-agent-"));
+  const path = join(dir, "old.db");
+  try {
+    const first = openDb(path);
+    first.prepare("INSERT INTO users (id, name, recovery_hash, created_at) VALUES (?, ?, ?, ?)").run(USER, "Philipp", "hash", 1);
+    createEntryStore(first).create(USER, entry({ title: "old" }), 1);
+    first.exec("ALTER TABLE entries DROP COLUMN agent");
+    first.close();
+    const reopened = openDb(path);
+    const store = createEntryStore(reopened);
+    const [old] = store.list(USER, { from: "2026-11-20", to: "2026-11-20" });
+    assert.equal(old.agent, false);
+    assert.equal(store.update(USER, old.id, { agent: true }, 2)!.agent, true);
+    reopened.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the store keeps agent on the task family and drops it on a note or an event", () => {
+  const { store } = setup();
+  assert.equal(store.create(USER, entry({ agent: true }), 1).agent, true);
+  assert.equal(store.create(USER, entry(), 1).agent, false);
+  assert.equal(store.create(USER, entry({ type: "note", agent: true }), 1).agent, false);
+  const made = store.create(USER, entry({ agent: true }), 1);
+  for (const type of ["done", "migrated", "scheduled", "dropped", "task"] as const) assert.equal(store.update(USER, made.id, { type }, 2)!.agent, true, type);
+  assert.equal(store.update(USER, made.id, { type: "event" }, 3)!.agent, false);
+  assert.equal(store.update(USER, made.id, { type: "task" }, 4)!.agent, false, "the flag does not come back by itself");
+});

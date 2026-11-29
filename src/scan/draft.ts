@@ -78,6 +78,7 @@ export function actionFor(symbol: OcrSymbol, hasMatch: boolean): Action {
     case "x":
       return "complete";
     case "•":
+    case "^":
     case ">":
       return hasMatch ? "keep" : "create";
     case "<":

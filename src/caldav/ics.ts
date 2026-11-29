@@ -336,6 +336,8 @@ export type TodoPatch = {
   categories?: string[];
   /** Adds (true) or removes (false) the "someday" tag on top of `categories`, or of the tags the file already has. */
   someday?: boolean;
+  /** Adds (true) or removes (false) the "agent" tag, keeping every other tag. */
+  agent?: boolean;
   /** STATUS:COMPLETED, COMPLETED:<now>, PERCENT-COMPLETE:100. */
   complete?: boolean;
   /** Back to STATUS:NEEDS-ACTION when the task is not open: COMPLETED and PERCENT-COMPLETE are removed. */
@@ -605,11 +607,14 @@ export function editTodo(ics: string, uid: string, patch: TodoPatch, nowMs: numb
     setProp("PRIORITY", patch.priority === null ? null : priorityLine(patch.priority));
     changed = true;
   }
-  if (patch.categories !== undefined || patch.someday !== undefined) {
+  if (patch.categories !== undefined || patch.someday !== undefined || patch.agent !== undefined) {
     let next = patch.categories ?? current.categories;
     const isSomeday = (tag: string) => tag.toLowerCase() === "someday";
+    const isAgent = (tag: string) => tag.toLowerCase() === "agent";
     if (patch.someday === true && !next.some(isSomeday)) next = [...next, "someday"];
     if (patch.someday === false) next = next.filter((tag) => !isSomeday(tag));
+    if (patch.agent === true && !next.some(isAgent)) next = [...next, "agent"];
+    if (patch.agent === false) next = next.filter((tag) => !isAgent(tag));
     const same = next.length === current.categories.length && next.every((tag, i) => tag === current.categories[i]);
     if (!same) {
       setProp("CATEGORIES", next.length === 0 ? null : categoriesLine(next));

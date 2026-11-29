@@ -78,8 +78,8 @@ test("a long press on the marker opens every writer-facing type, starts no selec
   await hold(page, marker(page, "Halten"));
   await expect(picker(page)).toBeVisible();
   const types = await picker(page).locator(".type-option").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-type")));
-  expect(types).toEqual(["task", "done", "migrated", "scheduled", "event", "note"]);
-  await expect(picker(page).locator(".type-option-label")).toHaveText(["Task", "Done", "Moved", "Scheduled", "Event", "Note"]);
+  expect(types).toEqual(["task", "agent", "done", "migrated", "scheduled", "event", "note"]);
+  await expect(picker(page).locator(".type-option-label")).toHaveText(["Task", "Agent", "Done", "Moved", "Scheduled", "Event", "Note"]);
   await expect(page.getByTestId("select-bar")).toHaveCount(0);
   await expect(page.getByTestId("select-check")).toHaveCount(0);
   await expect(page.getByTestId("edit-sheet")).toBeHidden();

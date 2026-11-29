@@ -12,6 +12,7 @@ import type { PageKind } from "./types.ts";
 /** The bullet of each OCR symbol as a log entry type. A line with no bullet is read as a note. */
 const SYMBOL_TYPES: Record<OcrSymbol, EntryType> = {
   "•": "task",
+  "^": "task",
   "–": "note",
   "○": "event",
   x: "done",
@@ -35,6 +36,8 @@ export type ParsedLine = {
   time: string | null;
   /** True when the line starts with the handwritten * signifier (cut out of the title). */
   important: boolean;
+  /** True when the bullet is the handwritten ^ (a task for an agent). Any other bullet reads false: it cannot show an agent task. */
+  agent: boolean;
   /** What the OCR read, 0..1. */
   confidence: number;
   /** True for a line with no bullet: it may be a stray mark, so the review leaves it off by default. */
@@ -91,6 +94,7 @@ function toParsedLine(line: PageLine, index: number): ParsedLine {
     tags: markup.tags,
     time: markup.time,
     important,
+    agent: line.symbol === "^",
     confidence: line.confidence,
     noBullet: line.symbol === "none",
     indent: 0,

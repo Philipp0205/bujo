@@ -1,5 +1,5 @@
 /*
- * Pure model of the pen-stroke bullets: the strokes of a task dot, a done x, a > or <, a note dash, an event circle and a dropped dot with a short diagonal slash through its middle.
+ * Pure model of the pen-stroke bullets: the strokes of a task dot, an agent ^, a done x, a > or <, a note dash, an event circle and a dropped dot with a short diagonal slash through its middle.
  * strokes(type, seed) gives { viewBox, strokes: [{ d, width }] } in a 16 by 16 box. The same type and seed always give the same
  * strokes (the seed is the entry id), a different seed wobbles a little differently. No DOM, no strings.
  * Needs scan/scribble.js (seedOf, random, smooth).
@@ -62,8 +62,22 @@
     done: function (next) { return [stroke(next, [4.8, 4.8], [11.2, 11.2], 1.5), stroke(next, [11.2, 4.8], [4.8, 11.2], 1.4)]; },
     migrated: function (next) { return [stroke(next, [5.8, 4.4], [10.6, 8], 1.4), stroke(next, [10.6, 8], [5.8, 11.6], 1.4)]; },
     scheduled: function (next) { return [stroke(next, [10.2, 4.4], [5.4, 8], 1.4), stroke(next, [5.4, 8], [10.2, 11.6], 1.4)]; },
-    dropped: function (next) { return [dot(next), stroke(next, [3.8, 12.2], [12.2, 3.8], 1.5)]; }
+    dropped: function (next) { return [dot(next), stroke(next, [3.8, 12.2], [12.2, 3.8], 1.5)]; },
+    // The ^ of an agent task: two bowed strokes that meet at the top.
+    agent: function (next) { return [stroke(next, [4, 11.4], [8, 4.6], 1.5), stroke(next, [8, 4.6], [12, 11.4], 1.4)]; }
   };
+
+  /** The bullet kind an entry shows: "agent" for an open agent task (the ^), else its type. A done, moved, scheduled or dropped agent task shows its own bullet. */
+  function kindOf(entry) {
+    return entry.type === 'task' && entry.agent === true ? 'agent' : entry.type;
+  }
+
+  /** The fields a pick of a bullet kind sets. Agent and Task are both a task and set the flag; any other type leaves the flag as it is (the agent identity survives done, moved and scheduled). */
+  function fieldsOf(kind) {
+    if (kind === 'agent') return { type: 'task', agent: true };
+    if (kind === 'task') return { type: 'task', agent: false };
+    return { type: kind };
+  }
 
   /** The pen strokes of a bullet type, drawn from a seed. Null for a type with no bullet. */
   function strokes(type, seed) {
@@ -72,5 +86,5 @@
     return { viewBox: BOX, strokes: DRAW[type](next) };
   }
 
-  L.ink.bulletModel = { TYPES: Object.keys(DRAW), strokes: strokes };
+  L.ink.bulletModel = { TYPES: Object.keys(DRAW), strokes: strokes, kindOf: kindOf, fieldsOf: fieldsOf };
 })();

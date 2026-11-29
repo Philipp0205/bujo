@@ -31,20 +31,26 @@ export type TodoShape = {
   due: string | null;
   /** True writes PRIORITY:1. False writes none on create and leaves a remote PRIORITY alone. */
   important: boolean;
+  /** True writes CATEGORIES:agent (kept next to the other tags on an edit). False writes none on create and removes only `agent` on an edit. */
+  agent: boolean;
 };
+
+/** The CATEGORIES value that marks a VTODO as a task for an agent. */
+export const AGENT_CATEGORY = "agent";
 
 /**
  * The VTODO an entry stands for. done is finished, dropped is CANCELLED. scheduled has a DUE day. A task, done or migrated entry of a month or
  * the future has DUE = the last day of its month (its date). A plain task on a real day (daily log or monthly calendar) has no DUE.
- * An important entry has PRIORITY:1 (the RFC high bucket), whatever its status.
+ * An important entry has PRIORITY:1 (the RFC high bucket), whatever its status. An agent entry carries CATEGORIES:agent.
  */
-export function todoShape(entry: Pick<Entry, "type" | "title" | "date"> & { horizon?: Entry["horizon"]; important?: boolean }): TodoShape {
+export function todoShape(entry: Pick<Entry, "type" | "title" | "date"> & { horizon?: Entry["horizon"]; important?: boolean; agent?: boolean }): TodoShape {
   const inMonth = entry.horizon !== undefined && !isDayDated(entry.horizon);
   return {
     summary: entry.title,
     status: statusOf(entry.type),
     due: entry.type === "scheduled" || inMonth ? entry.date : null,
     important: entry.important === true,
+    agent: entry.agent === true,
   };
 }
 
@@ -54,9 +60,9 @@ function statusOf(type: EntryType): TodoShape["status"] {
   return type === "dropped" ? "CANCELLED" : "NEEDS-ACTION";
 }
 
-/** A whole new VCALENDAR for an entry. PRIORITY:1 only when important; no DTSTART or CATEGORIES: the tags are not mapped. */
+/** A whole new VCALENDAR for an entry. PRIORITY:1 only when important; CATEGORIES:agent only for an agent task; no DTSTART: the tags are not mapped. */
 export function newTodoFor(shape: TodoShape, uid: string, nowMs: number): string {
-  const todo = { uid, summary: shape.summary, due: shape.due, priority: shape.important ? (1 as const) : null };
+  const todo = { uid, summary: shape.summary, due: shape.due, priority: shape.important ? (1 as const) : null, categories: shape.agent ? [AGENT_CATEGORY] : [] };
   return buildNewTodo({ ...todo, complete: shape.status === "COMPLETED", cancel: shape.status === "CANCELLED" }, nowMs);
 }
 
@@ -64,13 +70,13 @@ export function newTodoFor(shape: TodoShape, uid: string, nowMs: number): string
  * The edit that turns an existing VTODO into this shape. Everything else on the object stays as it is.
  * Important sets PRIORITY:1, replacing a remote 5 or 9 (a remote 2 is already in the high band and may stay).
  * Not important never removes a remote 1-4: no mark means "not marked", not "unmark". Only an explicit unflag does.
- * A remote 5 to 9 is left alone either way.
+ * A remote 5 to 9 is left alone either way. The agent tag is added or removed on its own; other CATEGORIES stay.
  */
 export function patchFor(shape: TodoShape, remotePriority: Priority | null = null, unflag = false): TodoPatch {
   const status = shape.status === "COMPLETED" ? { complete: true } : shape.status === "CANCELLED" ? { cancel: true } : { reopen: true };
   const clear = unflag && remotePriority === 1 ? { priority: null } : {};
   const priority = shape.important ? { priority: 1 as const } : clear;
-  return { summary: shape.summary, due: shape.due, ...priority, ...status };
+  return { summary: shape.summary, due: shape.due, agent: shape.agent, ...priority, ...status };
 }
 
 /** The PRIORITY bucket of a VTODO in a calendar text, or null when it has none. */
@@ -100,6 +106,7 @@ export function readBackMismatch(text: string, uid: string, shape: TodoShape, un
   if ((todo.due?.date ?? null) !== shape.due) return mismatchReason("DUE");
   const high = isHighBand(todo.rawPriority);
   if (shape.important ? !high : unflag && high) return mismatchReason("PRIORITY");
+  if (todo.categories.some((tag) => tag.toLowerCase() === AGENT_CATEGORY) !== shape.agent) return mismatchReason("CATEGORIES");
   return null;
 }
 

@@ -11,8 +11,8 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.inline = L.inline || {};
 
-  // The classic bullet journal order: task, done, moved, scheduled, event, note. A type added to glyph.js later is appended.
-  var ORDER = ['task', 'done', 'migrated', 'scheduled', 'event', 'note'];
+  // The classic bullet journal order: task, agent, done, moved, scheduled, event, note. A type added to glyph.js later is appended.
+  var ORDER = ['task', 'agent', 'done', 'migrated', 'scheduled', 'event', 'note'];
   var marker = null;
   var chooser = null;
 

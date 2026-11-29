@@ -4,7 +4,7 @@ import { settleHorizon } from "../horizon.ts";
 import { updateEntry } from "../move.ts";
 import { createPaperPageStore, type PaperKind } from "../paper-pages.ts";
 import type { EntryStore } from "../store.ts";
-import type { Entry, NewEntry } from "../types.ts";
+import { AGENT_TYPES, type Entry, type NewEntry } from "../types.ts";
 import { checkNewEntry } from "../validation.ts";
 import type { LogDraft } from "./draft.ts";
 import { snapshotOf } from "./fields.ts";
@@ -20,7 +20,7 @@ type Planned = { item: SentItem; index: number; slot: Slot | null; resolution: R
 
 /** The line's fields checked like POST /api/entries, as the slot stores them (a month entry has no event type), or the error. */
 function validFields(item: SentItem, slot: Slot): { ok: true; entry: NewEntry } | { ok: false; error: string } {
-  const result = checkNewEntry({ date: slot.date, horizon: slot.horizon, type: item.type, title: item.title, tags: item.tags, time: item.time, important: item.important, section: item.section });
+  const result = checkNewEntry({ date: slot.date, horizon: slot.horizon, type: item.type, title: item.title, tags: item.tags, time: item.time, important: item.important, agent: item.agent === true && AGENT_TYPES.includes(item.type), section: item.section });
   return result.ok ? { ok: true, entry: settleHorizon(result.value, slot.horizon) } : { ok: false, error: result.error };
 }
 
@@ -57,12 +57,17 @@ function importantMark(item: SentItem): { important?: boolean } {
   return item.important ? { important: true } : item.unflag ? { important: false } : {};
 }
 
+/** The agent flag a line sets: ^ sets it, a plain bullet clears it, and a line that cannot show it (x, >, <) sends nothing and leaves the entry's flag alone. */
+function agentMark(item: SentItem): { agent?: boolean } {
+  return item.agent === undefined ? {} : { agent: item.agent };
+}
+
 /**
  * Carries an open task of an earlier day to this page's day through the move path: the entry keeps its id and sync link, the old day
  * keeps a > trace, and the type becomes the line's (task or done). Title and tags stay as the app has them. Reported as updated so sync pushes.
  */
 function moveCarried(db: Db, store: EntryStore, userId: string, now: number, { item, slot, resolution }: Planned): ApplyOutcome {
-  const change = { date: slot!.date, type: item.type, trace: "migrated" as const, ...importantMark(item) };
+  const change = { date: slot!.date, type: item.type, trace: "migrated" as const, ...importantMark(item), ...agentMark(item) };
   const moved = updateEntry(db, userId, resolution.movedFrom!.id, change, now)!;
   store.setScanProvenance(userId, moved.id, snapshotOf(moved, now));
   return { id: item.id, outcome: "updated", entry: moved, unflag: item.unflag && !item.important };
@@ -76,7 +81,7 @@ function writeOne(db: Db, store: EntryStore, userId: string, now: number, planne
   if (resolution.movedFrom) return moveCarried(db, store, userId, now, planned);
   if (resolution.status === "edited" && resolution.target && resolution.after) {
     const { type, title, tags, time } = resolution.after;
-    const updated = store.update(userId, resolution.target.id, { type, title, tags, time, ...importantMark(item), ...(item.section ? { section: item.section } : {}) }, now)!;
+    const updated = store.update(userId, resolution.target.id, { type, title, tags, time, ...importantMark(item), ...agentMark(item), ...(item.section ? { section: item.section } : {}) }, now)!;
     // The paper state is what the entry now says: a title the paper only misspelled stays as the entry has it.
     store.setScanProvenance(userId, updated.id, snapshotOf(updated, now));
     store.markScanOrigin(userId, updated.id);

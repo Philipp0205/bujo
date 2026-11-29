@@ -15,7 +15,7 @@
     return h('label', { class: 'ak-field' }, h('span', { class: 'ak-label' }, label), control);
   }
 
-  /** The six type buttons. Returns the node and a getter for the chosen type. onPick(type) runs on every tap. */
+  /** The type buttons (Agent is a bullet kind next to Task). Returns the node and a getter for the chosen kind. onPick(kind) runs on every tap. */
   function typeGrid(initial, onPick) {
     var chosen = initial;
     var buttons = L.glyph.TYPES.map(function (type) {
@@ -107,9 +107,10 @@
     if (!L.days.hasDay(horizon) && date && date !== values.date) horizon = 'day';
     var type = grid.value();
     if (type === 'event' && !L.days.hasDay(horizon)) type = 'task';
+    var picked = L.ink.bulletModel.fieldsOf(type);
     var next = {
       date: date,
-      type: type,
+      type: picked.type,
       title: controls.title.value.trim(),
       tags: L.tags.fromField(controls.tag.value, values.tags || []),
       time: controls.time.value || null
@@ -117,6 +118,9 @@
     if (horizon !== (values.horizon || 'day')) next.horizon = horizon;
     // Only a changed flag is sent, so an untouched save never unflags a remote priority. An explicit off sends false.
     if (star.value() !== (values.important === true)) next.important = star.value();
+    // Agent and Task set the flag; a type that leaves it (done, moved, event) sends it only when the type cannot carry it (a note or an event).
+    var wasAgent = values.agent === true;
+    if ('agent' in picked ? picked.agent !== wasAgent : wasAgent && (picked.type === 'note' || picked.type === 'event')) next.agent = picked.agent === true;
     return next;
   }
 
@@ -130,7 +134,7 @@
   /** The form: type grid, title, tag, date, time and the sync block (not for notes). Returns the node and a reader of the values. */
   function buildForm(values, onSubmit, onRetry) {
     var sync = syncSlot(values, onRetry);
-    var grid = typeGrid(values.type, sync.show);
+    var grid = typeGrid(L.ink.bulletModel.kindOf(values), function (kind) { sync.show(L.ink.bulletModel.fieldsOf(kind).type); });
     var controls = inputs(values);
     var star = importantSwitch(values.important);
     var node = h('form', { class: 'detail-form', id: FORM_ID, novalidate: true, onsubmit: function (event) {
