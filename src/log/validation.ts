@@ -17,7 +17,6 @@ import {
 } from "./types.ts";
 import { isEntryHorizon } from "./horizon.ts";
 
-export const TITLE_MAX = 200;
 export const TAG_MAX = 40;
 /** The most tags one entry carries. */
 export const TAGS_MAX = 10;
@@ -65,13 +64,13 @@ export function checkRange(from: unknown, to: unknown): Checked<DateRange> {
   return { ok: true, value: { from, to } };
 }
 
-/** A one-line text field, trimmed. Empty is allowed only when `required` is false (it then means "none"). */
-function checkText(key: string, value: unknown, max: number, required: boolean): Checked<string | null> {
+/** A one-line text field, trimmed. Empty is allowed only when `required` is false (it then means "none"). `max` is omitted for entry titles, which have no length cap. */
+function checkText(key: string, value: unknown, max: number | null, required: boolean): Checked<string | null> {
   if (value === null && !required) return { ok: true, value: null };
   if (typeof value !== "string") return fail(`${key} must be text`);
   const trimmed = value.trim();
   if (trimmed === "") return required ? fail(`${key} is required`) : { ok: true, value: null };
-  if (trimmed.length > max) return fail(`${key} is too long (at most ${max} characters)`);
+  if (max !== null && trimmed.length > max) return fail(`${key} is too long (at most ${max} characters)`);
   if (CONTROL_CHARS.test(trimmed)) return fail(`${key} must be one line of plain text`);
   return { ok: true, value: trimmed };
 }
@@ -137,7 +136,7 @@ function checkFields(body: Record<string, unknown>): Checked<EntryPatch> {
     out.horizon = body.horizon;
   }
   if ("title" in body) {
-    const title = checkText("title", body.title, TITLE_MAX, true);
+    const title = checkText("title", body.title, null, true);
     if (!title.ok) return title;
     out.title = title.value as string;
   }

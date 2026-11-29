@@ -70,7 +70,7 @@
 
   /** The title field inside its hand-drawn loop: a pen scribble behind the input, colored by the row's marker state. */
   function titlePill(item, onChange) {
-    var input = textInput(item, 'title', { maxlength: 200, 'aria-label': L.copy.scan.review.titleLabel }, onChange);
+    var input = textInput(item, 'title', { 'aria-label': L.copy.scan.review.titleLabel }, onChange);
     return { node: h('div', { class: 'scan-pill', role: 'group', 'data-testid': 'scan-pill' }, L.scan.marker.pill(item.id), input) };
   }
 

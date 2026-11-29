@@ -8,8 +8,6 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.note = L.note || {};
 
-  var TITLE_MAX = 200;
-
   /** The sheet values for a scan: the server's suggestion, with a fallback title when the page gave none. */
   function fromSuggestion(suggestion, fallbackTitle) {
     return { id: null, title: suggestion.title || fallbackTitle, date: suggestion.date, body: suggestion.body };
@@ -40,7 +38,7 @@
 
   /** The body to send: a new note is a note entry on its day, an edit sends the three fields. Same checks as the server. A collection kind rides along when there is one. */
   function payload(values) {
-    var fields = { date: values.date, title: values.title.trim().slice(0, TITLE_MAX), body: values.body };
+    var fields = { date: values.date, title: values.title.trim(), body: values.body };
     if (values.id === null) fields.type = 'note';
     if (values.noteKind) fields.noteKind = values.noteKind;
     if (values.notebookId) fields.notebookId = values.notebookId;

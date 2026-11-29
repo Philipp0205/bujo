@@ -10,7 +10,6 @@ import {
   RANGE_MAX_DAYS,
   TAG_MAX,
   TAGS_MAX,
-  TITLE_MAX,
 } from "../src/log/validation.ts";
 
 test("isValidDate accepts real days only", () => {
@@ -77,7 +76,6 @@ test("checkNewEntry refuses missing, empty, long, malformed and unknown input", 
     { date: "2026-11-20", type: "task" },
     { ...base, title: "   " },
     { ...base, title: 5 },
-    { ...base, title: "x".repeat(TITLE_MAX + 1) },
     { ...base, title: "two\nlines" },
     { ...base, tags: ["t".repeat(TAG_MAX + 1)] },
     { ...base, tags: [7] },
@@ -93,8 +91,15 @@ test("checkNewEntry refuses missing, empty, long, malformed and unknown input", 
     { ...base, extra: 1 },
   ];
   for (const body of refused) assert.equal(checkNewEntry(body).ok, false, JSON.stringify(body));
-  assert.equal(checkNewEntry({ ...base, title: "x".repeat(TITLE_MAX) }).ok, true);
   assert.equal(checkNewEntry({ ...base, tags: ["t".repeat(TAG_MAX)] }).ok, true);
+});
+
+test("an entry title has no length cap: 2500 characters are accepted on create and patch and kept whole", () => {
+  const long = "dictated words ".repeat(170).trim();
+  const created = checkNewEntry({ date: "2026-11-20", type: "task", title: long });
+  assert.equal(created.ok && created.value.title, long);
+  const patched = checkEntryPatch({ title: `  ${long}  ` });
+  assert.deepEqual(patched, { ok: true, value: { title: long } });
 });
 
 test("checkNewEntry allows an id only when it is a lowercase UUID, and keeps it", () => {

@@ -9,7 +9,7 @@ import { loadCalDavConfig } from "../src/caldav/config.ts";
 import { openDb } from "../src/db.ts";
 import { createEntryStore } from "../src/log/store.ts";
 import { linesToMarkdown, noteTitle, suggestNote } from "../src/log/scan/note.ts";
-import { BODY_MAX, TITLE_MAX, checkEntryPatch, checkNewEntry } from "../src/log/validation.ts";
+import { BODY_MAX, checkEntryPatch, checkNewEntry } from "../src/log/validation.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { createSyncService } from "../src/sync/service.ts";
 import { SYNC_SETTINGS, startFakeCalDav, syncEnv } from "./fake-caldav.ts";
@@ -22,13 +22,13 @@ const PNG = Buffer.from(
   "base64",
 );
 
-test("noteTitle strips heading markers, tidies spaces and caps the length", () => {
+test("noteTitle strips heading markers, tidies spaces and does not cap the length", () => {
   assert.equal(noteTitle("# Küchengarten, Frühjahr"), "Küchengarten, Frühjahr");
   assert.equal(noteTitle("### Drei  Hashes "), "Drei Hashes");
   assert.equal(noteTitle("#hashtag stays"), "#hashtag stays");
   assert.equal(noteTitle("#"), "");
   assert.equal(noteTitle("   "), "");
-  assert.equal(noteTitle("x".repeat(TITLE_MAX + 50)).length, TITLE_MAX);
+  assert.equal(noteTitle("x".repeat(2500)).length, 2500);
 });
 
 test("linesToMarkdown joins the OCR lines with newlines, prefixes bullets and drops empty lines", () => {

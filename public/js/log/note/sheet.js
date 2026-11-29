@@ -22,7 +22,7 @@
   function controls(values) {
     var copy = L.copy.note;
     return {
-      title: h('input', { class: 'ak-input', type: 'text', name: 'title', maxlength: 200, autocomplete: 'off', 'data-field': 'title', 'aria-label': copy.title, value: values.title }),
+      title: h('input', { class: 'ak-input', type: 'text', name: 'title', autocomplete: 'off', 'data-field': 'title', 'aria-label': copy.title, value: values.title }),
       date: h('input', { class: 'scan-date-input', type: 'date', name: 'date', required: true, 'data-field': 'date', 'aria-label': copy.date, value: values.date }),
       body: h('textarea', { class: 'ak-input note-body', name: 'body', spellcheck: 'false', 'data-field': 'body', 'aria-label': copy.body, value: values.body })
     };

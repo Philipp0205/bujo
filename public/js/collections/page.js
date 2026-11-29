@@ -119,7 +119,7 @@
   /** The line at the bottom of the page that adds an entry: type it and press Enter (or Add). It is a task unless the line says otherwise. */
   function addLine() {
     var copy = L.collections.copy;
-    var input = h('input', { class: 'collection-add-input', type: 'text', maxlength: 200, autocomplete: 'off', 'data-testid': 'collection-add-input', placeholder: copy.addPlaceholder, 'aria-label': copy.addPlaceholder });
+    var input = h('input', { class: 'collection-add-input', type: 'text', autocomplete: 'off', 'data-testid': 'collection-add-input', placeholder: copy.addPlaceholder, 'aria-label': copy.addPlaceholder });
     var form = h('form', { class: 'collection-add', novalidate: true }, input, h('button', { class: 'collection-add-save', type: 'submit', 'data-action': 'collection-add' }, copy.addSave));
     form.addEventListener('submit', function (event) {
       event.preventDefault();

@@ -1,5 +1,4 @@
 import type { OcrLine } from "../../scan/ocr-client.ts";
-import { TITLE_MAX } from "../validation.ts";
 import { parseHeaderDate } from "./header.ts";
 
 /** What a free-note scan suggests. Nothing is stored: the review edits it and the save goes through /api/entries. */
@@ -16,10 +15,10 @@ export type NoteSuggestion = {
 
 const HEADING_MARKER = /^#{1,6}(?:\s+|$)/;
 
-/** A title from one line of text: the leading markdown heading marker is stripped, spaces are tidied, the length is capped. */
+/** A title from one line of text: the leading markdown heading marker is stripped, spaces are tidied. The length is not capped. */
 export function noteTitle(text: string): string {
   const flat = text.replace(/\s+/g, " ").trim().replace(HEADING_MARKER, "").trim();
-  return flat.slice(0, TITLE_MAX).trim();
+  return flat;
 }
 
 /** One OCR line as a markdown line. A bullet becomes a list item, an x a ticked one, a plain line stays plain. */
