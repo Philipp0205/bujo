@@ -43,12 +43,11 @@
     return groups.map(function (group) { return grid(group.cards, onOpen); });
   }
 
-  /** The two ways to start something on this screen: a note written by hand, and a new collection. */
-  function actions(onNote, onCollection) {
-    var copy = L.collections.copy;
-    return h('div', { class: 'notes-actions' },
-      h('button', { class: 'paper-link tab-button', type: 'button', 'data-action': 'new-note', 'data-testid': 'new-note', onclick: onNote }, copy.newNote),
-      h('button', { class: 'paper-link tab-button', type: 'button', 'data-action': 'new-collection', 'data-testid': 'new-collection', onclick: onCollection }, copy.newCollection));
+  /** The start buttons of a notebook, one per action ({ label, testid, run }), in the order given. */
+  function actions(items) {
+    return h('div', { class: 'notes-actions' }, items.map(function (item) {
+      return h('button', { class: 'paper-link tab-button', type: 'button', 'data-action': item.testid, 'data-testid': item.testid, onclick: item.run }, item.label);
+    }));
   }
 
   /** The way into the page list of the notebook: a quiet row with the count of listed pages (left out when the count is not known). */

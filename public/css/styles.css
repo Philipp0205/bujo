@@ -204,6 +204,10 @@ html.ak-base {
 .bj-app > .bj-slot { padding: 0 20px; }
 
 .bj-state { padding: 24px 20px; }
+/* The note of a switched-off page sits under its title at the page's own 20px edge, not indented twice. */
+.bj-off { padding-top: 8px; }
+.bj-off .bj-note { padding: 0 0 12px; }
+.bj-off .bj-link { display: inline-block; padding-left: 0; }
 .bj-state .ak-btn { margin-top: 16px; }
 .bj-loading { padding: 24px 20px; display: grid; gap: 16px; }
 

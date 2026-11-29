@@ -10,6 +10,7 @@
  * @property {Array<{id: string, cue: Function}>} [cues]            feedback cues; cue(kind) plays one
  * @property {Array<{id: string, order: number, onOpen?: Function, onApplied?: Function}>} [logNudges]  nudges at two moments: the log opened, a scan applied
  * @property {Array<{id: string, kind: string, options: Function}>} [suggestions]  suggestion strip providers; kind is 'tag' or 'date', options(token, ctx) returns a list
+ * @property {Array<{id: string, order: number, label: string, testid: string, run: Function}>} [notebookActions]  start buttons on the open notebook; run(ctx) with ctx = { detail, refresh() }
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
@@ -26,7 +27,7 @@
   var P = window.BujoPlugins = window.BujoPlugins || {};
 
   var ID = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
-  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges', 'suggestions'];
+  var KINDS = ['views', 'commands', 'renderers', 'scanParsers', 'settings', 'cues', 'logNudges', 'suggestions', 'notebookActions'];
   var PERMISSIONS = ['network'];
 
   function isText(value) { return typeof value === 'string' && value.trim() !== ''; }
@@ -40,6 +41,12 @@
     if (typeof item.order !== 'number') found.push('logNudges "' + item.id + '" needs an order number');
     if (bad || (open === undefined && applied === undefined)) found.push('logNudges "' + item.id + '" needs an onOpen or onApplied function');
     return found;
+  }
+
+  /** Problems of one notebookActions item: a number order, a text label and testid, and a run function. */
+  function actionProblems(item) {
+    var ok = typeof item.order === 'number' && isText(item.label) && isText(item.testid) && typeof item.run === 'function';
+    return ok ? [] : ['notebookActions "' + item.id + '" needs an order number, a label, a testid and a run function'];
   }
 
   /** Problems of one views item: a slot of notebook (order, entry, open, close, isOpen) or page (a path from "/" and a title). */
@@ -69,6 +76,7 @@
       if (kind === 'settings' && (typeof item.section !== 'function' || typeof item.order !== 'number')) problems.push('settings "' + item.id + '" needs an order number and a section function');
       if (kind === 'cues' && typeof item.cue !== 'function') problems.push('cue "' + item.id + '" needs a cue function');
       if (kind === 'logNudges') problems.push.apply(problems, nudgeProblems(item));
+      if (kind === 'notebookActions') problems.push.apply(problems, actionProblems(item));
       if (kind === 'views') problems.push.apply(problems, viewProblems(item));
       if (kind === 'suggestions' && ((item.kind !== 'tag' && item.kind !== 'date') || typeof item.options !== 'function')) problems.push('suggestions "' + item.id + '" needs a kind of tag or date and an options function');
     });

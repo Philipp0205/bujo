@@ -10,7 +10,8 @@
   /** Draws the switched-off note for a page into its root. */
   function show(root, title) {
     var copy = P.copy.pageOff;
-    root.replaceChildren(AppKit.h('div', { class: 'bj-state', 'data-testid': 'page-off' },
+    root.replaceChildren(AppKit.h('div', { class: 'bj-head' }, AppKit.h('h1', { class: 'ak-large-title' }, title)),
+      AppKit.h('div', { class: 'bj-state bj-off', 'data-testid': 'page-off' },
       AppKit.h('p', { class: 'bj-note' }, copy.text(title)),
       AppKit.h('a', { class: 'bj-link', href: '/settings', 'data-nav': 'settings' }, copy.link)));
   }

@@ -5,7 +5,7 @@
  * reads through the tab cache (the list) and a cache per notebook (the detail), and hands what only the Notes host can do to handlers:
  * onOpenCollection(collection), onOpenPage(item), onOpenView(detail, view), leaveSub() and suspended() (true while a collection page or a notebook view (the page list)
  * is drawn into the same root; leaveSub closes it). An open notebook is a Back layer, and its index subpage is a second one on top (nav/overlays.js). Needs ak-dom.js, notebooks/*, notes/model.js and notes/view.js (cards, collection rows), index/*,
- * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/outbox/model.js and the nav files (data cache).
+ * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/outbox/model.js, notebooks/actions.js and the nav files (data cache).
  */
 (function () {
   'use strict';
@@ -33,16 +33,26 @@
     return 'bujo-notebook-' + id;
   }
 
-  /** The note grid and collection rows of a notebook, under one heading; a quiet line when it has neither. */
+  /** The note grid and collection rows of a notebook, under one heading; a quiet line when it has neither. The grid needs bujo.notes on. */
   function notesSection(detail) {
     var copy = N.copy;
-    var groups = B.model.groups(B.model.cards(detail.notes, L.dates.todayIso()));
+    var groups = B.notesOn() ? B.model.groups(B.model.cards(detail.notes, L.dates.todayIso())) : [];
     var empty = !detail.collections.length && !groups.length;
     return h('section', { class: 'notes-section', 'data-testid': 'section-collections' },
       N.view.heading(copy.sections.collections),
       empty ? h('p', { class: 'notebook-none' }, copy.collectionsEmpty) : null,
       B.view.collectionList(detail.collections, handlers.onOpenCollection),
       B.view.noteSection(groups, openNote, detail.collections.length > 0));
+  }
+
+  /** The start buttons of the active notebook: New collection (kernel) and the enabled plugins' actions, in order. */
+  function startActions() {
+    var kernel = [{ id: 'bujo.new-collection', order: 20, label: L.collections.copy.newCollection, testid: 'new-collection', run: newCollection }];
+    var ctx = { detail: state.detail, refresh: refreshDetail };
+    var items = N.actions.list(kernel).map(function (item) {
+      return { label: item.label, testid: item.testid, run: function () { item.run(ctx); } };
+    });
+    return B.view.actions(items);
   }
 
   /** The detail of a ready notebook: its summary, the start buttons (the active notebook only), the Index row, then the sections. */
@@ -52,7 +62,7 @@
     return [
       state.offline ? B.view.offlineHint() : null,
       N.view.summary(detail.notebook, status),
-      detail.notebook.active ? B.view.actions(newNote, newCollection) : null,
+      detail.notebook.active ? startActions() : null,
       N.view.indexRow(openIndexSub),
       N.view.logSections(detail.pages, handlers.onOpenPage),
       notesSection(detail)
@@ -95,11 +105,6 @@
   function openNote(id) {
     var entry = state.detail.notes.filter(function (item) { return item.id === id; })[0];
     if (entry) L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(entry), onSaved: refreshDetail });
-  }
-
-  /** Opens the sheet for a note written by hand: no scan, several lines, on today. */
-  function newNote() {
-    L.note.sheet.open({ mode: 'new', values: L.note.model.blank(L.dates.todayIso()), onSaved: refreshDetail });
   }
 
   /** Asks for a name, then opens the new (empty) collection page. */

@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-29-core-plugins-6",
+    "date": "2026-11-29",
+    "title": "Notes are a plugin",
+    "bullets": [
+      "Notes show in Settings > Plugins, and you can switch them off.",
+      "The Backlog page now keeps its title when it is switched off."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-5",
     "date": "2026-11-29",
     "title": "Backlog and page list are plugins",

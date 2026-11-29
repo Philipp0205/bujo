@@ -199,6 +199,14 @@ test("views items need a slot: notebook (order and four functions) or page (a pa
   }
 });
 
+test("notebookActions items need an order, a label, a testid and a run function", () => {
+  const { plugins } = load();
+  const ok = { id: "a", order: 10, label: "New note", testid: "new-note", run };
+  const bad = [{ ...ok, order: "10" }, { ...ok, order: undefined }, { ...ok, label: " " }, { ...ok, label: undefined }, { ...ok, testid: undefined }, { ...ok, run: "no" }, { ...ok, run: undefined }];
+  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { notebookActions: [item] } }).manifest).length > 0, JSON.stringify(item));
+  assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { notebookActions: [ok] } }).manifest)), []);
+});
+
 test("settings and cues contributions are checked, and listed from enabled plugins only", () => {
   const { plugins, backend } = load();
   const registry = plugins.create(backend);
