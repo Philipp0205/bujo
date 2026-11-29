@@ -129,3 +129,36 @@ test("with bujo.feel off, a done tick never vibrates even when the stored choice
   await tick("Laut");
   expect(await vibrations()).toBe(1);
 });
+
+test("Settings > Plugins shows What's new as Always on, and Agent tokens with a switch that is on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/settings`);
+  await expect(row(page, "bujo.whats-new").locator("[data-plugin-core='bujo.whats-new']")).toHaveText("Always on");
+  await expect(row(page, "bujo.whats-new").getByRole("switch")).toHaveCount(0);
+  await expect(row(page, "bujo.agent-tokens")).toContainText("Agent tokens");
+  await expect(row(page, "bujo.agent-tokens").getByRole("switch")).toHaveAttribute("aria-checked", "true");
+});
+
+test("switching Agent tokens off removes its section at once and after a reload, and on brings it back", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/settings`);
+  await expect(page.locator("[data-card=new-token-form]")).toBeVisible();
+  await row(page, "bujo.agent-tokens").getByRole("switch").click();
+  await expect(page.locator("[data-card=new-token-form]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Agent tokens", level: 2 })).toHaveCount(0);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "whats-new", "sign-out"]);
+
+  await page.reload();
+  await expect(row(page, "bujo.agent-tokens").getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator("[data-card=new-token-form]")).toHaveCount(0);
+
+  await row(page, "bujo.agent-tokens").getByRole("switch").click();
+  await expect(page.locator("[data-card=new-token-form]")).toBeVisible();
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "new-token-form", "whats-new", "sign-out"]);
+});
+
+test("a typed token name survives a scope switch", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/settings`);
+  await page.locator("#token-name").fill("Claude");
+  await page.locator("[data-scope=write]").click();
+  await expect(page.locator("[data-scope=write]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#token-name")).toHaveValue("Claude");
+});

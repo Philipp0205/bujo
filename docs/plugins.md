@@ -161,7 +161,7 @@ Same shape as #102: each is a list under `manifest.contributes`, each item has a
 Least conflicting first. Anything that overlaps an in-flight branch (#128 collections, the `^` bullet, `<` `>` migrate) waits until that branch is merged.
 
 1. **core-plugins-1** (this PR): `settings` and `cues` points, the `core` flag. Converts theme and font (core) and sound and haptics (built-in).
-2. What's new (core) and agent tokens (built-in) as settings contributions.
+2. What's new (core) and agent tokens (built-in) as settings contributions. Done: `bujo.whats-new` and `bujo.agent-tokens`, token UI in `public/js/tokens/`.
 3. `logBanners`: missed-days banner and future reminders.
 4. `suggestions`: date and tag suggestions.
 5. `views`: backlog and notebook index as view plugins.
