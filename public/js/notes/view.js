@@ -80,7 +80,7 @@
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'retry', onclick: onRetry }, copy.retry));
   }
 
-  /** The quiet line above the grid while the device is offline (the notes shown are the last ones read). */
+  /** The quiet line above the list while the device is offline (the notes shown are the last ones read). */
   function offlineHint() {
     return h('p', { class: 'paper-hint', 'data-testid': 'offline-hint', role: 'status' }, B.copy.offlineHint);
   }

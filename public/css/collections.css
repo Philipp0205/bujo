@@ -1,6 +1,6 @@
 /*
  * bujo collections: the index rows on the Notes screen, the collection page (its head and the line that adds an entry), the collection row of
- * the type picker, and the collection chooser. Paper tokens only. Loaded after log.css and notes.css, so the paper tokens, .move-overlay
+ * the type picker, and the collection chooser. Paper tokens only. Loaded after log.css, so the paper tokens, .move-overlay
  * and .move-chooser are already there. Nothing touches the left 24px of the screen: the phone's Back owns it.
  */
 
