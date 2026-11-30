@@ -67,8 +67,9 @@ async function seedNotes(page: Page): Promise<void> {
 
 const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const tab = (page: Page, id: string) => bar(page).locator(`[data-tab=${id}]`);
-const grid = (page: Page) => page.getByTestId("note-grid");
-const card = (page: Page, title: string) => grid(page).locator(".note-card", { hasText: title });
+const grid = (page: Page) => page.getByTestId("note-list");
+const rows = (page: Page) => grid(page).getByTestId("note-row");
+const card = (page: Page, title: string) => rows(page).filter({ hasText: title });
 const noteSheet = (page: Page) => page.getByTestId("note-sheet");
 const markOf = (page: Page, title: string) => card(page, title).getByTestId("not-on-paper-mark");
 
@@ -96,7 +97,7 @@ const DATED = [
 test("a note not on paper wears the dashed page mark; a written one, and one older than 14 days, do not", async ({ page }) => {
   await seedDated(page, DATED, ["Schon notiert"]);
   await gotoNotebook(page, app.baseUrl);
-  await expect(grid(page).locator(".note-card")).toHaveCount(5);
+  await expect(rows(page)).toHaveCount(5);
   await expect(markOf(page, "Frische Idee")).toHaveCount(1);
   await expect(markOf(page, "Frische Idee")).toHaveAttribute("aria-label", "Not on paper yet");
   await expect(markOf(page, "Frische Idee")).toHaveClass(/paper-off/);
@@ -155,38 +156,34 @@ test("there is no settings link in the log header, and Account opens settings wi
   await expect(tab(page, "account")).toHaveAttribute("aria-current", "page");
 });
 
-test("the notes grid shows a card per note, newest first: a photo or a placeholder, and the title", async ({ page }) => {
+test("the Notes tab lists the notes as title rows, newest first, with no photo grid and no photos", async ({ page }) => {
   await seedNotes(page);
   await gotoNotebook(page, app.baseUrl);
 
-  await expect(grid(page).locator(".note-card")).toHaveCount(3);
-  await expect(grid(page).locator(".note-title")).toHaveText(SHOWN);
-  await expect(card(page, "Kitchen garden").getByTestId("note-photo")).toHaveAttribute("src", /^\/api\/entries\/[^/]+\/photo$/);
-  await expect(card(page, "Watering plan").getByTestId("note-photo")).toBeVisible();
-  await expect(card(page, "Weekend notes").getByTestId("note-placeholder")).toBeVisible();
-  await expect(card(page, "Weekend notes").getByTestId("note-photo")).toHaveCount(0);
-  // The photos really load: they were stored as JPEGs, so the browser decodes them.
-  const photo = card(page, "Kitchen garden").getByTestId("note-photo");
-  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(90);
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).locator(".collection-row-name")).toHaveText(SHOWN);
+  await expect(page.locator(".note-grid, .note-card, .note-photo, .note-placeholder")).toHaveCount(0);
+  await expect(page.locator("#notes img")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Notes", level: 2, exact: true })).toHaveCount(0);
 });
 
-/** Opens /notes and waits until the three seeded cards are drawn, their photos decoded and the fonts in, so geometry and taps are stable. */
+/** Opens /notes and waits until the three seeded rows are drawn and the fonts are in, so taps are stable. */
 async function openNotes(page: Page): Promise<void> {
   await gotoNotebook(page, app.baseUrl);
-  await expect(grid(page).locator(".note-card")).toHaveCount(3);
-  await expect.poll(() => grid(page).locator("img").evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await expect(rows(page)).toHaveCount(3);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
-test("the grid has two columns", async ({ page }) => {
+test("the note rows sit in one column, one under the other", async ({ page }) => {
   await seedNotes(page);
   await openNotes(page);
-  const boxes = await grid(page).locator(".note-card").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y) })));
-  expect(boxes[0].y).toBe(boxes[1].y);
-  expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+  const boxes = await rows(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), h: Math.round(r.height) })));
+  expect(boxes[1].x).toBe(boxes[0].x);
   expect(boxes[2].x).toBe(boxes[0].x);
-  expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+  expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+  expect(boxes[2].y).toBeGreaterThan(boxes[1].y);
+  expect(boxes[0].h).toBeLessThan(80);
 });
 
 test("a tap on a card opens its note sheet", async ({ page }) => {

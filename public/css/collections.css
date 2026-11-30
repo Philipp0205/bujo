@@ -71,9 +71,13 @@ html.ak-base .collection-row:focus-visible { outline: 1px solid var(--paper-mute
 
 /* ----- The collection page ----- */
 
-/* The notebook page next to the title, on the title's own 48px line; it takes the room between the title and the way back. */
+/* The head of a collection page grows with its title: the shared .paper-head is one fixed 96px line, so a title that wraps would run over the links below. */
+.paper-head.collection-head { height: auto; min-height: 96px; align-items: flex-start; }
+.collection-head h1 { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* The notebook page next to the title, on the title's own first 48px line, never squeezed by it. */
 .paper-head .collection-page-mark {
-  flex: 1 1 auto;
+  flex: none;
   align-self: flex-start;
   padding: 35px 8px 13px 0;
   color: var(--paper-muted);
@@ -82,11 +86,16 @@ html.ak-base .collection-row:focus-visible { outline: 1px solid var(--paper-mute
   white-space: nowrap;
 }
 
-.paper-head .collection-back { align-self: center; min-height: 44px; margin: 0 8px 0 0; padding: 0 4px; }
+/* The way back sits at the top right, level with the first line of the title. */
+.paper-head .collection-back { flex: none; align-self: flex-start; min-height: 44px; margin: 26px 8px 0 auto; padding: 0 4px; white-space: nowrap; }
 
 /* Rename and delete sit in a quiet row under the title, in the text column. */
 .collection-tools { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0 4px 0 40px; }
 .collection-tools .paper-link { min-height: 44px; margin: 0; display: flex; align-items: center; }
+
+/* The scans of the page: a row of portrait thumbnails under the links, each opens the full-size viewer. */
+.collection-scans { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 4px 12px 40px; }
+.collection-scans .page-thumb { width: 72px; height: 96px; margin: 0; }
 
 /* One chip per physical page of a collection that has several: the number on it, a tap edits it. */
 .collection-pages { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 0 4px 0 40px; }

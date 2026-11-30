@@ -82,7 +82,7 @@ export async function openSavedNote(page: Page, baseUrl: string, title: string):
 /** On the Notes tab with the notebook list showing (where a saved scan lands): opens the notebook, then the sheet of the note card with this title. */
 export async function openNoteCard(page: Page, title: string): Promise<void> {
   if (!(await page.getByTestId("notebook-title").isVisible())) await openNotebook(page);
-  await page.getByTestId("note-grid").locator(".note-card", { hasText: title }).click();
+  await page.getByTestId("note-list").getByTestId("note-row").filter({ hasText: title }).click();
   await page.getByTestId("note-sheet").waitFor();
 }
 

@@ -10,7 +10,6 @@
 
   L.collections.copy = {
     indexHeading: 'Collections',
-    notesHeading: 'Notes',
     newNote: 'New note',
     newCollection: 'New collection',
     openLabel: 'Open collection',
@@ -59,6 +58,8 @@
     pageMarks: function (numbers) { return numbers.length === 1 ? 'p. ' + numbers[0] : 'pp. ' + numbers.join(', '); },
     pageChip: function (page, number) { return number === null ? 'Page ' + page + ': no number' : 'Page ' + page + ': p. ' + number; },
     pagesLabel: 'Pages of this collection',
+    scanLabel: 'Scans of this collection',
+    scanThumb: function (page, pages) { return pages > 1 ? 'Open the scan of page ' + page : 'Open the scan of this page'; },
     pageAction: 'Add to index',
     pageTitle: 'Add to the index of your notebook',
     pageNumberTitle: function (page) { return 'Notebook number of page ' + page; },

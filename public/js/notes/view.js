@@ -1,6 +1,6 @@
 /*
- * Notes render functions: the two ways to start (a note, a collection), the way into the page list of a notebook, the collection rows, the two-column grid of ink cards and the quiet states. They build nodes and call back,
- * they never fetch. Needs ak-dom.js, notes/copy.js, collections/copy.js, index/copy.js, log/api.js (photo address), log/glyph.js and log/paper/view.js (the page mark).
+ * Notes render functions: the two ways to start (a note, a collection), the way into the page list of a notebook, the collection rows, the note title rows and the quiet states. They build nodes and call back,
+ * they never fetch. Needs ak-dom.js, notes/copy.js, collections/copy.js, index/copy.js and log/paper/view.js (the page mark).
  */
 (function () {
   'use strict';
@@ -9,38 +9,14 @@
   var B = window.BujoNotes = window.BujoNotes || {};
   var L = window.BujoLog;
 
-  /** The stand-in for a note without a photo: a few dotted-paper lines, so the card keeps its shape. */
-  function placeholder() {
-    var node = h('span', { class: 'note-placeholder', 'data-testid': 'note-placeholder', role: 'img', 'aria-label': B.copy.noPhoto },
-      L.glyph.use('g-scan-prose', { viewBox: '0 0 120 160', width: 48, height: 64 }));
-    return node;
-  }
-
-  /** The photo of a note. A photo that fails to load is swapped for the placeholder. */
-  function photo(card) {
-    var img = h('img', { class: 'note-photo', 'data-testid': 'note-photo', src: L.api.photoUrl(card.id), alt: '', loading: 'lazy', decoding: 'async' });
-    img.addEventListener('error', function () { img.replaceWith(placeholder()); });
-    return img;
-  }
-
-  /** One card: the thumbnail (photo or placeholder) with a pen frame, and the title under it, with the page mark of a note not on paper. Opens the note sheet. */
-  function card(item, onOpen) {
-    return h('li', { class: 'note-item' },
-      h('button', { class: 'note-card', type: 'button', 'data-id': item.id, 'aria-label': B.copy.openLabel + ': ' + item.title, onclick: function () { onOpen(item.id); } },
-        h('span', { class: 'note-thumb' }, item.hasPhoto ? photo(item) : placeholder()),
-        h('span', { class: 'note-foot' },
-          h('span', { class: 'note-title' }, item.title),
-          item.unwritten ? L.paper.view.rowMark() : null)));
-  }
-
-  /** The grid of one group. */
-  function grid(cards, onOpen) {
-    return h('ul', { class: 'note-grid', 'data-testid': 'note-grid' }, cards.map(function (item) { return card(item, onOpen); }));
-  }
-
-  /** All the groups. A group without a notebook has no heading. */
-  function groupList(groups, onOpen) {
-    return groups.map(function (group) { return grid(group.cards, onOpen); });
+  /** One free note as a title row, in the look of a collection row; the page mark of a note not on paper sits at its end. Opens the note sheet. */
+  function noteRow(item, onOpen) {
+    return h('li', { class: 'collection-item' },
+      h('button', {
+        class: 'collection-row note-row', type: 'button', 'data-testid': 'note-row', 'data-id': item.id,
+        'aria-label': B.copy.openLabel + ': ' + item.title, onclick: function () { onOpen(item.id); }
+      }, h('span', { class: 'collection-row-name' }, item.title),
+        item.unwritten ? h('span', { class: 'collection-row-meta' }, L.paper.view.rowMark()) : null));
   }
 
   /** The start buttons of a notebook, one per action ({ label, testid, run }), in the order given. */
@@ -88,10 +64,10 @@
       h('ul', { class: 'collection-list' }, collections.map(function (collection) { return collectionRow(collection, onOpen); })));
   }
 
-  /** The Notes section of the index: the grid, under a heading when collections are listed above it. Null when there are no notes. */
-  function noteSection(groups, onOpen, titled) {
-    if (!groups.length) return null;
-    return h('section', { class: 'notes-section' }, titled ? heading(L.collections.copy.notesHeading) : null, groupList(groups, onOpen));
+  /** The free notes as title rows, with no heading and no photos; they follow the collection rows. Null when there are no notes. */
+  function noteList(cards, onOpen) {
+    if (!cards.length) return null;
+    return h('ul', { class: 'collection-list note-list', 'data-testid': 'note-list' }, cards.map(function (item) { return noteRow(item, onOpen); }));
   }
 
   /** A quiet line for loading, for an empty list, for no connection and no cached list, and for a failed load with a retry button. */
@@ -109,5 +85,5 @@
     return h('p', { class: 'paper-hint', 'data-testid': 'offline-hint', role: 'status' }, B.copy.offlineHint);
   }
 
-  B.view = { noteSection: noteSection, collectionList: collectionList, actions: actions, indexEntry: indexEntry, stateNote: stateNote, offlineHint: offlineHint };
+  B.view = { noteList: noteList, collectionList: collectionList, actions: actions, indexEntry: indexEntry, stateNote: stateNote, offlineHint: offlineHint };
 })();
