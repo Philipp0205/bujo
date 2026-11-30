@@ -13,7 +13,7 @@
   function labelOf(item) {
     var copy = I.copy;
     if (item.kind === 'day') return copy.dayLabel(L.dates.weekdayShort(item.ref), item.ref, item.page);
-    if (item.kind === 'month') return copy.monthLabel(item.ref);
+    if (item.kind === 'month') return copy.monthLabel(item.ref, item.page);
     if (item.kind === 'future') return copy.futureLabel(item.ref);
     return item.label || '';
   }
@@ -25,7 +25,7 @@
   function targetOf(item) {
     if (item.kind === 'collection') return { collection: item.ref };
     if (item.kind === 'day') return { view: 'daily', date: item.ref };
-    if (item.kind === 'month') return { view: 'month', month: item.ref, part: 'calendar' };
+    if (item.kind === 'month') return { view: 'month', month: item.ref, part: item.page > 1 ? 'tasks' : 'calendar' };
     return { view: 'future', month: null };
   }
 

@@ -2,13 +2,14 @@ import { HttpError } from "../../app-kit/http.ts";
 import { inTransaction, type Db } from "../../db.ts";
 import { settleHorizon } from "../horizon.ts";
 import { updateEntry } from "../move.ts";
-import { createPaperPageStore, type PaperKind } from "../paper-pages.ts";
+import { createPaperPageStore } from "../paper-pages.ts";
 import type { EntryStore } from "../store.ts";
 import { AGENT_TYPES, type Entry, type NewEntry } from "../types.ts";
 import { checkNewEntry } from "../validation.ts";
 import type { LogDraft } from "./draft.ts";
 import { snapshotOf } from "./fields.ts";
 import { movesOf, needsStamp, pageReader, resolveSlots, type Planned as Resolved, type SlotReader } from "./plan.ts";
+import { paperPlace } from "./paper-place.ts";
 import { placeReview, type SentItem, type SentReview } from "./request.ts";
 import type { Slot } from "./types.ts";
 
@@ -136,20 +137,12 @@ function applyIndents(store: EntryStore, userId: string, review: SentReview, pla
   }
 }
 
-/** Where the notebook page number of this review is kept: a day's physical page, a month log, or a future log (its earliest month). Null when no place can be told. */
-function paperPlace(review: SentReview, plan: readonly Planned[], fallbackDate: string): { kind: PaperKind; ref: string; page: number } | null {
-  if (review.kind === "daily") return { kind: "day", ref: review.date ?? fallbackDate, page: review.page };
-  if (review.kind !== "future") return review.month ? { kind: "month", ref: review.month, page: 1 } : null;
-  const months = plan.flatMap(({ slot }) => (slot ? [slot.date.slice(0, 7)] : [])).sort();
-  return months.length > 0 ? { kind: "future", ref: months[0], page: 1 } : null;
-}
-
 /**
  * Keeps the notebook page number the review sent in the user's active notebook (none sent: nothing changes, a stored number is never cleared). A failure to
  * store is logged and swallowed: in SQLite a failed statement leaves the transaction alive, so the entries already written stay.
  */
 function storePaperNumber(db: Db, userId: string, review: SentReview, plan: readonly Planned[], fallbackDate: string, now: number): void {
-  const place = review.paperNumber === null ? null : paperPlace(review, plan, fallbackDate);
+  const place = review.paperNumber === null ? null : paperPlace(review, plan.map(({ slot }) => slot), fallbackDate);
   if (!place || review.paperNumber === null) return;
   try {
     createPaperPageStore(db).save(userId, place.kind, place.ref, place.page, review.paperNumber, now);
