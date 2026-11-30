@@ -79,10 +79,26 @@ export async function openSavedNote(page: Page, baseUrl: string, title: string):
   await openNoteCard(page, title);
 }
 
-/** On the Notes tab with the notebook list showing (where a saved scan lands): opens the notebook, then the sheet of the note card with this title. */
+/**
+ * On the Notes tab with the notebook list showing (where a saved scan lands): opens the notebook, then the sheet of the note with this title.
+ * A free note is a title row; a note filed on a collection (a scanned page) is read on its collection's page, so that collection (found through the API) is opened first.
+ */
 export async function openNoteCard(page: Page, title: string): Promise<void> {
+  const onPage = page.locator(".paper-row", { hasText: title });
+  if (await page.getByTestId("collection-page").isVisible()) {
+    await onPage.click();
+    await page.getByTestId("note-sheet").waitFor();
+    return;
+  }
   if (!(await page.getByTestId("notebook-title").isVisible())) await openNotebook(page);
-  await page.getByTestId("note-list").getByTestId("note-row").filter({ hasText: title }).click();
+  const free = page.getByTestId("note-list").getByTestId("note-row").filter({ hasText: title });
+  if (await free.count()) await free.click();
+  else {
+    const listed = await page.request.get(`${new URL(page.url()).origin}/api/entries?kind=notes`);
+    const note = ((await listed.json()).entries as Array<{ title: string; collectionId: string | null }>).find((entry) => entry.title === title);
+    await page.locator(`[data-testid=collection-row][data-id="${note!.collectionId}"]`).click();
+    await onPage.click();
+  }
   await page.getByTestId("note-sheet").waitFor();
 }
 
