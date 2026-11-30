@@ -38,7 +38,7 @@ async function hold(page: Page, target: ReturnType<typeof rowOf>): Promise<void>
   await page.mouse.up();
 }
 
-test("a free-form note is written on the Notes screen without a scan: several lines, saved, on the grid", async ({ page }) => {
+test("a free-form note is written on the Notes screen without a scan: several lines, saved, on the list", async ({ page }) => {
   await openNotes(page);
   await page.getByTestId("new-note").click();
   const sheet = page.getByTestId("note-sheet");
@@ -48,9 +48,9 @@ test("a free-form note is written on the Notes screen without a scan: several li
   await sheet.locator("[data-action=save-note]").click();
   await expect(sheet).toHaveCount(0);
 
-  const card = page.getByTestId("note-grid").locator(".note-card", { hasText: "Trip ideas" });
+  const card = page.getByTestId("note-row").filter({ hasText: "Trip ideas" });
   await expect(card).toBeVisible();
-  await expect(page.getByTestId("note-placeholder").first()).toBeVisible();
+  await expect(page.getByTestId("note-placeholder")).toHaveCount(0);
   await card.click();
   await openNoteEditor(page.getByTestId("note-sheet"));
   await expect(page.getByTestId("note-sheet").locator("[data-field=body]")).toHaveValue("# Trip\n\n- the coast\n- the hills");

@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-30-collection-scan-header",
+    "date": "2026-11-30",
+    "title": "Notes is a plain list, and scans open with their page",
+    "bullets": [
+      "The Notes tab lists collections and notes as titles, with no photo grid. Opening a scanned collection shows its page scan.",
+      "Long collection titles wrap cleanly and no longer cover the links below."
+    ]
+  },
+  {
     "id": "2026-11-30-index-all-scans",
     "date": "2026-11-30",
     "title": "Every scanned page shows in the index",

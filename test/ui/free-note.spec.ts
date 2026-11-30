@@ -292,7 +292,7 @@ test("a saved note is deleted from its sheet after a confirm: cancel keeps it, c
   await open.click();
   await page.getByTestId("note-delete-confirm").click();
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page.getByTestId("note-grid").locator(".note-card", { hasText: "Zu loeschen" })).toHaveCount(0);
+  await expect(page.getByTestId("note-row").filter({ hasText: "Zu loeschen" })).toHaveCount(0);
   expect(await savedTitles(page)).not.toContain("Zu loeschen");
 });
 

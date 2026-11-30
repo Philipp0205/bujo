@@ -82,7 +82,7 @@ test("Move to notebook is hidden while there is only one notebook, in the editor
   await seedNote(page, "Einzeln");
   await gotoNotebook(page, app.baseUrl);
   const read = listRead(page);
-  await page.getByTestId("note-grid").locator(".note-card", { hasText: "Einzeln" }).click();
+  await page.getByTestId("note-row").filter({ hasText: "Einzeln" }).click();
   await read;
   await expect(sheet(page).getByTestId("note-delete")).toBeVisible();
   await expect(sheet(page).getByTestId("note-move")).toBeHidden();
@@ -116,12 +116,12 @@ test("a saved note moves to another notebook from its editor: it leaves the old 
   await move.click();
   await chooser(page).getByTestId("notebook-choice").click();
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page.getByTestId("note-grid").locator(".note-card", { hasText: "Wanderer" })).toHaveCount(0);
+  await expect(page.getByTestId("note-row").filter({ hasText: "Wanderer" })).toHaveCount(0);
   expect((await notes(page)).find((note) => note.id === id)!.notebookId).toBe(old.id);
 
   await page.reload();
   await openNotebook(page, "Notebook 1");
-  await expect(page.getByTestId("note-grid").locator(".note-card", { hasText: "Wanderer" })).toBeVisible();
+  await expect(page.getByTestId("note-row").filter({ hasText: "Wanderer" })).toBeVisible();
 });
 
 test("Delete in the review of a new note asks to discard: cancel keeps the review, confirm drops the scan and creates no note", async ({ page }) => {

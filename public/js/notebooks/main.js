@@ -33,16 +33,16 @@
     return 'bujo-notebook-' + id;
   }
 
-  /** The note grid and collection rows of a notebook, under one heading; a quiet line when it has neither. The grid needs bujo.notes on. */
+  /** The collection rows and the free note rows of a notebook, one plain title list under one heading; a quiet line when it has neither. The notes need bujo.notes on. */
   function notesSection(detail) {
     var copy = N.copy;
-    var groups = B.notesOn() ? B.model.groups(B.model.cards(detail.notes, L.dates.todayIso())) : [];
-    var empty = !detail.collections.length && !groups.length;
+    var cards = B.notesOn() ? B.model.loose(B.model.cards(detail.notes, L.dates.todayIso())) : [];
+    var empty = !detail.collections.length && !cards.length;
     return h('section', { class: 'notes-section', 'data-testid': 'section-collections' },
       N.view.heading(copy.sections.collections),
       empty ? h('p', { class: 'notebook-none' }, copy.collectionsEmpty) : null,
       B.view.collectionList(detail.collections, handlers.onOpenCollection),
-      B.view.noteSection(groups, openNote, detail.collections.length > 0));
+      B.view.noteList(cards, openNote));
   }
 
   /** The start buttons of the active notebook: the plugins' actions (New note, New collection), in order. */

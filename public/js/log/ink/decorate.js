@@ -1,6 +1,6 @@
 /*
  * The ink decorator: draws the pen outlines of path.js as <svg class="ink-stroke"> inside the nodes that wear them (the Today
- * underline, the edit sheet, its handle, rule and chips, the Notes cards and the cards of plain pages). The rows of the log
+ * underline, the edit sheet, its handle, rule and chips, the Notes tab buttons and the cards of plain pages). The rows of the log
  * wear none: they are plain ink on the paper. Each node keeps a stable seed, so a
  * redraw (after a re-render or a resize) gives the same wobble. A ResizeObserver per group redraws a node when its size
  * changes. A group is watched again from scratch on each call, so nodes that left the page are never kept alive.
@@ -15,7 +15,6 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SHAPES = {
     card: { kind: 'rect', radius: 16, scale: 1 },
-    thumb: { kind: 'rect', radius: 10, scale: 0.7 },
     pill: { kind: 'rect', radius: 0, scale: 0.5 },
     tab: { kind: 'rect', radius: 9, scale: 0.8 },
     sheet: { kind: 'rect', radius: 22, scale: 1.25, openBottom: true },
@@ -141,18 +140,9 @@
     drawAll(parts);
   }
 
-  /** The id of a note card: its own data-id, or the card around it. */
-  function noteId(el) {
-    var card = el.matches('.note-card') ? el : el.closest('.note-card');
-    return card ? card.getAttribute('data-id') || 'new' : 'new';
-  }
-
-  /** Inks the Notes grid: each card, the frame of each thumbnail inside it, and the small hand-drawn tab buttons. Call after the grid is painted. */
+  /** Inks the small hand-drawn tab buttons of the Notes screen. Call after the screen is painted. */
   function notes(root) {
-    var els = []
-      .concat(dress(root, '.note-card', 'card', function (el) { return 'note|' + noteId(el); }))
-      .concat(dress(root, '.note-thumb', 'thumb', function (el) { return 'thumb|' + noteId(el); }))
-      .concat(dress(root, '.tab-button', 'tab', function (el) { return 'tab|' + el.getAttribute('data-action'); }));
+    var els = dress(root, '.tab-button', 'tab', function (el) { return 'tab|' + el.getAttribute('data-action'); });
     watch('notes', els);
     drawAll(els);
   }

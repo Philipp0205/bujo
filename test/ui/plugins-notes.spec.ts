@@ -25,7 +25,7 @@ async function seed(page: Page): Promise<void> {
   expect(made.ok()).toBe(true);
 }
 
-const card = (page: Page) => page.getByTestId("note-grid").locator(".note-card", { hasText: "Wanderkarte" });
+const card = (page: Page) => page.getByTestId("note-row").filter({ hasText: "Wanderkarte" });
 
 test("Settings > Plugins lists Notes with a switch that is on", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
@@ -41,7 +41,7 @@ test("with bujo.notes off a notebook has no New note and no note cards, and with
   await page.locator("[data-plugin-id='bujo.notes']").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
   await expect(page.getByTestId("new-note")).toHaveCount(0);
-  await expect(page.getByTestId("note-grid")).toHaveCount(0);
+  await expect(page.getByTestId("note-list")).toHaveCount(0);
   await expect(page.getByTestId("new-collection")).toBeVisible();
   await expect(page.getByTestId("collection-row").filter({ hasText: "Lesestoff" })).toBeVisible();
 

@@ -84,6 +84,14 @@ export function collectionPhotoIds(db: Db, userId: string, collectionId: string)
   return rows.map((row) => row.id);
 }
 
+/** The kept photos of one collection, [{ page, id, createdAt }], page 1 first and the newest photo of a page first. Rows only, so it needs no folder. */
+export function collectionPhotos(db: Db, userId: string, collectionId: string): Array<PagePhoto & { page: number }> {
+  const rows = db
+    .prepare("SELECT id, page, created_at FROM page_photos WHERE user_id = ? AND kind = 'collection' AND ref = ? ORDER BY page ASC, created_at DESC, rowid DESC")
+    .all(userId, collectionId) as Array<{ id: string; page: number; created_at: number }>;
+  return rows.map((row) => ({ id: row.id, page: Number(row.page), createdAt: Number(row.created_at) }));
+}
+
 /** Deletes the JPEG files of these photo ids from the folder. A file that is already gone is fine. */
 export function deletePhotoFiles(dir: string, ids: readonly string[]): void {
   for (const id of ids) fs.rmSync(path.join(dir, `${id}.jpg`), { force: true });

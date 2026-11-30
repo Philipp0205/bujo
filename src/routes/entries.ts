@@ -6,6 +6,7 @@ import { updateEntry } from "../log/move.ts";
 import { createNotebookStore } from "../log/notebooks.ts";
 import { markWritten } from "../log/paper.ts";
 import { createPhotoStore } from "../log/photo-store.ts";
+import { collectionPhotos } from "../log/page-photos.ts";
 import { createEntryStore, EntryIdTaken, type EntryStore } from "../log/store.ts";
 import { createTraceStore } from "../log/trace.ts";
 import { checkEntryPatch, checkNewEntry, checkRange, isValidDate } from "../log/validation.ts";
@@ -38,7 +39,7 @@ function methodNotAllowed(allow: string): never {
  *   GET   /api/entries?from=&to=&traces=1   also { traces } for the range: what moves left on the old pages ({ id, entryId, date, horizon, kind, title }), local notes that are never synced
  *   GET   /api/entries?openBefore=<day>  every open task of the daily log from a day before that day, any age, oldest first (no range cap; for the migration review)
  *   GET   /api/entries?kind=notes  every free note (a non-empty body) of any day, newest first
- *   GET   /api/entries?collection=<id>  { collection, entries }: the entries filed on one collection, in page order (they are never in the day lists)
+ *   GET   /api/entries?collection=<id>  { collection, entries, photos }: the entries filed on one collection, in page order (they are never in the day lists), and the kept scan photos of its pages: photos [{ id, page, createdAt }], page 1 first, newest first within a page (served by /api/page-photos/:id)
  *   GET   /api/tags                the tags of the log in use: [{ tag, count, lastUsed }], newest use first
  *   POST  /api/entries             a new entry, at the end of its day. An optional notebookId (a free note only, else 400; unknown is 404) files a note in that notebook instead of the active one. An optional client id (a UUID) makes it idempotent: a repeat answers 200 with the stored entry, an id of another user is a 409
  *   PATCH /api/entries/:id         change notebookId (moves a free note to that notebook, local only; 400 for a log line, 404 for an unknown notebook), date, horizon, type, title, tags (a list, empty when none), time, indent (0 or 1), body (the markdown of a free note, null when none) or collectionId (a collection id files the entry on that page, null puts it back on the daily log). Add trace ("migrated" or "scheduled") to leave a ">" or "<" trace on the old page when the edit moves the entry to another page, or files it on a collection (the old page keeps the trace): same id, same UID
@@ -192,7 +193,8 @@ function listOpenBefore(ctx: RouteContext, store: EntryStore, userId: string): b
 function listCollection(ctx: RouteContext, store: EntryStore, userId: string): boolean {
   const id = ctx.url.searchParams.get("collection") ?? "";
   requireCollection(ctx, userId, id);
-  sendJson(ctx.res, 200, { collection: createCollectionStore(ctx.accounts.db).get(userId, id), entries: store.listCollection(userId, id) });
+  const db = ctx.accounts.db;
+  sendJson(ctx.res, 200, { collection: createCollectionStore(db).get(userId, id), entries: store.listCollection(userId, id), photos: collectionPhotos(db, userId, id) });
   return true;
 }
 

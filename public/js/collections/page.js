@@ -3,7 +3,7 @@
  * toggle, important star, long press picker and edit sheet), under the name of the page, with a line at the bottom to add more.
  * Swipes and the page turn of the daily log are left out: a collection has no days. It draws into the root it is given and keeps
  * its own state. Needs everything the log rows need (view.js, done/, move/pick.js, type/picker.js, sheet.js, note/), plus
- * collections/copy.js, collections/model.js, collections/chooser.js, api.js, nav/router.js and ink/decorate.js.
+ * collections/copy.js, collections/model.js, collections/scans.js, collections/chooser.js, index/photo.js (the scan viewer), api.js, nav/router.js and ink/decorate.js.
  */
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.collections = L.collections || {};
 
-  var state = { collection: null, status: 'loading', entries: [] };
+  var state = { collection: null, status: 'loading', entries: [], photos: [] };
   var root = null;
   var back = null;
   var wired = false;
@@ -30,7 +30,7 @@
   function head() {
     var copy = L.collections.copy;
     var numbers = L.collections.model.numbersOf(state.collection);
-    return h('div', { class: 'paper-head' },
+    return h('div', { class: 'paper-head collection-head' },
       h('h1', { 'data-testid': 'collection-title' }, state.collection.name),
       numbers.length === 0 ? null : h('span', { class: 'collection-page-mark', 'data-testid': 'collection-page-mark' }, copy.pageMarks(numbers)),
       h('button', { class: 'paper-link collection-back', type: 'button', 'data-action': 'collection-back', 'aria-label': copy.backLabel, onclick: back }, copy.back));
@@ -143,7 +143,7 @@
 
   /** The loading and error notes, or the rows with the add line. */
   function body() {
-    if (state.status === 'ready') return h('section', { class: 'paper-day-group', 'data-testid': 'collection-page' }, tools(), pageChips(), rows(), addLine());
+    if (state.status === 'ready') return h('section', { class: 'paper-day-group', 'data-testid': 'collection-page' }, tools(), pageChips(), L.collections.scans.view(state.collection, state.photos), rows(), addLine());
     var copy = L.collections.copy;
     var failed = state.status === 'error';
     var note = h('p', { class: 'paper-state', 'data-state': state.status, role: failed ? 'alert' : 'status' }, failed ? copy.loadFailed : copy.loading);
@@ -179,6 +179,7 @@
   function reload() {
     return L.api.listCollection(state.collection.id).then(function (result) {
       state.entries = result.entries;
+      state.photos = result.photos || [];
       state.collection = result.collection;
       state.status = 'ready';
       draw();
@@ -202,7 +203,7 @@
   function open(into, collection, onBack) {
     root = into;
     back = onBack;
-    state = { collection: collection, status: 'loading', entries: [] };
+    state = { collection: collection, status: 'loading', entries: [], photos: [] };
     wire();
     draw();
     return reload();

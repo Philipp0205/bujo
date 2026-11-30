@@ -153,6 +153,27 @@ test("a scanned page filed on a collection is a note with a quiet date, and the 
   });
 });
 
+test("the page of a collection lists its kept photos by page, the newest of a page first, and none for a blank one", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bujo-pages-"));
+  try {
+    await withApp(demoSource(), async ({ base }) => {
+      const { headers } = await signUp(base);
+      const id = (await made(base, headers, "scanned", 20)).id;
+      const blank = (await made(base, headers, "blank")).id;
+      await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 21 } });
+      const older = ((await (await upload(base, headers, `collection=${id}&page=1`)).json()) as { id: string }).id;
+      const newer = ((await (await upload(base, headers, `collection=${id}&page=1`)).json()) as { id: string }).id;
+      const second = ((await (await upload(base, headers, `collection=${id}&page=2`)).json()) as { id: string }).id;
+
+      const listed = (await api(base, "GET", `/api/entries?collection=${id}`, { headers })).json;
+      assert.deepEqual(listed.photos.map((p: { id: string; page: number }) => [p.page, p.id]), [[1, newer], [1, older], [2, second]]);
+      assert.deepEqual((await api(base, "GET", `/api/entries?collection=${blank}`, { headers })).json.photos, []);
+    }, { photoDir: dir });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("deleting a collection removes its added pages too", async () => {
   await withApp(demoSource(), async ({ base, db }) => {
     const { headers } = await signUp(base);

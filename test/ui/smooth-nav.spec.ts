@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const tab = (page: Page, id: string) => bar(page).locator(`[data-tab=${id}]`);
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, level: 1 });
-const grid = (page: Page) => page.getByTestId("note-grid");
+const grid = (page: Page) => page.getByTestId("note-list");
 const noteSheet = (page: Page) => page.getByTestId("note-sheet");
 const LOADING = "Turning the page";
 
@@ -33,7 +33,7 @@ async function seedNote(page: Page, title: string): Promise<string> {
   return unique;
 }
 
-const card = (page: Page, title: string) => grid(page).locator(".note-card", { hasText: title });
+const card = (page: Page, title: string) => grid(page).getByTestId("note-row").filter({ hasText: title });
 const rows = (page: Page) => page.getByTestId("notebook-row");
 
 /** Watches the page for the loading line of the Notes screen. window.__loadingSeen turns true when it ever appears. */
