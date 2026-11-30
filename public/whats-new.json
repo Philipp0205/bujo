@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-11-30-index-all-scans",
+    "date": "2026-11-30",
+    "title": "Every scanned page shows in the index",
+    "bullets": [
+      "Daily, monthly and future pages keep their photo and show it in the notebook index.",
+      "A month's calendar and tasks pages each get their own place in the index."
+    ]
+  },
+  {
     "id": "2026-11-29-core-plugins-13",
     "date": "2026-11-29",
     "title": "Scan parsers and calendar events are server plugins",

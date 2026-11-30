@@ -110,7 +110,7 @@ test("a monthly log and a future log are listed in number order, with a collecti
     ["p. 14", "Wed 18.11"],
     ["p. 15", "Wed 18.11, page 2"],
     ["p. 17", "Books"],
-    ["p. 20", "March 2027"],
+    ["p. 20", "March 2027, tasks"],
     ["p. 30", "Future log, from Apr 2027"],
   ]);
   await expect(page.getByTestId("open-page-list")).toHaveCount(0);

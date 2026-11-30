@@ -9,10 +9,10 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.scan = L.scan || {};
 
-  /** The paper page an applied review wrote: { kind, ref, page } as the server files it, or null when it cannot be told. */
+  /** The paper page an applied review wrote: { kind, ref, page } as the server files it (a month's calendar is page 1, its tasks page 2), or null when it cannot be told. */
   function placeOf(state, result) {
     if (state.kind === 'daily') return { kind: 'day', ref: result.date || state.date, page: state.page || 1 };
-    if (state.kind !== 'future') return state.month ? { kind: 'month', ref: state.month, page: 1 } : null;
+    if (state.kind !== 'future') return state.month ? { kind: 'month', ref: state.month, page: state.kind === 'calendar' ? 1 : 2 } : null;
     var months = state.items.map(function (item) { return item.month; }).filter(Boolean).sort();
     return months.length ? { kind: 'future', ref: months[0], page: 1 } : null;
   }

@@ -30,7 +30,7 @@
       newest: 'Newest photo',
       position: function (index, total) { return 'Photo ' + (index + 1) + ' of ' + total; }
     },
-    monthLabel: function (month) { return L().copy.pages.picker.months[Number(month.slice(5, 7)) - 1] + ' ' + month.slice(0, 4); },
+    monthLabel: function (month, page) { return L().copy.pages.picker.months[Number(month.slice(5, 7)) - 1] + ' ' + month.slice(0, 4) + (page > 1 ? ', tasks' : ''); },
     shortMonth: function (month) { return L().copy.pages.picker.months[Number(month.slice(5, 7)) - 1].slice(0, 3) + ' ' + month.slice(0, 4); },
     futureLabel: function (month) { return 'Future log, from ' + I.copy.shortMonth(month); },
     dayLabel: function (weekday, date, page) { return weekday + ' ' + date.slice(8, 10) + '.' + date.slice(5, 7) + (page > 1 ? ', page ' + page : ''); }

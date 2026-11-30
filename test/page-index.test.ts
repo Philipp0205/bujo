@@ -100,7 +100,7 @@ test("apply stores the number per kind: each page of a day, a month log, a futur
     assert.deepEqual(await index(ctx), [
       { number: 14, kind: "day", ref: DAY, page: 1 },
       { number: 15, kind: "day", ref: DAY, page: 2 },
-      { number: 20, kind: "month", ref: "2027-03", page: 1 },
+      { number: 20, kind: "month", ref: "2027-03", page: 2 },
       { number: 30, kind: "future", ref: "2027-03", page: 1 },
     ]);
   });
