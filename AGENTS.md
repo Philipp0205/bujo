@@ -12,6 +12,7 @@ Hybrid paper + digital bullet journal.
 ## Gates
 
 Before reporting a change done, run `scripts/check.sh` from the repo root. It must pass. It runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run test:ui`, and stops at the first failure.
+`check.sh` prints only one ok line per step. Take the counts for your report from the last lines of its per-step logs: `ℹ tests` / `ℹ pass` / `ℹ fail` at the end of `/tmp/check-<worktree-dir>-test.log` and the `N passed` line at the end of `/tmp/check-<worktree-dir>-test-ui.log`, where `<worktree-dir>` is the checkout's folder name. Read them with the read tool (offset near the end). Don't rerun anything to get counts.
 If the full run is red only on UI specs that your change doesn't touch and that pass when rerun alone (`npx playwright test test/ui/<name>.spec.ts`), report each one as a flake by name and stop. Start another full `scripts/check.sh` only after you changed code to fix a real failure.
 
 Until `package.json` exists, those steps are placeholders and the script reports an ok line for each.
