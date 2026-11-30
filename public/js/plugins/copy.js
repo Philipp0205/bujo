@@ -26,6 +26,7 @@
     horizon: { name: 'Monthly and future log', description: 'The Month and Future views of the log, where migrated and scheduled entries go.' },
     collections: { name: 'Collections', description: 'Named pages for what does not fit a day, where entries filed away by migrate and scans live.' },
     bullets: { name: 'Bullets', description: 'The bullet of every entry: dot, caret, dash, circle, x, and the two arrows.' },
+    calendar: { name: 'Calendar events', description: 'Events go to your Nextcloud calendar.' },
     index: { name: 'Notebook page list', description: 'The page list row on a notebook, with every scanned page in order.' },
     backlog: { name: 'Backlog', title: 'Backlog', description: 'The page of open tasks, reached from the scan page.' },
     notes: {
