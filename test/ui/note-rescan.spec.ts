@@ -14,7 +14,7 @@ const photo = { name: "note.png", mimeType: "image/png", buffer: PNG };
 
 const SAVED_BODY = "# Küchengarten\n- Beet 2: Rucola und Radieschen\n- Tomaten giessen";
 const SCANNED = [line("none", "# Küchengarten"), line("•", "Beet 2: Rucola und Radieschen"), line("•", "Tomaten giessen"), line("•", "Kompost umschichten")];
-const SCANNED_BODY = "# Küchengarten\n- Beet 2: Rucola und Radieschen\n- Tomaten giessen\n- Kompost umschichten";
+const SCANNED_BODY = "- Beet 2: Rucola und Radieschen\n- Tomaten giessen\n- Kompost umschichten";
 
 test.beforeEach(async ({ page }) => {
   await pinClock(page);
@@ -142,7 +142,7 @@ test("Scan again on a saved note opens the note camera, ends in the review with 
   expect(after).toHaveLength(1);
   expect(after[0].id).toBe(saved.id);
   expect(after[0].title).toBe("Gartenplan neu");
-  expect(after[0].body).toBe("Gartenplan neu\n- Zaun streichen");
+  expect(after[0].body).toBe("- Zaun streichen");
 });
 
 test("closing the camera of Scan again writes nothing", async ({ page }) => {
