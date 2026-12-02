@@ -58,6 +58,32 @@ test("the Plugins page has both section headings, a two-column grid and the comm
   expect(box.width).toBeLessThan(195);
 });
 
+test("pressing anywhere on a card toggles it, a key works too, and the card shows On or Off", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
+  const card = plugin(page);
+  await expect(card).toHaveAttribute("data-on", "true");
+  await expect(card.locator(".bj-plugin-state")).toContainText("On");
+  await card.locator(".bj-plugin-desc").click();
+  await expect(card.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(card).toHaveAttribute("data-on", "false");
+  await expect(card.locator(".bj-plugin-state")).toContainText("Off");
+  await card.getByRole("switch").focus();
+  await page.keyboard.press("Space");
+  await expect(card.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Enter");
+  await expect(card.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  const size = (await card.getByRole("switch").boundingBox())!;
+  expect(size.width).toBeGreaterThan(120);
+});
+
+test("a core card is not pressable: no switch, no button", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
+  const core = page.locator("[data-plugin-id='bujo.theme']");
+  await expect(core).toContainText("Always on");
+  await expect(core.getByRole("switch")).toHaveCount(0);
+  await expect(core.getByRole("button")).toHaveCount(0);
+});
+
 test("a toggleable card keeps its choice after a reload", async ({ page }) => {
   await page.goto(`${app.baseUrl}/plugins`);
   await plugin(page).getByRole("switch").click();

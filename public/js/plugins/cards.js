@@ -1,6 +1,6 @@
 /*
- * One plugin card of the Plugins page: name, description and the switch, or a quiet "Always on" for a core plugin.
- * A tap on the switch saves the choice through the registry and paints the card in place, so nothing re-renders.
+ * One plugin card of the Plugins page. An optional plugin's card is one switch button: a press anywhere on it saves the choice
+ * through the registry and paints the card in place, so nothing re-renders. A core plugin's card is plain text with "Always on".
  * Needs ak-dom.js, plugins/copy.js and plugins/registry.js.
  */
 (function () {
@@ -9,37 +9,49 @@
   var h = AppKit.h;
   var P = window.BujoPlugins;
 
-  /** Paints the switch for the current state. */
-  function paint(button, on) {
+  /** Paints the card for the current state: the switch state, the on/off look and the small label. */
+  function paint(card, button, label, on) {
     button.setAttribute('aria-checked', on ? 'true' : 'false');
-    button.classList.toggle('ak-toggle-on', on);
-    button.textContent = on ? P.copy.on : P.copy.off;
+    card.setAttribute('data-on', on ? 'true' : 'false');
+    label.textContent = on ? P.copy.on : P.copy.off;
   }
 
-  /** The switch of one plugin. */
-  function toggle(manifest, enabled) {
-    var button = h('button', { type: 'button', role: 'switch', class: 'ak-toggle bj-plugin-switch', 'data-action': 'toggle-plugin', 'aria-label': P.copy.toggleLabel(manifest.name), onclick: function () {
-      var next = !P.registry.isEnabled(manifest.id);
-      P.registry.setEnabled(manifest.id, next);
-      paint(button, next);
-    } });
-    paint(button, enabled);
-    return button;
+  /** The small state indicator: a dot and the word On or Off. */
+  function indicator(label) {
+    return h('span', { class: 'bj-plugin-state', 'aria-hidden': 'true' }, h('span', { class: 'bj-plugin-dot' }), label);
   }
 
-  /** The control at the foot of a card: the switch, or the "Always on" label for a core plugin. */
-  function control(entry) {
-    if (entry.core) return h('span', { class: 'bj-plugin-core', 'data-plugin-core': entry.manifest.id }, P.copy.alwaysOn);
-    return toggle(entry.manifest, entry.enabled);
+  /** The texts every card shows: name and description. */
+  function texts(manifest) {
+    return [h('span', { class: 'bj-plugin-name' }, manifest.name), h('span', { class: 'bj-plugin-desc' }, manifest.description)];
   }
 
-  /** One card: title and description on top, the control below. */
-  function card(entry) {
+  /** The card of an optional plugin: the whole card is the switch. */
+  function toggleCard(entry) {
     var m = entry.manifest;
-    return h('li', { class: 'bj-plugin-card', 'data-plugin-id': m.id },
-      h('p', { class: 'bj-plugin-name' }, m.name),
-      h('p', { class: 'bj-plugin-desc' }, m.description),
-      control(entry));
+    var label = h('span', { class: 'bj-plugin-label' });
+    var button = h('button', { type: 'button', role: 'switch', class: 'bj-plugin-press', 'data-action': 'toggle-plugin', 'aria-label': P.copy.toggleLabel(m.name) },
+      texts(m), indicator(label));
+    var card = h('li', { class: 'bj-plugin-card', 'data-plugin-id': m.id }, button);
+    button.addEventListener('click', function () {
+      var next = !P.registry.isEnabled(m.id);
+      P.registry.setEnabled(m.id, next);
+      paint(card, button, label, next);
+    });
+    paint(card, button, label, entry.enabled);
+    return card;
+  }
+
+  /** The card of a core plugin: quiet text, nothing to press. */
+  function coreCard(entry) {
+    var m = entry.manifest;
+    return h('li', { class: 'bj-plugin-card bj-plugin-fixed', 'data-plugin-id': m.id },
+      h('div', { class: 'bj-plugin-body' }, texts(m), h('span', { class: 'bj-plugin-core', 'data-plugin-core': m.id }, P.copy.alwaysOn)));
+  }
+
+  /** One card for a registry entry. */
+  function card(entry) {
+    return entry.core ? coreCard(entry) : toggleCard(entry);
   }
 
   P.cards = { card: card };
