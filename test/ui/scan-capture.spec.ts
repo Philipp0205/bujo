@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo } from "./harness.ts";
-import { doneButton, openGallery, openScan } from "./scan-helpers.ts";
+import { doneButton, openGallery, openScan, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -48,6 +48,7 @@ test("shutter photos wait in a strip with a counter, a thumbnail can be removed,
   await expect(page.getByTestId("scan-count")).toHaveText("2 of 10 pages");
 
   await doneButton(page).click();
+  await reviewWhenReady(page);
   await expect(page.getByTestId("scan-page-of")).toHaveText("Page 1 of 2");
   expect(app.ocr.requests.length).toBe(before + 2);
 });
@@ -57,6 +58,7 @@ test("one shutter photo and Done reads like a single scan, with no page steps", 
   await openCamera(page);
   await shoot(page, "a.png");
   await doneButton(page).click();
+  await reviewWhenReady(page);
   await expect(page.getByTestId("scan-review")).toBeVisible();
   await expect(page.getByTestId("scan-steps")).toHaveCount(0);
 });

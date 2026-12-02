@@ -1,0 +1,96 @@
+/*
+ * The background scan indicator (js/scanq/pill.js): a small paper pill above the tab bar, and a notice above it when a scan finishes.
+ * It sits clear of the tab bar and the raised Add button (the halo of Add reaches about 32px above the bar), never over the bar.
+ * Paper colours only: ink on the paper sheet colour, the failure in the paper's red. The container takes no taps, only its buttons do.
+ */
+
+.scanq {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.scanq[hidden] { display: none; }
+html.has-tabbar .scanq { bottom: calc(var(--ak-tab, 64px) + 40px); }
+html.is-editing .scanq { display: none; }
+
+.scanq-pill,
+.scanq-notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: min(240px, 100%);
+  justify-content: space-between;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--paper-ink) 55%, transparent);
+  border-radius: 22px;
+  background: var(--sheet-bg);
+  box-shadow: 0 4px 18px rgba(20, 14, 10, 0.2);
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 16px/22px var(--font-text);
+  font-variation-settings: "opsz" 16, "wght" var(--text-weight);
+  font-synthesis: none;
+  pointer-events: auto;
+}
+.scanq-pill[data-state="failed"],
+.scanq-notice[data-state="failed"] { border-color: var(--paper-today); }
+.scanq-pill[data-state="failed"] .scanq-label,
+.scanq-notice[data-state="failed"] .scanq-text { color: var(--paper-today); }
+.scanq-pill[data-state="running"] { padding-right: 16px; }
+
+.scanq-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.scanq-reason { font: 13px/18px var(--font-ui); color: var(--paper-muted); font-style: normal; }
+
+/* A small inked dot: it pulses while a page is read, and stands still once the scan is ready or failed. */
+.scanq-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper-ink);
+}
+.scanq-pill[data-state="failed"] .scanq-dot { background: var(--paper-today); }
+.scanq-dot[data-busy="true"] { animation: scanq-pulse 1.2s ease-in-out infinite; }
+@keyframes scanq-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanq-dot[data-busy="true"] { animation: none; opacity: 0.6; }
+}
+
+.scanq-pill > .scanq-btn,
+.scanq-notice > .scanq-btn { flex: none; }
+.scanq-btn {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--paper-ink);
+  border-radius: 18px;
+  background: var(--paper-ink);
+  color: var(--paper-bg);
+  font: 600 14px/20px var(--font-ui);
+  font-style: normal;
+  cursor: pointer;
+}
+.scanq-btn[data-action="scanq-discard"] { background: transparent; color: var(--paper-ink); }
+.scanq-btn:disabled { opacity: 0.45; cursor: default; }
+.scanq-btn:focus-visible { outline: 2px solid var(--paper-muted); outline-offset: 2px; }
+
+/* While the pill is up the last row of a screen scrolls clear of it: the pill sits above the tab bar, over the page, about 90px tall with its gap. */
+html.has-scanpill.has-tabbar .paper-page.daily-page,
+html.has-scanpill.has-tabbar:not(.is-editing) .paper-page:not(.daily-page),
+html.has-scanpill.has-tabbar .bj-app,
+html.has-scanpill.has-tabbar .index-page,
+html.has-scanpill.has-tabbar .notebook-grid:last-child { padding-bottom: calc(var(--ak-tab, 0px) + 96px); }

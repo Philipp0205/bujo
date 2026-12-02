@@ -1,11 +1,13 @@
 /*
- * The scan flow: camera, then one OCR read per page, then the review session, then apply (log page) or save (note or collection) per page.
- * Each photo is read once, one after another, by our own server. The review starts on the guessed type and the person can switch it, so the same
+ * The scan flow: camera, then the photos go to the background queue (scanq/), one OCR read per page, then the review session, then apply (log page)
+ * or save (note or collection) per page. The camera hands the photos over and closes at once, so the person can use the app while the page is read;
+ * the queue keeps the photos on this device, reads them one scan at a time and keeps each answer until the review (see scanq/queue.js).
+ * review() opens the review of a finished scan. The review starts on the guessed type and the person can switch it, so the same
  * read shows as log lines or as a note. A page that cannot be read stays in the batch as a failed page (scan/session.js lets the person retry it)
- * so it never costs the others; a lone photo that fails shows its message on the camera screen as before.
- * Each page starts its own shrink of its photo (keep.begin) while it is read: a note keeps the shrunk photo in its sheet, and after a log apply
+ * so it never costs the others; a lone photo that fails fails the whole scan in the indicator, with Retry.
+ * Each page starts its own shrink of its photo (keep.begin) when its review opens: a note keeps the shrunk photo in its sheet, and after a log apply
  * the session uploads that page's photo for its own paper page (keep.js), so every page of a batch keeps its own photo. A Retry reads and shrinks anew.
- * It joins camera.js, session.js, keep.js and api.js. Needs every scan/ file (kinds.js for the starting type), note/ and photo/.
+ * It joins camera.js, session.js, keep.js and api.js. Needs every scan/ file (kinds.js for the starting type), note/ and photo/, and scanq/.
  */
 (function () {
   'use strict';
@@ -31,6 +33,15 @@
     return Promise.resolve(L.scan.model.uploadable(file));
   }
 
+  /** The message of the first photo that cannot be sent, or '' when all can. */
+  function photoMessage(files) {
+    for (var i = 0; i < files.length; i++) {
+      var problem = L.scan.model.photoProblem(files[i]);
+      if (problem) return L.copy.scan.errors[problem];
+    }
+    return '';
+  }
+
   /** The type a page starts on: the guess, except that a page the scan guessed as a note starts as a log page while no plugin offers a
    * collection kind (bujo.notes off), so nothing is lost: the page can still be applied to the log. A rescan of a saved note or a page
    * added to a note keeps note, since the person asked for that note. */
@@ -54,14 +65,21 @@
     return { draft: null, note: null, match: null, photo: null, shrunk: null, file: file, guess: null, type: 'log', noteKind: null, state: null, sheet: null, status: 'failed', error: error.message, noteValues: null };
   }
 
-  /** Reads one photo once. Resolves with a page that holds both readings (log lines and note), or rejects with a message.
+  /** What is wrong with an answer that has nothing to review (no lines, no text), as a message; '' when it is fine. */
+  function answerProblem(answer) {
+    if (!answer.draft.items.length) return L.copy.scan.review.noLines;
+    if (!answer.note.body.trim()) return L.copy.scan.note.noText;
+    return '';
+  }
+
+  /** Reads one photo once, for the Try again of a failed page. Resolves with a page that holds both readings (log lines and note), or rejects with a message.
    * The photo is shrunk meanwhile (keep.begin); if that fails the page is saved without a photo. */
   function readPage(file, day, options, picked) {
     return checkedPhoto(file).then(function (photo) {
       var shrunk = L.scan.keep.begin(file);
       return L.scan.api.scan(photo, day, options.view, options.pinned, picked).then(function (answer) {
-        if (!answer.draft.items.length) throw new Error(L.copy.scan.review.noLines);
-        if (!answer.note.body.trim()) throw new Error(L.copy.scan.note.noText);
+        var problem = answerProblem(answer);
+        if (problem) throw new Error(problem);
         return shrunk.then(function (kept) { return pageOf(answer, kept, file, options, shrunk); });
       }, function (error) {
         throw new Error(scanMessage(error));
@@ -69,43 +87,69 @@
     });
   }
 
-  /** Reads the files one after another. report(index) runs before each read. A lone file that fails rejects (the camera shows it);
-   * in a batch a failed file becomes a failed page and the rest are still read. Stops early when isClosed() says the camera went. */
-  function readAll(files, read, report, isClosed) {
-    var pages = [];
-    return files.reduce(function (chain, file, index) {
-      return chain.then(function () {
-        if (isClosed()) return null;
-        report(index);
-        return read(file).then(function (page) { pages.push(page); }, function (error) {
-          if (files.length === 1) throw error;
-          pages.push(failedPage(file, error));
-        });
-      });
-    }, Promise.resolve()).then(function () { return pages; });
+  /** The page of one photo of a finished scan: its stored answer as a page to review, or a failed page when the answer is an error or has nothing in it. */
+  function pageOfResult(file, result, options) {
+    if (result.error) return Promise.resolve(failedPage(file, new Error(scanMessage(result.error))));
+    var answer = L.scan.api.answerOf(result.body);
+    var problem = answerProblem(answer);
+    if (problem) return Promise.resolve(failedPage(file, new Error(problem)));
+    var shrunk = L.scan.keep.begin(file);
+    return shrunk.then(function (kept) { return pageOf(answer, kept, file, options, shrunk); });
+  }
+
+  /** What the review of a stored scan runs with: the options the scan was started with, where the lines land, and what to do once the review ends. */
+  function reviewOptions(job, onApplied) {
+    var params = job.params;
+    return {
+      day: params.day, view: params.view, pinned: params.pinned, picked: params.picked, replaceNote: params.replaceNote, addTo: params.addTo,
+      onApplied: onApplied,
+      onFinished: function () { BujoScanq.queue.finishReview(job.id); }
+    };
+  }
+
+  /**
+   * Opens the review of a finished scan of the queue (a job that beginReview gave out). onApplied({ view, date, month }) runs once after the review
+   * is done and says where the lines landed. The stored photos and answers go when the review ends. A lone page that has nothing to review fails the
+   * scan instead (the indicator shows it with Retry), since a review of nothing helps no one.
+   */
+  function review(job, onApplied) {
+    var options = reviewOptions(job, onApplied);
+    var read = function (file) { return readPage(file, job.params.day, options, job.params.picked); };
+    return Promise.all(job.files.map(function (file, index) { return pageOfResult(file, job.results[index], options); })).then(function (pages) {
+      if (pages.length === 1 && pages[0].status === 'failed') {
+        BujoScanq.queue.fail(job.id, { status: 422, message: pages[0].error });
+        return;
+      }
+      L.scan.session.open(pages, options, read);
+    });
+  }
+
+  /** Puts the photos in the background queue. Resolves with { ok: true } or { ok: false, reason } ('jobs', 'bytes' or 'storage').
+   * pickedDay is the day the person picked on the camera screen (it beats the date on the page), else null. */
+  function enqueue(files, pickedDay, options) {
+    var day = pickedDay || options.day;
+    var picked = !!pickedDay || !!options.picked;
+    return BujoScanq.queue.add({
+      kind: 'log',
+      path: L.scan.api.scanPath(day, options.view, options.pinned, picked),
+      files: files.map(L.scan.model.uploadable),
+      params: { day: day, view: options.view || null, pinned: !!options.pinned, picked: picked, replaceNote: options.replaceNote || null, addTo: options.addTo || null }
+    });
   }
 
   /**
    * Opens the camera screen. options.day is the day to use when a page names none, options.view the open log view ('daily', 'future'
-   * or 'month', a hint for the page kind), options.onApplied({ view, date, month }) runs once after the scan is done and says where the lines landed.
+   * or 'month', a hint for the page kind), options.onApplied({ view, date, month }) runs once after the scan is reviewed and says where the lines landed.
    * options.pinned (a rescan of a day) keeps a page with no date on options.day, never on an earlier day it might continue.
    * options.picked (a rescan of a day) files on options.day even when the page shows another date.
    * options.autoCapture opens the phone camera at once, so the tab needs no second tap. options.replaceNote ({ id, title, date }) is a saved
    * note being scanned again: the review opens on the note type and has that note chosen as the one to update. options.addTo ({ id, name }) is a
-   * collection the pages are added to: the review opens on the Collection type with that collection chosen, and the camera keeps its tray. Closing the screen while photos are read
-   * drops the late answer: no review opens and no error shows.
+   * collection the pages are added to: the review opens on the Collection type with that collection chosen, and the camera keeps its tray.
+   * The photos go to the queue and the camera closes; the review opens later from the indicator (review above), with these options kept in the job.
    */
   function start(options) {
     var camera = null;
     var working = false;
-    var closed = false;
-
-    function isClosed() { return closed; }
-
-    /** The step line for photo `index` of `total`: the page of a batch, or nothing (the default line) for one photo. */
-    function stepText(index, total) {
-      return total > 1 ? L.copy.scan.progress.page(index + 1, total) : undefined;
-    }
 
     function onPhotos(files, pickedDay) {
       if (working) return;
@@ -113,33 +157,28 @@
         camera.error(L.copy.scan.errors.tooMany(L.scan.batch.MAX_PAGES));
         return;
       }
+      var message = photoMessage(files);
+      if (message) {
+        camera.error(message);
+        return;
+      }
       working = true;
       camera.error('');
-      camera.busy(true, files[0], stepText(0, files.length));
-      var read = function (file) { return readPage(file, pickedDay || options.day, options, !!pickedDay || !!options.picked); };
-      var report = function (index) { if (index > 0) camera.reading(files[index], stepText(index, files.length)); };
-      readAll(files, read, report, isClosed).then(function (pages) {
-        if (closed) return;
-        camera.close();
-        L.scan.session.open(pages, options, read);
-      }, function (error) {
-        if (closed) return;
-        camera.busy(false);
-        camera.error(error.message);
+      enqueue(files, pickedDay, options).then(function (outcome) {
+        if (outcome.ok) {
+          camera.close();
+          return;
+        }
+        camera.error(BujoScanq.copy.refused[outcome.reason]);
         working = false;
       });
     }
 
-    function onClose() {
-      closed = true;
-      camera.close();
-    }
-
     camera = L.scan.camera.open({
-      day: options.day, onPhotos: onPhotos, onClose: onClose, autoCapture: !!options.autoCapture,
+      day: options.day, onPhotos: onPhotos, onClose: function () { camera.close(); }, autoCapture: !!options.autoCapture,
       single: !!(options.pinned || options.replaceNote)
     });
   }
 
-  L.scan.flow = { start: start };
+  L.scan.flow = { start: start, review: review };
 })();

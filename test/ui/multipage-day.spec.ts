@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { choose, openScan, picker, pickStep } from "./scan-helpers.ts";
+import { choose, openScan, picker, pickStep, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -172,6 +172,7 @@ test("a rescan of a day page stays on that day, with no continuation row", async
   app.ocr.setLines([line("•", "Alpha", 0.9), line("•", "Zulu", 0.9)]);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("rescan-page").click()]);
   await chooser.setFiles(photo);
+  await reviewWhenReady(page);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date")).toHaveText(heading(day(-2)));
   await expect(page.getByTestId("scan-date-source")).toHaveText("Picked by you");

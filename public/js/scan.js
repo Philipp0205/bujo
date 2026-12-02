@@ -1,8 +1,8 @@
 /*
- * bujo scan screen. Plain JS, no build step. Needs core.js (Bujo.request, Bujo.upload) and ak-dom.js (AppKit.h).
+ * bujo scan screen. Plain JS, no build step. Needs core.js (Bujo.request), ak-dom.js (AppKit.h) and scanq/ (the background queue).
  *
- * Flow: pick or take a photo, upload it, review one card per line, accept. Nothing is written until Accept.
- * The photo is read into this page for the preview and sent once. The server keeps no copy of it.
+ * Flow: pick or take a photo, queue it (it is read in the background, see scanq/), review one card per line when the scan indicator says it is ready, accept.
+ * Nothing is written until Accept. The photo stays on this device (scanq/store.js) until the review ends. The server keeps no copy of it.
  */
 (function () {
   'use strict';
@@ -31,14 +31,17 @@
   };
 
   var state = {
-    stage: 'pick', // pick | busy | review | applying | done
+    stage: 'pick', // pick | review | applying | done
     preview: null,
     fileName: '',
     error: null,
     draft: null,
     items: [],
     pool: [],
-    results: null
+    results: null,
+    file: null,
+    jobId: null,
+    queued: false
   };
 
   /* ---------- helpers ---------- */
@@ -112,6 +115,13 @@
     }
     state.file = new Blob([file], { type: type });
     state.fileName = file.name || 'photo';
+    state.queued = false;
+    readPreview(file);
+    render();
+  }
+
+  /** Reads the photo into a data: URL for the preview (the page's CSP allows data: images, not blob:) and draws again. */
+  function readPreview(file) {
     state.preview = null;
     var reader = new FileReader();
     reader.onload = function () {
@@ -120,46 +130,71 @@
     };
     reader.onerror = function () { render(); };
     reader.readAsDataURL(file);
-    render();
   }
 
+  /** Puts the photo in the background queue (scanq/), so the person can leave this page. The review opens from the scan indicator when the page is read. */
   function startScan() {
     if (!state.file) return;
     state.error = null;
-    state.stage = 'busy';
-    render();
-    Bujo.upload('/api/scan', state.file, { guarded: true }).then(function (body) {
-      return Bujo.request('GET', '/api/backlog', undefined, { guarded: true }).catch(function () { return { tasks: [] }; }).then(function (backlog) {
-        state.draft = body.draft;
-        state.pool = (backlog.tasks || []).map(function (t) { return { list: t.list, uid: t.uid, summary: t.summary }; });
-        state.items = body.draft.items.map(function (item) {
-          item.candidates.forEach(addToPool);
-          if (item.match) addToPool(item.match);
-          return {
-            id: item.id,
-            detected: item.detected,
-            confidence: item.confidence,
-            symbol: item.symbol,
-            ocrText: item.ocrText,
-            text: item.text,
-            list: item.list,
-            match: item.match ? { list: item.match.list, uid: item.match.uid, score: item.match.score } : null,
-            candidates: item.candidates,
-            ambiguous: item.ambiguous,
-            due: item.due || '',
-            include: item.include,
-            note: item.note,
-            isDate: item.isDate
-          };
-        });
-        state.stage = 'review';
+    BujoScanq.queue.add({ kind: 'task', path: '/api/scan', files: [state.file], params: {} }).then(function (outcome) {
+      if (!outcome.ok) {
+        state.error = BujoScanq.copy.refused[outcome.reason];
         render();
-      });
-    }).catch(function (error) {
-      state.stage = 'pick';
-      state.error = error && error.message ? error.message : 'Could not read the page. Try again.';
+        return;
+      }
+      reset();
+      state.queued = true;
       render();
     });
+  }
+
+  /** Shows the review of a scan that was read in the background: its draft, with the open tasks to match against. */
+  function showDraft(body) {
+    return Bujo.request('GET', '/api/backlog', undefined, { guarded: true }).catch(function () { return { tasks: [] }; }).then(function (backlog) {
+      state.draft = body.draft;
+      state.pool = (backlog.tasks || []).map(function (t) { return { list: t.list, uid: t.uid, summary: t.summary }; });
+      state.items = body.draft.items.map(function (item) {
+        item.candidates.forEach(addToPool);
+        if (item.match) addToPool(item.match);
+        return {
+          id: item.id,
+          detected: item.detected,
+          confidence: item.confidence,
+          symbol: item.symbol,
+          ocrText: item.ocrText,
+          text: item.text,
+          list: item.list,
+          match: item.match ? { list: item.match.list, uid: item.match.uid, score: item.match.score } : null,
+          candidates: item.candidates,
+          ambiguous: item.ambiguous,
+          due: item.due || '',
+          include: item.include,
+          note: item.note,
+          isDate: item.isDate
+        };
+      });
+      state.stage = 'review';
+      render();
+    });
+  }
+
+  /** Opens the review of a finished scan of the queue: the queue hands its stored photo and answer over once. */
+  function openReview(id) {
+    BujoScanq.queue.init().then(function () {
+      var job = BujoScanq.queue.beginReview(id);
+      if (!job) return;
+      reset();
+      state.jobId = job.id;
+      state.file = job.files[0];
+      readPreview(job.files[0]);
+      return showDraft(job.results[0].body);
+    });
+  }
+
+  /** The review is over (saved or thrown away): the stored photo is not needed any more. */
+  function releaseJob() {
+    if (state.jobId) BujoScanq.queue.finishReview(state.jobId);
+    state.jobId = null;
   }
 
   function accept() {
@@ -176,6 +211,7 @@
     state.stage = 'applying';
     render();
     Bujo.request('POST', '/api/scan/' + encodeURIComponent(state.draft.id) + '/apply', body, { guarded: true }).then(function (result) {
+      releaseJob();
       state.results = result.results;
       state.stage = 'done';
       render();
@@ -187,7 +223,8 @@
   }
 
   function reset() {
-    state = { stage: 'pick', preview: null, fileName: '', error: null, draft: null, items: [], pool: [], results: null, file: null };
+    releaseJob();
+    state = { stage: 'pick', preview: null, fileName: '', error: null, draft: null, items: [], pool: [], results: null, file: null, jobId: null, queued: false };
     render();
   }
 
@@ -228,8 +265,9 @@
     });
     return h('div', null,
       header('Scan'),
-      h('p', { class: 'bj-note' }, 'Take a photo of today\u2019s page, or choose one from your library. The photo is read once and not kept. Nothing is saved until you accept.'),
+      h('p', { class: 'bj-note' }, 'Take a photo of today\u2019s page, or choose one from your library. The page is read in the background, and the photo stays on this device until you have reviewed it. Nothing is saved until you accept.'),
       errorBanner(),
+      state.queued ? h('div', { class: 'bj-slot' }, h('div', { class: 'ak-banner', role: 'status', 'data-kind': 'ok', 'data-testid': 'scan-queued' }, BujoScanq.copy.taskQueued)) : null,
       h('div', { class: 'bj-actions bj-pad' },
         h('label', { class: 'ak-btn ak-btn-accent', for: 'photo-input', 'data-action': 'take' }, 'Take photo'),
         h('label', { class: 'ak-btn ak-btn-secondary', for: 'photo-pick', 'data-action': 'choose' }, 'Choose photo'),
@@ -407,8 +445,7 @@
 
   function render() {
     var view;
-    if (state.stage === 'busy') view = busyView('Reading the page. This can take a few seconds.');
-    else if (state.stage === 'applying') view = busyView('Saving.');
+    if (state.stage === 'applying') view = busyView('Saving.');
     else if (state.stage === 'review') view = reviewView();
     else if (state.stage === 'done') view = doneView();
     else view = pickView();
@@ -419,7 +456,17 @@
 
   /* ---------- start ---------- */
 
+  /** A link with ?review=<id> (the scan indicator of another page) opens that scan's review at once; the address is cleaned so a refresh does not repeat it. */
+  function reviewFromLink() {
+    var id = new URLSearchParams(window.location.search).get('review');
+    if (!id) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    openReview(id);
+  }
+
   AppKit.themeColor.start();
   AppKit.sw.register({ url: '/sw.js', scope: '/' });
+  BujoScanq.open.onTask(openReview);
   render();
+  reviewFromLink();
 })();

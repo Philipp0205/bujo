@@ -30,17 +30,6 @@
       stripLabel: 'Pages taken',
       remove: function (number) { return 'Remove page ' + number; }
     },
-    progress: {
-      step: 'Reading your page\u2026',
-      /** The step line of a batch: which page is being read now. */
-      page: function (number, total) { return 'Reading page ' + number + ' of ' + total + '\u2026'; },
-      hint: 'This can take a little while.',
-      /** The time since the photo was sent, as m:ss. */
-      elapsed: function (seconds) {
-        var rest = seconds % 60;
-        return Math.floor(seconds / 60) + ':' + (rest < 10 ? '0' : '') + rest;
-      }
-    },
     note: {
       reviewHeading: 'Free note',
       reviewSub: 'Scanned just now',

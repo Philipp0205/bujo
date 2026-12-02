@@ -38,13 +38,15 @@
     show(session);
   }
 
-  /** Ends the session once: closes what is open and lands where the last applied or saved page went (nothing when none was). */
+  /** Ends the session once: closes what is open and lands where the last applied or saved page went (nothing when none was).
+   * options.onFinished runs last, whatever happened: the scan is reviewed, so its stored photos can go. */
   function finish(session) {
     if (session.ended) return;
     session.ended = true;
     session.token = null;
     if (session.sheet) session.sheet.close();
     if (session.landing) session.options.onApplied(L.scan.batch.landing(session.landing, session.pages));
+    if (session.options.onFinished) session.options.onFinished();
   }
 
   /** After a page is done: opens the next page still to review (or one that failed), or ends the session when none is left. */
@@ -244,7 +246,7 @@
 
   /**
    * Starts the session on the first page. pages are the pages of the scan, options.onApplied(place) says where the lines landed,
-   * options.replaceNote is a saved note being scanned again, read(file) reads a photo again (the Try again of a failed page).
+   * options.replaceNote is a saved note being scanned again, options.onFinished() runs when the session ends, read(file) reads a photo again (the Try again of a failed page).
    */
   function open(pages, options, read) {
     show({ pages: pages, options: options, read: read, index: 0, sheet: null, token: null, landing: null, ended: false, focus: null });

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { openScan, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -104,6 +104,7 @@ test("a rescan with the lines in another order moves the matched entries, says s
   app.ocr.setLines(bullets(["Charlie", "Alpha", "Bravo"]));
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("rescan-page").click()]);
   await chooser.setFiles(photo);
+  await reviewWhenReady(page);
   await expect(review(page)).toBeVisible();
   await expect(review(page).locator("[data-role=note]").first()).toContainText("moves to position 1");
   await expect(review(page).locator("[data-role=note]").nth(1)).not.toContainText("moves to");
@@ -122,6 +123,7 @@ test("a rescan of page 1 updates and reorders page 1 in the log and leaves page 
   app.ocr.setLines(bullets(["Buy bread", "Call dentist", "Water plants"]));
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("rescan-page").click()]);
   await chooser.setFiles(photo);
+  await reviewWhenReady(page);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date-source")).toHaveText("Picked by you");
   await review(page).locator("[data-action=apply]").click();

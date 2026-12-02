@@ -3,7 +3,7 @@
  * remove x) and the Done button that hands the photos on. The pending rules (the max, adding, removing) are scan/batch.js; this file is the view.
  * A thumbnail is shown from a data: URL (the page's CSP allows data: images, not blob:), so no object URL is made and none has to be revoked;
  * the URL goes with its thumbnail when it is removed or the tray is cleared.
- * Needs ak-dom.js, copy.js, scan/copy.js, scan/batch.js, scan/progress.js and glyph.js.
+ * Needs ak-dom.js, copy.js, scan/copy.js, scan/batch.js, scan/thumb-url.js and glyph.js.
  */
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
   function thumb(file, onRemove) {
     var img = h('img', { alt: '', hidden: true });
     img.addEventListener('load', function () { img.hidden = false; });
-    L.scan.progress.dataUrl(file).then(function (url) { img.src = url; }, function () { img.hidden = true; });
+    L.scan.thumbUrl.dataUrl(file).then(function (url) { img.src = url; }, function () { img.hidden = true; });
     var remove = h('button', { class: 'scan-thumb-remove', type: 'button', 'data-action': 'thumb-remove', onclick: onRemove },
       L.glyph.use('g-close', { viewBox: '0 0 24 24', width: 16, height: 16 }));
     return { file: file, remove: remove, node: h('li', { class: 'scan-thumb', 'data-testid': 'scan-thumb' }, img, remove) };
@@ -29,7 +29,6 @@
   function create(options) {
     var copy = L.copy.scan.camera;
     var entries = [];
-    var busy = false;
     var count = h('span', { class: 'scan-tray-count', 'data-testid': 'scan-count' });
     var done = h('button', { class: 'scan-done', type: 'button', 'data-action': 'scan-done', onclick: function () { options.onDone(files()); } }, copy.done);
     var strip = h('ul', { class: 'scan-strip', 'data-testid': 'scan-strip', 'aria-label': copy.stripLabel });
@@ -41,11 +40,9 @@
     function draw() {
       node.hidden = entries.length === 0;
       count.textContent = copy.count(entries.length, L.scan.batch.MAX_PAGES);
-      done.disabled = busy;
       strip.replaceChildren.apply(strip, entries.map(function (entry) { return entry.node; }));
       entries.forEach(function (entry, at) {
         entry.remove.setAttribute('aria-label', copy.remove(at + 1));
-        entry.remove.disabled = busy;
       });
       options.onChange();
     }
@@ -71,8 +68,7 @@
       node: node,
       add: add,
       count: function () { return entries.length; },
-      isFull: function () { return L.scan.batch.isFull(entries); },
-      setBusy: function (on) { busy = on; draw(); }
+      isFull: function () { return L.scan.batch.isFull(entries); }
     };
   }
 

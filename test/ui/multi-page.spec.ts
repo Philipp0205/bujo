@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openGallery, openScan } from "./scan-helpers.ts";
+import { openGallery, openScan, scanPill } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -172,12 +172,13 @@ test("more than ten pages are refused with a message and nothing is read", async
   expect(app.ocr.requests.length).toBe(before);
 });
 
-test("the reading screen says which page of the batch is being read", async ({ page }) => {
+test("a batch of pages is one scan in the indicator, read page after page, and opens as Page 1 of 2", async ({ page }) => {
   app.ocr.delay(400);
+  const before = app.ocr.requests.length;
   await pick(page, 2, [{ lines: FIRST }, { lines: THIRD }]);
-  await expect(page.getByTestId("scan-step")).toHaveText("Reading page 1 of 2\u2026");
-  await expect(page.getByTestId("scan-step")).toHaveText("Reading page 2 of 2\u2026");
   await expect(pageOf(page)).toHaveText("Page 1 of 2");
+  expect(app.ocr.requests.length).toBe(before + 2);
+  await expect(scanPill(page)).toHaveCount(0);
 });
 
 test("one photo from the camera goes straight to the review with no page steps", async ({ page }) => {
@@ -192,9 +193,10 @@ test("one photo from the camera goes straight to the review with no page steps",
   await expect(page.locator("#log").getByText("Eins Brot")).toBeVisible();
 });
 
-test("one gallery photo that fails shows its message on the camera screen", async ({ page }) => {
+test("one gallery photo that fails to read shows the failure in the indicator, with Retry, and no review", async ({ page }) => {
   await pick(page, 1, [{ status: 500 }]);
-  await expect(page.getByTestId("scan-screen")).toBeVisible();
-  await expect(page.locator(".scan-slot")).not.toBeEmpty();
+  await expect(scanPill(page)).toHaveAttribute("data-state", "failed");
+  await expect(page.locator("[data-action=scanq-retry]")).toBeVisible();
+  await expect(page.getByTestId("scan-screen")).toHaveCount(0);
   await expect(page.getByTestId("scan-steps")).toHaveCount(0);
 });

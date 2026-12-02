@@ -16,6 +16,11 @@
   var PATHS = { log: '/', notes: '/notes', account: '/settings' };
   /** The log with this query starts the scan flow at boot (see log/main.js). A shared link or the router's fallback uses it. */
   var SCAN_URL = '/?scan=1';
+
+  /** The log with this query opens the review of a finished background scan at boot (the router's fallback, and pages without a router). */
+  function reviewUrl(id) {
+    return '/?review=' + encodeURIComponent(id);
+  }
   /** Set while the history entry before the current page is the rapid log. Lives for the browser tab only. */
   var LOG_BEFORE = 'bujo-log-before';
   var bar = null;
@@ -70,5 +75,5 @@
     if (bar) bar.update({ active: active });
   }
 
-  N.tabs = { mount: mount, mark: mark, remember: remember, logIsBefore: logIsBefore, PATHS: PATHS, SCAN_URL: SCAN_URL };
+  N.tabs = { mount: mount, mark: mark, remember: remember, logIsBefore: logIsBefore, PATHS: PATHS, SCAN_URL: SCAN_URL, reviewUrl: reviewUrl };
 })();

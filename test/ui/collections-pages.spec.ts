@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { gotoNotebook, pinClock, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { doneButton, openScan } from "./scan-helpers.ts";
+import { doneButton, openScan, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -122,6 +122,7 @@ test("Add page by scan opens the camera for this collection: the review is on th
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("collection-add-page-scan").click()]);
   await chooser.setFiles(photo);
   await doneButton(page).click();
+  await reviewWhenReady(page);
 
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page).locator('[data-field="date"]')).toHaveCount(0);

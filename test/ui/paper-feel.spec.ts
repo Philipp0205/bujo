@@ -122,6 +122,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.goto(`${app.baseUrl}/scan`);
     await page.locator("#photo-pick").setInputFiles(photo);
     await page.locator('[data-action="upload"]').click();
+    await page.locator("[data-action=scanq-review]").click();
     const check = page.locator(".bj-check").first();
     await expect(check).toBeVisible();
     const input = check.locator("input");
