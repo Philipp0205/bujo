@@ -59,14 +59,11 @@
   flex-direction: column;
   gap: 8px;
 }
-.todo-sheet .ak-sheet-dock [hidden] { display: none; }
 .todo-list { margin: 0; }
 
-/* The migration choices of a row are the review's buttons, three in a line with the glyph above the word (the hint stays for the review). */
-.todo-row .migrate-choices { flex-direction: row; gap: 8px; padding: 8px 0 4px; }
-.todo-row .migrate-choice { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 4px; text-align: center; }
-.todo-row .migrate-choice-text { align-items: center; }
-.todo-row .migrate-choice-hint { display: none; }
+/* The one line that opens the migration step: a short sentence and its button, in the text column. */
+.todo-review { padding: 8px 16px 8px var(--text-col); }
+.todo-review-text { margin: 0 0 12px; color: var(--paper-ink); font: italic var(--text-weight) 16px/24px var(--font-text); }
 
 .todo-day { margin: 0 0 8px; }
 .todo-day-head {

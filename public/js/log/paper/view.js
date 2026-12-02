@@ -1,6 +1,6 @@
 /*
- * Render functions of the "not on paper" list: the sheet, a day or a month with its rows, a row with its "Mark as written" button.
- * They build nodes and call back, they never fetch. Needs ak-dom.js, copy.js, dates.js, days.js, glyph.js, paper/model.js, migrate/model.js and migrate/choices.js.
+ * Render functions of the "not on paper" list: the sheet, a day or a month with its rows, a row with its "Mark as written" button, and the one line that opens the migration step.
+ * They build nodes and call back, they never fetch. Needs ak-dom.js, copy.js, dates.js, days.js, glyph.js, paper/model.js and migrate/model.js.
  */
 (function () {
   'use strict';
@@ -16,13 +16,7 @@
     return items.length ? h('span', { class: 'paper-meta' }, words) : null;
   }
 
-  /** The choices of a row that can be migrated (an open task of an earlier day: the review's own rule), else nothing. */
-  function choices(entry, handlers) {
-    if (!L.migrate.model.reviewable(entry, handlers.today)) return null;
-    return L.migrate.choices.view(handlers.busy, function (action) { handlers.decide(entry, action); });
-  }
-
-  /** One entry: its symbol, title and inked words, the migration choices when it has them, and the button that says it is written down now. */
+  /** One entry: its symbol, title and inked words, and the button that says it is written down now. */
   function row(entry, handlers) {
     var kind = L.ink.bulletModel.kindOf(entry);
     return h('div', { class: 'todo-row', 'data-id': entry.id, 'data-type': entry.type, 'data-testid': 'not-on-paper-row' },
@@ -30,7 +24,6 @@
       h('span', { class: 'paper-body' },
         h('span', { class: 'paper-title' }, entry.title),
         pills(entry),
-        choices(entry, handlers),
         h('button', { class: 'todo-written', type: 'button', 'data-action': 'mark-written', onclick: function () { handlers.written(entry); } }, L.copy.paper.written)));
   }
 
@@ -58,12 +51,20 @@
         h('button', { class: 'todo-offer-dismiss', type: 'button', 'data-testid': 'scan-offer-dismiss', onclick: actions.onDismiss }, L.copy.paper.offerDismiss)));
   }
 
-  /** What the scroll area shows for a status: the days with their rows, or a note (with the scan offer when asked for). handlers: today, busy, written(entry), decide(entry, action). */
+  /** The one line that hands the open entries needing a decision to the migration step: how many, and the button that opens it. */
+  function review(count, onReview) {
+    return h('div', { class: 'todo-review', 'data-testid': 'not-on-paper-review-line' },
+      h('p', { class: 'todo-review-text' }, L.copy.paper.review(count)),
+      h('button', { class: 'ak-btn', type: 'button', 'data-testid': 'not-on-paper-review', onclick: onReview }, L.copy.paper.reviewAction));
+  }
+
+  /** What the scroll area shows for a status: the review line and the days with their rows, or a note (with the scan offer when asked for). handlers: written(entry), review(). */
   function content(state, handlers) {
     if (state.status === 'loading') return note(L.copy.loading, 'loading');
     if (state.status === 'error') return note(L.copy.paper.failed, 'error');
     if (!state.entries.length) return [note(L.copy.paper.empty, 'empty'), state.offer ? offer(state.offerActions) : null].filter(Boolean);
-    return L.paper.model.groups(state.entries).map(function (group) { return day(group, handlers); });
+    var waiting = state.entries.filter(function (entry) { return L.migrate.model.reviewable(entry, state.today); }).length;
+    return [waiting ? review(waiting, handlers.review) : null].concat(L.paper.model.groups(state.entries).map(function (group) { return day(group, handlers); })).filter(Boolean);
   }
 
   /** The line under the sheet title: how many entries are left to write down. */
@@ -71,13 +72,12 @@
     return state.status === 'ready' && state.entries.length ? L.copy.paper.sub(state.entries.length) : L.copy.paper.subEmpty;
   }
 
-  /** The sheet node with the parts the controller redraws: the sub line, the scroll slot, the Copy all and the Migrate buttons. */
-  function shell(onCopyAll, onMigrate) {
+  /** The sheet node with the parts the controller redraws: the sub line, the scroll slot and the Copy all button. */
+  function shell(onCopyAll) {
     var parts = {
       sub: h('p', { class: 'sheet-sub', 'data-testid': 'not-on-paper-sub' }),
       slot: h('div', { class: 'todo-list', 'data-testid': 'not-on-paper-list' }),
-      copy: h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-testid': 'copy-all', onclick: onCopyAll }, L.copy.paper.copyAll),
-      migrate: h('button', { class: 'ak-btn', type: 'button', hidden: true, 'data-testid': 'not-on-paper-migrate', onclick: onMigrate }, L.copy.paper.migrate)
+      copy: h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-testid': 'copy-all', onclick: onCopyAll }, L.copy.paper.copyAll)
     };
     parts.node = h('div', {
       class: 'ak-sheet todo-sheet sheet-entry sheet-scan',
@@ -88,7 +88,7 @@
         h('h2', { class: 'sheet-title', id: 'todo-heading' }, L.copy.paper.heading),
         parts.sub),
       h('div', { class: 'ak-sheet-scroll' }, parts.slot),
-      h('div', { class: 'ak-sheet-dock' }, parts.copy, parts.migrate));
+      h('div', { class: 'ak-sheet-dock' }, parts.copy));
     return parts;
   }
 

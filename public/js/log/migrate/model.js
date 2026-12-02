@@ -1,7 +1,7 @@
 /*
- * Pure model of the migration review: which entries it asks about, and the tally it ends with. No DOM, no fetch, no words.
- * Only an open task of the daily log from a day before today is reviewed: not done, notes, events, moved, scheduled or dropped
- * marks, traces, the monthly calendar, month tasks or future items. Needs days.js.
+ * Pure model of the one migration step: which entries it asks about, and the tally it ends with. No DOM, no fetch, no words.
+ * Only an open task of the daily log from a day before today is asked about (whether or not it is on paper yet): not done, notes,
+ * events, moved, scheduled or dropped marks, traces, the monthly calendar, month tasks or future items. Needs days.js.
  */
 (function () {
   'use strict';
@@ -21,9 +21,9 @@
     });
   }
 
-  /** The tally of a review: how many were kept, scheduled, moved to tomorrow and dropped. */
+  /** The tally of a review: how many went to the daily log, a monthly log, the future log, a collection, and how many were dropped. */
   function tally(decisions) {
-    var count = { kept: 0, scheduled: 0, tomorrow: 0, dropped: 0 };
+    var count = { daily: 0, monthly: 0, future: 0, collection: 0, dropped: 0 };
     decisions.forEach(function (decision) { count[decision] += 1; });
     return count;
   }

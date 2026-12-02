@@ -55,16 +55,24 @@
     return { key: 'month:' + month, horizon: 'month-task', date: L.horizon.model.lastDay(month) };
   }
 
+  /** The monthly log of this month, as a place: a month-task dated by its last day. */
+  function thisMonthPlace(today) {
+    return monthPlace(today.slice(0, 7), today);
+  }
+
   /**
-   * What the chooser offers for a saved line: { nextMonth, months, minDay }. A migration (>) offers nextMonth, the next monthly log (null
-   * when the entry is in it already); its other choice, a collection, is no place. A schedule (<) offers months, the future-log months
+   * What the chooser offers for a saved line: { nextMonth, thisMonth, months, minDay }. A migration (>) offers nextMonth, the next monthly log
+   * (null when the entry is in it already), and thisMonth, this month's log, only when both is true (the migration step; null otherwise or when
+   * the entry is in it); its other choice, a collection, is no place. A schedule (<) offers months, the future-log months
    * after this one (not the one the entry is in), and minDay, the first day the optional date may take.
    */
-  function options(line, kind, today) {
+  function options(line, kind, today, both) {
     var next = nextMonthPlace(today);
+    var current = thisMonthPlace(today);
     var thisMonth = today.slice(0, 7);
     return {
       nextMonth: kind === 'migrate' && next.key !== homeKey(line) ? next : null,
+      thisMonth: kind === 'migrate' && both && current.key !== homeKey(line) ? current : null,
       months: kind === 'schedule' ? months(line, today).filter(function (place) { return place.key.slice(6) > thisMonth; }) : [],
       minDay: L.dates.addDays(today, 1)
     };

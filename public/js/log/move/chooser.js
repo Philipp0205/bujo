@@ -33,12 +33,15 @@
     return h('label', { class: 'move-option move-day' }, h('span', { class: 'move-day-label' }, L.copy.move.pickDay), input);
   }
 
-  /** The two choices of a migration: the next monthly log (left out when the entry is in it) and a collection. */
+  /** The choices of a migration: this month's log (the migration step only), the next monthly log (left out when the entry is in it) and, when asked for, a collection. */
   function migrateRow(spec) {
     var copy = L.copy.move;
     var row = h('div', { class: 'move-quick' });
-    if (spec.choices.nextMonth) row.appendChild(option(copy.nextMonthly, spec.choices.nextMonth.key, spec.selected, function () { spec.onPick(spec.choices.nextMonth); }));
-    row.appendChild(h('button', { class: 'move-option', type: 'button', 'data-testid': 'move-collection', onclick: spec.onCollection }, copy.collection));
+    [['thisMonth', copy.thisMonthly], ['nextMonth', copy.nextMonthly]].forEach(function (pair) {
+      var place = spec.choices[pair[0]];
+      if (place) row.appendChild(option(pair[1], place.key, spec.selected, function () { spec.onPick(place); }));
+    });
+    if (spec.onCollection) row.appendChild(h('button', { class: 'move-option', type: 'button', 'data-testid': 'move-collection', onclick: spec.onCollection }, copy.collection));
     return row;
   }
 

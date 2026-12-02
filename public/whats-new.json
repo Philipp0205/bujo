@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-02-one-migration-step",
+    "date": "2026-12-02",
+    "title": "One step to migrate your open tasks",
+    "bullets": [
+      "Migration and Not on paper now share one list: for each open task choose Daily, Monthly, Future, Collection or Drop.",
+      "Not on paper stays the list to write down from, with one line that opens the migration."
+    ]
+  },
+  {
     "id": "2026-11-30-collection-scan-header",
     "date": "2026-11-30",
     "title": "Notes is a plain list, and scans open with their page",
