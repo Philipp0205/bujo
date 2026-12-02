@@ -9,8 +9,8 @@
  * The overlay Back (nav/overlays.js, ak-nav.js) is not touched: its entries keep the page's address, so they change no tab.
  * A tab that cannot be shown here (its files fail to load, the session is gone) falls back to the old full navigation.
  *
- * A tab page's boot calls start(id, view) once. view = { show(ctx), scan(), add(), warm(), leave(), reselect() }: show runs each time the tab comes to the
- * front (ctx.scan asks the log to start a scan, ctx.add to open a new entry), leave runs when another tab is about to replace it (it drops its Back layers), reselect when its own tab is tapped again, scan and add are what a scan link and the Add tab
+ * A tab page's boot calls start(id, view) once. view = { show(ctx), scan(), review(id), add(), warm(), leave(), reselect() }: show runs each time the tab comes to the
+ * front (ctx.scan asks the log to start a scan, ctx.review to open the review of a finished background scan, ctx.add to open a new entry), leave runs when another tab is about to replace it (it drops its Back layers), reselect when its own tab is tapped again, scan, review and add are what a scan link, the scan indicator and the Add tab
  * do on that page, warm gets the tab ready (data in the cache, the editor set up) while another tab is on screen. The page that was loaded cold also gets the one-time setup here (theme colour, service worker, the
  * bar) and its first show. Needs nav/pages.js, nav/tabs.js, ak-tabbar.js. Nothing here knows what a tab looks like.
  */
@@ -80,6 +80,7 @@
   function hardGo(to, ctx) {
     var tabs = N.tabs;
     if (ctx.scan) window.location.assign(tabs.SCAN_URL);
+    else if (ctx.review) window.location.assign(tabs.reviewUrl(ctx.review));
     else if (current === 'log') { tabs.remember(true); window.location.assign(tabs.PATHS[to]); }
     else if (to === 'log' && tabs.logIsBefore()) { tabs.remember(false); window.history.back(); }
     else window.location.replace(tabs.PATHS[to]);
@@ -103,9 +104,9 @@
     if (current === 'log' && to !== 'log') {
       tabs.remember(true);
       window.history.pushState(null, '', tabs.PATHS[to]);
-    } else if (to === 'log' && (ctx.scan || ctx.add || ctx.open)) {
+    } else if (to === 'log' && (ctx.scan || ctx.add || ctx.open || ctx.review)) {
       // A scan or an add must show the log in this very turn (the tap's keyboard or camera), so no step back in history.
-      // A page opened from the notebook index asks for a place the step back would not show.
+      // A page opened from the notebook index asks for a place the step back would not show. A scan to review is shown the same way.
       window.history.pushState(null, '', tabs.PATHS.log);
     } else if (to === 'log' && tabs.logIsBefore()) {
       return backToLog();
@@ -136,6 +137,13 @@
     var view = views[current];
     if (view && view.scan) view.scan();
     else go('log', { scan: true });
+  }
+
+  /** The review of a finished background scan: the log's own when the log is on screen, else the log is shown and opens it. */
+  function review(id) {
+    var view = views[current];
+    if (view && view.review) view.review(id);
+    else go('log', { review: id });
   }
 
   /** Moves the focus into a hidden field inside the tap, so the soft keyboard can open while the log is still loading. The editor takes the focus on. */
@@ -219,5 +227,5 @@
     if (current === null) coldStart(id);
   }
 
-  N.router = { start: start, go: go, scan: scan, add: add, leaveStub: leaveStub };
+  N.router = { start: start, go: go, scan: scan, review: review, add: add, leaveStub: leaveStub };
 })();

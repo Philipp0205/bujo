@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { addTab, doneButton, openScan, scanTab, shootAndDone } from "./scan-helpers.ts";
+import { addTab, openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -134,6 +134,7 @@ test("tapping the Scan tab opens the file chooser in the same tap, from Notes an
   // The person cancels the camera: the screen stays and the gallery sends the photo.
   app.ocr.setLines([headerLine(day(0)), line("•", "Nach dem Abbrechen", 0.9)]);
   await screen.locator("#scan-gallery").setInputFiles(photo);
+  await reviewWhenReady(page);
   await expect(page.getByTestId("scan-review")).toBeVisible();
 });
 
@@ -157,76 +158,6 @@ test("a programmatic router.scan() from Notes still goes to the log and opens th
   await expect(page.getByTestId("scan-screen")).toBeVisible();
   await expect(page).toHaveURL(`${app.baseUrl}/`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-});
-
-test("while a page is read the progress state shows the photo, the step and a ticking time, then the review follows", async ({ page }) => {
-  app.ocr.delay(3000);
-  app.ocr.setLines([headerLine(day(0)), line("•", "Langsam gelesen", 0.9)]);
-  await page.goto(app.baseUrl);
-  const chooser = await openScan(page);
-  await chooser.setFiles(photo);
-
-  const progress = page.getByTestId("scan-progress");
-  await expect(progress).toBeVisible();
-  await expect(progress.getByTestId("scan-step")).toHaveText("Reading your page\u2026");
-  await expect(progress.locator("img.scan-progress-img")).toHaveAttribute("src", /^data:image\/png/);
-  await expect(progress.locator(".scan-progress-shimmer")).toBeAttached();
-  await expect(progress.getByTestId("scan-elapsed")).toHaveText(/^0:\d\d$/);
-  await expect(progress.getByTestId("scan-elapsed")).toHaveText(/^0:0[1-9]$/);
-  await expect(page.getByTestId("scan-screen")).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByRole("button", { name: "Take a photo" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Close" })).toBeEnabled();
-
-  await expect(page.getByTestId("scan-review")).toBeVisible();
-  await expect(page.getByTestId("scan-screen")).toHaveCount(0);
-  await expect(page.getByTestId("scan-progress")).toHaveCount(0);
-  await expect(rows(page).nth(0).locator('[data-field="title"]')).toHaveValue("Langsam gelesen");
-});
-
-test("the shimmer stands still with reduced motion, and the time still ticks", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  app.ocr.delay(2500);
-  await page.goto(app.baseUrl);
-  const chooser = await openScan(page);
-  await chooser.setFiles(photo);
-  const shimmer = page.getByTestId("scan-progress").locator(".scan-progress-shimmer");
-  await expect(shimmer).toBeAttached();
-  expect(await shimmer.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
-  await expect(page.getByTestId("scan-elapsed")).toHaveText(/^0:0[1-9]$/);
-});
-
-test("closing during the read ignores the late answer: no review opens", async ({ page }) => {
-  app.ocr.delay(1500);
-  await page.goto(app.baseUrl);
-  const chooser = await openScan(page);
-  await chooser.setFiles(photo);
-  await expect(page.getByTestId("scan-progress")).toBeVisible();
-
-  await page.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByTestId("scan-screen")).toHaveCount(0);
-  await expect.poll(() => app.ocr.requests.filter((request) => request.path === "/ocr").length).toBeGreaterThan(0);
-  await page.waitForTimeout(2200);
-  await expect(page.getByTestId("scan-review")).toHaveCount(0);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-});
-
-test("a failed read leaves the progress state and shows the trouble on the camera screen", async ({ page }) => {
-  app.ocr.failWith(503);
-  await page.goto(app.baseUrl);
-  const chooser = await openScan(page);
-  await chooser.setFiles(photo);
-  const screen = page.getByTestId("scan-screen");
-  await expect(screen.getByRole("alert")).toHaveText("Couldn\u2019t read the page right now. Try again.");
-  await expect(screen.getByRole("alert")).not.toContainText(/OCR|503|category|not configured/i);
-  await expect(page.getByTestId("scan-progress")).toHaveCount(0);
-  await expect(screen.locator(".scan-frame")).toBeVisible();
-  // Nothing is lost: the photo stays in the tray, so Done reads it again once the service is back.
-  await expect(screen.getByRole("button", { name: "Take a photo" })).toBeEnabled();
-  await expect(screen.getByTestId("scan-thumb")).toHaveCount(1);
-  app.ocr.failWith(0);
-  await doneButton(page).click();
-  await expect(page.getByTestId("scan-review")).toBeVisible();
 });
 
 test("the camera screen has the title, frame, shutter, and close, and no mode toggle", async ({ page }) => {
@@ -256,6 +187,7 @@ test("a photo picked through the gallery input reaches the review sheet", async 
   await page.goto(app.baseUrl);
   await openScan(page);
   await page.locator("#scan-gallery").setInputFiles(photo);
+  await reviewWhenReady(page);
   await expect(page.getByTestId("scan-review")).toBeVisible();
   await expect(rows(page).nth(0).locator('[data-field="title"]')).toHaveValue("Aus der Galerie");
 });
@@ -535,7 +467,7 @@ test("a kept line needs a title, and dismissing the review writes nothing", asyn
   expect(JSON.stringify(await stored.json())).not.toContain("Nur im Review");
 });
 
-test("trouble stays on the camera screen: a wrong file, a failing OCR and an empty page", async ({ page }) => {
+test("a wrong file stays on the camera screen with its trouble, and the camera stays usable", async ({ page }) => {
   await page.goto(app.baseUrl);
   await openScan(page);
   const screen = page.getByTestId("scan-screen");
@@ -545,22 +477,9 @@ test("trouble stays on the camera screen: a wrong file, a failing OCR and an emp
   // The photo that failed stays in the tray: Done tries it again, or the x takes it out.
   await expect(screen.getByTestId("scan-thumb")).toHaveCount(1);
   await screen.locator("[data-action=thumb-remove]").click();
-
-  app.ocr.failWith(500);
-  await shootAndDone(page, photo);
-  await expect(screen.getByRole("alert")).toHaveText("Couldn\u2019t read the page right now. Try again.");
   await expect(screen.getByRole("button", { name: "Take a photo" })).toBeEnabled();
   await expect(screen.getByRole("button", { name: "Choose from gallery" })).toBeEnabled();
-
-  app.ocr.failWith(0);
-  app.ocr.setLines([]);
-  await doneButton(page).click();
-  await expect(screen.getByRole("alert")).toContainText("No lines were read from this page.");
-  await expect(screen).toBeVisible();
-
-  app.ocr.setLines([line("•", "Doch noch", 0.9)]);
-  await doneButton(page).click();
-  await expect(page.getByTestId("scan-review")).toBeVisible();
+  await expect(scanPill(page)).toHaveCount(0);
 });
 
 test("a HEIC photo with no type is accepted, and the photo is never put in the page", async ({ page }) => {

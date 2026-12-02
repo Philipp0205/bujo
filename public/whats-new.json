@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-02-background-scan",
+    "date": "2026-12-02",
+    "title": "Scans read in the background",
+    "bullets": [
+      "After you take a photo you can keep using the app while the page is read.",
+      "A small pill shows the scan and opens the review when it is ready, or lets you retry."
+    ]
+  },
+  {
     "id": "2026-12-02-one-migration-step",
     "date": "2026-12-02",
     "title": "One step to migrate your open tasks",

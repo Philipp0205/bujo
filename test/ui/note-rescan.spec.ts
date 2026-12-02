@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { openSavedNote, pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, shootAndDone } from "./scan-helpers.ts";
+import { openScan, reviewWhenReady, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -129,6 +129,7 @@ test("Scan again on a saved note opens the note camera, ends in the review with 
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), sheet(page).locator("[data-action=rescan-note]").click()]);
   await expect(screen(page)).toBeVisible();
   await chooser.setFiles(photo);
+  await reviewWhenReady(page);
   // The saved sheet may still be leaving while the review comes up, so the review is picked by its mode.
   const review = page.locator("[data-testid=note-sheet][data-mode=review]");
   await expect(review).toBeVisible();
@@ -170,6 +171,7 @@ test("the day page offers Scan this page again only when the day has an entry on
   app.ocr.setLines([line("•", "Semmeln kaufen", 0.9), line("•", "Post abholen", 0.9)]);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), link.click()]);
   await chooser.setFiles(photo);
+  await reviewWhenReady(page);
   const review = page.getByTestId("scan-review");
   await expect(review).toBeVisible();
   await expect(review.locator(".scan-row")).toHaveCount(2);

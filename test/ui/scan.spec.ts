@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { LIST_PATHS } from "../fake-caldav.ts";
 import { DEFAULT_PAGE } from "../fake-ocr.ts";
 import { useBujo } from "./harness.ts";
+import { reviewButton, scanPill } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -11,6 +12,14 @@ const PNG = Buffer.from(
   "base64",
 );
 const photo = { name: "page.png", mimeType: "image/png", buffer: PNG };
+
+/** Taps Read the page: the page is read in the background, so this waits for the indicator and opens the review from it. */
+async function readPage(page: Page): Promise<void> {
+  await page.locator('[data-action="upload"]').click();
+  await expect(page.getByTestId("scan-queued")).toBeVisible();
+  await reviewButton(page).click();
+  await expect(page.locator("#app")).toHaveAttribute("data-stage", "review");
+}
 
 test.beforeEach(async ({ page }) => {
   await app.signIn(page);
@@ -38,7 +47,7 @@ test("pick a photo, review the lines, edit one, exclude one, set a date, accept"
   await page.locator("#photo-pick").setInputFiles(photo);
   await expect(page.locator('[data-testid="preview"]')).toBeVisible();
   const before = puts().length;
-  await page.locator('[data-action="upload"]').click();
+  await readPage(page);
 
   // Review: one card per line, the page date from the first line.
   await expect(page.locator("#app")).toHaveAttribute("data-stage", "review");
@@ -95,7 +104,7 @@ test("pick a photo, review the lines, edit one, exclude one, set a date, accept"
   expect(errors).toEqual([]);
 });
 
-test("a bad file is refused before upload, and a failing OCR service shows an error and a way back", async ({ page }) => {
+test("a bad file is refused before upload, and a failing OCR service shows the failure in the indicator with a way back", async ({ page }) => {
   await page.goto(`${app.baseUrl}/scan`);
   await page.locator("#photo-pick").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
   await expect(page.locator('[data-testid="scan-error"]')).toContainText("not a JPEG, PNG, WebP or HEIC");
@@ -104,28 +113,30 @@ test("a bad file is refused before upload, and a failing OCR service shows an er
   app.ocr.failWith(500);
   await page.locator("#photo-pick").setInputFiles(photo);
   await page.locator('[data-action="upload"]').click();
-  await expect(page.locator('[data-testid="scan-error"]')).toBeVisible();
+  await expect(scanPill(page)).toHaveAttribute("data-state", "failed");
   await expect(page.locator("#app")).toHaveAttribute("data-stage", "pick");
-  // The photo is still chosen, so a second try needs no new pick.
-  await expect(page.locator('[data-action="upload"]')).toBeVisible();
+  // The photo is kept for Retry: once the service is back, the same photo is read again and the review opens.
+  app.ocr.failWith(0);
+  await page.locator("[data-action=scanq-retry]").click();
+  await reviewButton(page).click();
+  await expect(page.locator("#app")).toHaveAttribute("data-stage", "review");
 });
 
-test("discard drops the draft without writing", async ({ page }) => {
+test("discard drops the draft without writing, and the stored photo goes", async ({ page }) => {
   await page.goto(`${app.baseUrl}/scan`);
   await page.locator("#photo-pick").setInputFiles(photo);
   const before = puts().length;
-  await page.locator('[data-action="upload"]').click();
-  await expect(page.locator("#app")).toHaveAttribute("data-stage", "review");
+  await readPage(page);
   await page.locator('[data-action="discard"]').click();
   await expect(page.locator("#app")).toHaveAttribute("data-stage", "pick");
   expect(puts().length).toBe(before);
+  await expect(scanPill(page)).toHaveCount(0);
 });
 
 test("the review fits the phone width with no sideways scroll", async ({ page }) => {
   await page.goto(`${app.baseUrl}/scan`);
   await page.locator("#photo-pick").setInputFiles(photo);
-  await page.locator('[data-action="upload"]').click();
-  await expect(page.locator("#app")).toHaveAttribute("data-stage", "review");
+  await readPage(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

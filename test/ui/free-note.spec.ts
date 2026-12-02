@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { deflateSync } from "node:zlib";
 import { line } from "../fake-ocr.ts";
 import { openNoteCard, openNoteEditor, openSavedNote, pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, shootAndDone } from "./scan-helpers.ts";
+import { openScan, reviewWhenReady, scanPill, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -38,7 +38,10 @@ async function openNoteCamera(page: Page): Promise<void> {
 async function scanNote(page: Page, input = "#scan-file"): Promise<void> {
   await openNoteCamera(page);
   if (input === "#scan-file") await shootAndDone(page, photo);
-  else await page.locator(input).setInputFiles(photo);
+  else {
+    await page.locator(input).setInputFiles(photo);
+    await reviewWhenReady(page);
+  }
   await expect(sheet(page)).toBeVisible();
 }
 
@@ -89,12 +92,13 @@ test("cancel and Escape drop the draft and write nothing", async ({ page }) => {
   expect(JSON.stringify(await list.json())).not.toContain("im Review");
 });
 
-test("a page with no readable text stays on the camera screen with a message", async ({ page }) => {
+test("a page with no readable text fails the scan in the indicator with a message, and opens no sheet", async ({ page }) => {
   app.ocr.setLines([line("none", "   ")]);
   await openNoteCamera(page);
   await shootAndDone(page, photo);
-  await expect(screen(page).getByRole("alert")).toContainText("No text was read from this page.");
-  await expect(screen(page)).toBeVisible();
+  await expect(scanPill(page)).toHaveAttribute("data-state", "failed");
+  await expect(page.getByTestId("scanq-reason")).toHaveText("No text was read from this page.");
+  await expect(sheet(page)).toHaveCount(0);
 });
 
 test("edit title and markdown, save, land on the Notes tab (not the log), open it, copy it, edit it again", async ({ page }) => {

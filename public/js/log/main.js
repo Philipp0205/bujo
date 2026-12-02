@@ -1,7 +1,7 @@
 /*
  * Boots the log: loads the days, renders the page of the view on screen, and wires the inline editor and the sheets. Needs every
- * other log file and core.js. The state lives here and nowhere else. The Scan tab (and ?scan=1) starts the scan flow from here,
- * the Add tab opens the new-entry sheet from here. The log is a notebook with three views (Future, Month, Daily, js/log/horizon).
+ * other log file and core.js. The state lives here and nowhere else. The Scan tab (and ?scan=1) starts the scan flow from here, the scan
+ * indicator (scanq/) opens the review of a finished scan from here (and ?review=), the Add tab opens the new-entry sheet from here. The log is a notebook with three views (Future, Month, Daily, js/log/horizon).
  * Daily is a page per day (js/log/pages), turned by swipe, arrows, the date picker or a ?day= link; state.page is the day on screen,
  * or null to follow today. Month shows one month (state.month, null follows this month) and Future the next six months. Month and
  * Future read one span of days, Daily its window around today, so a switch reads again (state.loadedKey says which read is held).
@@ -170,6 +170,24 @@
     if (!params.has('scan')) return false;
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
     return true;
+  }
+
+  /** Arriving with ?review=<id> (from the scan indicator of a page that has no router): drops the query and returns the id of the scan to review, or ''. */
+  function reviewFromLink() {
+    var id = new URLSearchParams(window.location.search).get('review');
+    if (!id) return '';
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
+    return id;
+  }
+
+  /** Opens the review of a finished background scan (from the scan indicator). The queue hands the scan over once, so a second tap opens nothing. */
+  function reviewScan(id) {
+    L.inline.editor.settle(function () {
+      BujoScanq.queue.init().then(function () {
+        var job = BujoScanq.queue.beginReview(id);
+        if (job) L.scan.flow.review(job, applied);
+      });
+    });
   }
 
   function openNote(entry) {
@@ -725,7 +743,9 @@
     render();
     L.outbox.queue.load().then(function () { return load(false, 'first'); }).then(recount);
     // The camera of a scan and the sheet of a new entry are not covered by the what's-new sheet: that waits for the next visit.
+    var reviewId = ctx.review || reviewFromLink();
     if (ctx.scan || scanFromLink()) scanFor(ctx);
+    else if (reviewId) reviewScan(reviewId);
     else if (ctx.add) addFromTab();
     else if (!linked) BujoWhatsNew.boot.showUnseen(remindFuture);
   }
@@ -738,6 +758,7 @@
     if (ctx.open) { applied(ctx.open); return; }
     syncAddress();
     if (ctx.scan) scanFor(ctx);
+    else if (ctx.review) reviewScan(ctx.review);
     else if (ctx.add) addFromTab();
     else remindFuture();
     load(true, 'cache').then(recount);
@@ -789,5 +810,5 @@
   }
 
   startOutbox();
-  BujoNav.router.start('log', { show: show, scan: startScan, add: addEntry, warm: warm });
+  BujoNav.router.start('log', { show: show, scan: startScan, review: reviewScan, add: addEntry, warm: warm });
 })();

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { gotoNotebook, openNotebook, openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan, shootAndDone } from "./scan-helpers.ts";
+import { openScan, reviewWhenReady, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -145,6 +145,7 @@ test("Delete in a rescan of a saved note asks with the saved wording and deletes
   await openSavedNote(page, app.baseUrl, "Alt");
   const [files] = await Promise.all([page.waitForEvent("filechooser"), sheet(page).locator("[data-action=rescan-note]").click()]);
   await files.setFiles(photo);
+  await reviewWhenReady(page);
   const review = page.locator("[data-testid=note-sheet][data-mode=review]");
   await expect(review).toBeVisible();
   await expect(review.getByTestId("note-match-text")).toContainText("Scanning your note \u201cAlt\u201d");
