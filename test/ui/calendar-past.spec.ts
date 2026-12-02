@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { useBujo } from "./harness.ts";
+import { pinClock, useBujo } from "./harness.ts";
 import { openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -12,13 +12,10 @@ const PNG = Buffer.from(
 );
 const photo = { name: "page.png", mimeType: "image/png", buffer: PNG };
 
-/** The fixed "now" of every test here: Sunday 15 November 2026, noon in the browser's local time. */
-const NOW = new Date(2026, 10, 15, 12, 0, 0);
-
 test.beforeEach(async ({ page }) => {
   await app.signIn(page);
   await page.addInitScript(() => sessionStorage.setItem("ak-install-prompt-dismissed", "1"));
-  await page.clock.setFixedTime(NOW);
+  await pinClock(page);
   app.ocr.failWith(0);
   app.ocr.delay(0);
   app.ocr.setPage(null);

@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { useBujo } from "./harness.ts";
+import { pinClock, useBujo } from "./harness.ts";
 
 const app = useBujo();
 
 test.beforeEach(async ({ page }) => {
   await app.signIn(page);
+  // The fixture due dates (24 Nov to 1 Dec) are upcoming only while the page thinks it is mid November.
+  await pinClock(page);
 });
 
 test("without a session the backlog page sends you to sign in", async ({ browser }) => {
