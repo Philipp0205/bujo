@@ -5,7 +5,7 @@
  * Needs inline/model.js, move/model.js, move/chooser.js, collections/chooser.js, outbox/save.js, toast.js and copy.js.
  * host: entries() the entries on screen, today(), upsert(entry, kind) to take the saved entry, remove(id, note) to forget one that left (note is the note that took it, to refresh), paint() to redraw the page after it.
  * Every page that shows rows (the log, a collection page) wires its own host; a call goes to the host that holds the entry.
- * The migration review (migrate/sheet.js) uses move(), choose() and drop() too, so a kept or scheduled task takes the same path as a swipe.
+ * The migration step (migrate/sheet.js) uses move(), choose() and drop() too, so a daily, monthly or future task takes the same path as a swipe.
  */
 (function () {
   'use strict';
@@ -57,12 +57,12 @@
     move(entry, kind, target).catch(fail);
   }
 
-  /** Opens the chooser (a paper overlay) for an entry. A pick goes to onPick(place), the collection choice of a migration to onCollection(); closing it with no pick calls nothing. */
-  function choose(entry, kind, onPick, onCollection) {
+  /** Opens the chooser (a paper overlay) for an entry. A pick goes to onPick(place); onCollection(), when given, is the collection choice of a migration. both adds this month's log to a migration. Closing it with no pick calls nothing. */
+  function choose(entry, kind, onPick, onCollection, both) {
     var line = L.inline.model.fromEntry(entry);
     var today = hostOf(entry.id).today();
     L.move.chooser.open({
-      kind: kind, overlay: true, choices: L.move.model.options(line, kind, today), selected: null, today: today, onPick: onPick, onCollection: onCollection
+      kind: kind, overlay: true, choices: L.move.model.options(line, kind, today, both), selected: null, today: today, onPick: onPick, onCollection: onCollection
     });
   }
 

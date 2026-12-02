@@ -48,11 +48,11 @@ async function setStored(page: Page, key: string, value: string): Promise<void> 
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value]);
 }
 
-/** Finishes a migration of one earlier task: opens the review, keeps it, and waits for the tally. */
+/** Finishes a migration of one earlier task: opens the review, sends it to the daily log, and waits for the tally. */
 async function migrateOne(page: Page): Promise<void> {
   await page.getByTestId("migrate-open").click();
   await expect(review(page)).toBeVisible();
-  await page.getByTestId("migrate-keep").click();
+  await page.getByTestId("migrate-daily").click();
   await expect(page.getByTestId("migrate-summary")).toBeVisible();
 }
 
@@ -98,13 +98,13 @@ test("Not now, Close routes and Escape dismiss the monthly nudge for today and l
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 });
 
-test("Keep all remaining reaches the tally with the nudge; a second finished migration the same day shows Close only", async ({ page }) => {
+test("Daily for all remaining reaches the tally with the nudge; a second finished migration the same day shows Close only", async ({ page }) => {
   await seed(page, day(-2), "Alt vier");
   await seed(page, day(-3), "Alt fuenf");
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, "");
   await page.getByTestId("migrate-open").click();
-  await review(page).locator("[data-action=keep-all]").click();
+  await review(page).locator("[data-action=daily-all]").click();
   await expect(monthlyNudge(page)).toBeVisible();
   await page.getByTestId("remind-monthly-later").click();
   await reviewGone(page);

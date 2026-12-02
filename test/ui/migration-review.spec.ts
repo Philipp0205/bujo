@@ -25,6 +25,8 @@ const BACK = -40;
 
 /** Every test starts from an empty log: all entries of the throwaway account go (their traces go with them). */
 test.afterEach(async ({ page }) => {
+  const lists = await page.request.get(`${app.baseUrl}/api/collections`);
+  for (const collection of (await lists.json()).collections as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/collections/${collection.id}`);
   const response = await page.request.get(`${app.baseUrl}/api/entries?from=${day(BACK)}&to=${lastDay(3)}`);
   for (const entry of (await response.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
@@ -53,7 +55,7 @@ async function entryOf(page: Page, text: string): Promise<Entry> {
 const review = (page: Page) => page.getByTestId("migrate-review");
 const prompt = (page: Page) => page.getByTestId("migrate-prompt");
 const item = (page: Page) => page.getByTestId("migrate-item");
-const act = (page: Page, name: "keep" | "schedule" | "tomorrow" | "drop") => page.getByTestId(`migrate-${name}`);
+const act = (page: Page, name: "daily" | "monthly" | "future" | "collection" | "drop") => page.getByTestId(`migrate-${name}`);
 const chooser = (page: Page) => page.getByTestId("move-chooser");
 const live = (page: Page, text: string) => page.locator(".paper-row:not(.paper-trace)", { hasText: text });
 const traceRows = (page: Page) => page.getByTestId("trace-row");
@@ -113,16 +115,16 @@ test("only open daily tasks of earlier days are reviewed: not done, notes, event
   await prompt(page).click();
   await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 1");
   await expect(item(page)).toHaveText("Offen alt");
-  await act(page, "keep").click();
-  await expect(page.getByTestId("migrate-kept")).toHaveText("1 kept");
+  await act(page, "daily").click();
+  await expect(page.getByTestId("migrate-daily-count")).toHaveText("1 to daily");
 });
 
-test("Keep moves the task to today with the same id, and leaves a > trace on the old day", async ({ page }) => {
+test("Daily moves the task to today with the same id, and leaves a > trace on the old day", async ({ page }) => {
   const id = await seed(page, { date: day(-2), title: "Weiter auf heute" });
   await openLog(page);
   await prompt(page).click();
   await expect(item(page)).toHaveText("Weiter auf heute");
-  await act(page, "keep").click();
+  await act(page, "daily").click();
   await expect(page.getByTestId("migrate-summary")).toBeVisible();
   await closeReview(page);
 
@@ -137,11 +139,11 @@ test("Keep moves the task to today with the same id, and leaves a > trace on the
   await expect(live(page, "Weiter auf heute")).toHaveCount(0);
 });
 
-test("Schedule opens the schedule chooser, closing it leaves the task open, a pick files it with a < trace", async ({ page }) => {
+test("Future opens the schedule chooser, closing it leaves the task open, a pick files it with a < trace", async ({ page }) => {
   const id = await seed(page, { date: day(-2), title: "Später erledigen" });
   await openLog(page);
   await prompt(page).click();
-  await act(page, "schedule").click();
+  await act(page, "future").click();
   await expect(chooser(page)).toBeVisible();
   await expect(chooser(page)).toHaveAttribute("data-kind", "schedule");
   await expect(chooser(page).locator("[data-dest=here]")).toHaveCount(0);
@@ -152,9 +154,9 @@ test("Schedule opens the schedule chooser, closing it leaves the task open, a pi
   await expect(item(page)).toHaveText("Später erledigen");
   expect(await entryOf(page, "Später erledigen")).toMatchObject({ id, date: day(-2), type: "task" });
 
-  await act(page, "schedule").click();
+  await act(page, "future").click();
   await chooser(page).locator(`[data-dest="month:${month(1)}"]`).click();
-  await expect(page.getByTestId("migrate-scheduled")).toHaveText("1 scheduled");
+  await expect(page.getByTestId("migrate-future-count")).toHaveText("1 to future");
   await closeReview(page);
 
   expect(await entryOf(page, "Später erledigen")).toMatchObject({ id, date: lastDay(1), horizon: "future", type: "task" });
@@ -163,22 +165,94 @@ test("Schedule opens the schedule chooser, closing it leaves the task open, a pi
   await expect(traceRows(page)).toHaveAttribute("data-trace", "scheduled");
 });
 
-test("Move to tomorrow sits beside Keep, Schedule and Drop: the next daily log, same id, no trace, and Keep still means today", async ({ page }) => {
-  const id = await seed(page, { date: day(-2), title: "Auf morgen schieben" });
+test("Monthly offers this and the next monthly log and no collection; a pick is a month-task with a > trace; the veil picks nothing", async ({ page }) => {
+  const id = await seed(page, { date: day(-2), title: "Im Monat ablegen" });
   await openLog(page);
   await prompt(page).click();
-  await expect(act(page, "tomorrow")).toContainText("Move to tomorrow");
-  await expect(act(page, "keep")).toContainText("Move it to today");
-  await act(page, "tomorrow").click();
-  await expect(page.getByTestId("migrate-tomorrow")).toHaveText("1 moved to tomorrow");
+  await act(page, "monthly").click();
+  await expect(chooser(page)).toHaveAttribute("data-kind", "migrate");
+  await expect(chooser(page).locator(`[data-dest="month:${month(0)}"]`)).toBeVisible();
+  await expect(chooser(page).locator(`[data-dest="month:${month(1)}"]`)).toBeVisible();
+  await expect(chooser(page).getByTestId("move-collection")).toHaveCount(0);
+  await page.getByTestId("move-overlay").click({ position: { x: 4, y: 4 } });
+  await expect(item(page)).toHaveText("Im Monat ablegen");
+  expect(await entryOf(page, "Im Monat ablegen")).toMatchObject({ id, date: day(-2), type: "task" });
+
+  await act(page, "monthly").click();
+  await chooser(page).locator(`[data-dest="month:${month(0)}"]`).click();
+  await expect(page.getByTestId("migrate-monthly-count")).toHaveText("1 to monthly");
+  await closeReview(page);
+  expect(await entryOf(page, "Im Monat ablegen")).toMatchObject({ id, date: lastDay(0), horizon: "month-task", type: "task" });
+  expect((await stored(page)).traces).toEqual([expect.objectContaining({ entryId: id, date: day(-2), kind: "migrated" })]);
+});
+
+test("the five choices come in the order Daily, Monthly, Future, Collection, Drop, and Move to tomorrow is not one of them", async ({ page }) => {
+  await seed(page, { date: day(-2), title: "Reihenfolge" });
+  await openLog(page);
+  await prompt(page).click();
+  await expect(review(page).locator(".migrate-choice")).toHaveCount(5);
+  expect(await review(page).locator(".migrate-choice").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-action")))).toEqual(["daily", "monthly", "future", "collection", "drop"]);
+  await expect(review(page)).not.toContainText("Move to tomorrow");
+});
+
+test("Collection opens the collection chooser: a pick files the task there as a plain task with a > trace on its day, and the tally says so", async ({ page }) => {
+  const collection = (await (await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Filme" } })).json()).collection.id as string;
+  const id = await seed(page, { date: day(-2), title: "Film sehen" });
+  await openLog(page);
+  await prompt(page).click();
+  await act(page, "collection").click();
+  await expect(page.getByTestId("collection-chooser")).toBeVisible();
+
+  // The veil closes it with no pick: the task is still asked about.
+  await page.getByTestId("collection-overlay").click({ position: { x: 4, y: 4 } });
+  await expect(page.getByTestId("collection-chooser")).toHaveCount(0);
+  await expect(item(page)).toHaveText("Film sehen");
+
+  await act(page, "collection").click();
+  await page.getByTestId("collection-choice").filter({ hasText: "Filme" }).click();
+  await expect(page.getByTestId("migrate-collection-count")).toHaveText("1 moved to a collection");
   await closeReview(page);
 
-  // Move to tomorrow is tomorrow from today, even when the task is from an earlier day. Keep still means today.
-  expect(await entryOf(page, "Auf morgen schieben")).toMatchObject({ id, date: day(1), horizon: "day", type: "task" });
-  expect((await stored(page)).traces).toHaveLength(0);
-  await openLog(page, `?day=${day(-2)}`);
-  await expect(traceRows(page)).toHaveCount(0);
-  await expect(live(page, "Auf morgen schieben")).toHaveCount(0);
+  const filed = await (await page.request.get(`${app.baseUrl}/api/entries?collection=${collection}`)).json();
+  expect(filed.entries).toMatchObject([{ id, type: "task", collectionId: collection }]);
+  expect((await stored(page)).traces).toEqual([expect.objectContaining({ entryId: id, date: day(-2), kind: "migrated" })]);
+  await page.request.delete(`${app.baseUrl}/api/collections/${collection}`);
+});
+
+test("Collection with no collections still opens the chooser, which says so and offers to make one", async ({ page }) => {
+  await seed(page, { date: day(-2), title: "Ohne Sammlung" });
+  await openLog(page);
+  await prompt(page).click();
+  await act(page, "collection").click();
+  await expect(page.getByTestId("collection-chooser")).toBeVisible();
+  await expect(page.getByTestId("collection-choice")).toHaveCount(0);
+  await expect(page.getByTestId("collection-name")).toBeVisible();
+});
+
+test("a task that is not on paper yet can go to a collection too, and keeps being asked once", async ({ page }) => {
+  const collection = (await (await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Ideen" } })).json()).collection.id as string;
+  const id = await seed(page, { date: day(-3), title: "Noch nicht notiert" });
+  await openLog(page);
+  await prompt(page).click();
+  await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 1");
+  await expect(item(page).getByTestId("not-on-paper-mark")).toHaveCount(1);
+  await act(page, "collection").click();
+  await page.getByTestId("collection-choice").filter({ hasText: "Ideen" }).click();
+  await expect(page.getByTestId("migrate-collection-count")).toHaveText("1 moved to a collection");
+  await closeReview(page);
+  expect((await (await page.request.get(`${app.baseUrl}/api/entries?collection=${collection}`)).json()).entries).toMatchObject([{ id }]);
+  await page.request.delete(`${app.baseUrl}/api/collections/${collection}`);
+});
+
+test("the review has no Move to tomorrow choice, and a Daily task is today's, not tomorrow's", async ({ page }) => {
+  const id = await seed(page, { date: day(-2), title: "Nicht morgen" });
+  await openLog(page);
+  await prompt(page).click();
+  await expect(act(page, "daily")).toContainText("Move it to today");
+  await expect(page.getByTestId("migrate-tomorrow")).toHaveCount(0);
+  await act(page, "daily").click();
+  await closeReview(page);
+  expect(await entryOf(page, "Nicht morgen")).toMatchObject({ id, date: day(0) });
 });
 
 test("Drop strikes the task through on its old day: same id, not done, not on today, no trace", async ({ page }) => {
@@ -202,7 +276,7 @@ test("Drop strikes the task through on its old day: same id, not done, not on to
   await expect(row.getByTestId("toggle-done")).toHaveCount(0);
 });
 
-test("Keep all remaining moves every undecided task to today, then shows the summary", async ({ page }) => {
+test("Daily for all remaining moves every undecided task to today, then shows the summary", async ({ page }) => {
   await seed(page, { date: day(-3), title: "Eins" });
   await seed(page, { date: day(-2), title: "Zwei" });
   await seed(page, { date: day(-1), title: "Drei" });
@@ -211,10 +285,11 @@ test("Keep all remaining moves every undecided task to today, then shows the sum
   await expect(item(page)).toHaveText("Eins");
   await act(page, "drop").click();
   await expect(item(page)).toHaveText("Zwei");
-  await review(page).locator("[data-action=keep-all]").click();
+  await expect(review(page).locator("[data-action=daily-all]")).toHaveText("Daily for all remaining");
+  await review(page).locator("[data-action=daily-all]").click();
 
-  await expect(page.getByTestId("migrate-kept")).toHaveText("2 kept");
-  await expect(page.getByTestId("migrate-scheduled")).toHaveText("0 scheduled");
+  await expect(page.getByTestId("migrate-daily-count")).toHaveText("2 to daily");
+  await expect(page.getByTestId("migrate-future-count")).toHaveText("0 to future");
   await expect(page.getByTestId("migrate-dropped")).toHaveText("1 dropped");
   await closeReview(page);
   expect(await entryOf(page, "Eins")).toMatchObject({ date: day(-3), type: "dropped" });
@@ -223,23 +298,34 @@ test("Keep all remaining moves every undecided task to today, then shows the sum
   expect((await stored(page)).traces.map((trace) => trace.kind)).toEqual(["migrated", "migrated"]);
 });
 
-test("the summary counts kept, scheduled and dropped, oldest task first", async ({ page }) => {
-  await seed(page, { date: day(-4), title: "Alt A" });
+test("the summary counts daily, monthly, future, collection and dropped, oldest task first", async ({ page }) => {
+  await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Sammlung" } });
+  await seed(page, { date: day(-5), title: "Alt A" });
+  await seed(page, { date: day(-4), title: "Alt M" });
   await seed(page, { date: day(-3), title: "Alt B" });
+  await seed(page, { date: day(-2), title: "Alt S" });
   await seed(page, { date: day(-1), title: "Alt C" });
   await openLog(page);
   await prompt(page).click();
-  await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 3");
+  await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 5");
   await expect(item(page)).toHaveText("Alt A");
-  await act(page, "keep").click();
-  await expect(item(page)).toHaveText("Alt B");
-  await act(page, "schedule").click();
+  await act(page, "daily").click();
+  await expect(item(page)).toHaveText("Alt M");
+  await act(page, "monthly").click();
   await chooser(page).locator(`[data-dest="month:${month(1)}"]`).click();
+  await expect(item(page)).toHaveText("Alt B");
+  await act(page, "future").click();
+  await chooser(page).locator(`[data-dest="month:${month(1)}"]`).click();
+  await expect(item(page)).toHaveText("Alt S");
+  await act(page, "collection").click();
+  await page.getByTestId("collection-choice").filter({ hasText: "Sammlung" }).click();
   await expect(item(page)).toHaveText("Alt C");
   await act(page, "drop").click();
 
-  await expect(page.getByTestId("migrate-kept")).toHaveText("1 kept");
-  await expect(page.getByTestId("migrate-scheduled")).toHaveText("1 scheduled");
+  await expect(page.getByTestId("migrate-daily-count")).toHaveText("1 to daily");
+  await expect(page.getByTestId("migrate-monthly-count")).toHaveText("1 to monthly");
+  await expect(page.getByTestId("migrate-future-count")).toHaveText("1 to future");
+  await expect(page.getByTestId("migrate-collection-count")).toHaveText("1 moved to a collection");
   await expect(page.getByTestId("migrate-dropped")).toHaveText("1 dropped");
   await closeReview(page);
   await expect(page.locator(".paper-page")).toBeVisible();
@@ -250,7 +336,7 @@ test("closing mid-flow leaves the unreviewed tasks where they were", async ({ pa
   await seed(page, { date: day(-2), title: "Dann" });
   await openLog(page);
   await prompt(page).click();
-  await act(page, "keep").click();
+  await act(page, "daily").click();
   await expect(item(page)).toHaveText("Dann");
   await closeReview(page);
 
@@ -259,7 +345,7 @@ test("closing mid-flow leaves the unreviewed tasks where they were", async ({ pa
   await expect(prompt(page)).toContainText("1 open task from earlier days");
 });
 
-test("an open task 30 days old is in the quiet prompt and the review, and Keep moves it to today with a trace on its old day", async ({ page }) => {
+test("an open task 30 days old is in the quiet prompt and the review, and Daily moves it to today with a trace on its old day", async ({ page }) => {
   const id = await seed(page, { date: day(-30), title: "Lange liegen geblieben" });
   await seed(page, { date: day(-2), title: "Vorgestern offen" });
   await openLog(page);
@@ -267,7 +353,7 @@ test("an open task 30 days old is in the quiet prompt and the review, and Keep m
   await prompt(page).click();
   await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 2");
   await expect(item(page)).toHaveText("Lange liegen geblieben");
-  await act(page, "keep").click();
+  await act(page, "daily").click();
   await expect(item(page)).toHaveText("Vorgestern offen");
   await act(page, "drop").click();
   await closeReview(page);

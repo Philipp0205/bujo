@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 type Item = { id: string; date: string; type: string; horizon?: string; position: number; createdAt: number; isTrace?: boolean };
 type Api = {
-  migrate: { model: { reviewable: (entry: Item, today: string) => boolean; open: (entries: Item[], today: string) => Item[]; tally: (decisions: string[]) => { kept: number; scheduled: number; tomorrow: number; dropped: number } } };
+  migrate: { model: { reviewable: (entry: Item, today: string) => boolean; open: (entries: Item[], today: string) => Item[]; tally: (decisions: string[]) => { daily: number; monthly: number; future: number; collection: number; dropped: number } } };
 };
 
 /** The pure scripts, loaded the way a page loads them: each one hangs itself on window.BujoLog. */
@@ -52,7 +52,7 @@ test("done, notes, events, moved, scheduled and dropped marks, traces, calendar 
   assert.deepEqual(ids(M.open(list, TODAY)), ["legacy"]);
 });
 
-test("reviewable is the rule both sheets share: an open daily task of an earlier day, nothing else", () => {
+test("reviewable is the one rule of the step, also for an entry that is not on paper yet: an open daily task of an earlier day, nothing else", () => {
   assert.equal(M.reviewable(item("a", "2026-11-22"), TODAY), true);
   assert.equal(M.reviewable(item("today", TODAY), TODAY), false);
   assert.equal(M.reviewable(item("future", "2026-11-25"), TODAY), false);
@@ -61,8 +61,8 @@ test("reviewable is the rule both sheets share: an open daily task of an earlier
   assert.equal(M.reviewable(item("trace", "2026-11-22", { isTrace: true }), TODAY), false);
 });
 
-test("tally counts kept, scheduled, tomorrow and dropped", () => {
-  assert.deepEqual({ ...M.tally(["kept", "dropped", "kept", "scheduled", "kept"]) }, { kept: 3, scheduled: 1, tomorrow: 0, dropped: 1 });
-  assert.deepEqual({ ...M.tally(["tomorrow", "kept", "tomorrow"]) }, { kept: 1, scheduled: 0, tomorrow: 2, dropped: 0 });
-  assert.deepEqual({ ...M.tally([]) }, { kept: 0, scheduled: 0, tomorrow: 0, dropped: 0 });
+test("tally counts daily, monthly, future, collection and dropped", () => {
+  assert.deepEqual({ ...M.tally(["daily", "dropped", "daily", "future", "daily"]) }, { daily: 3, monthly: 0, future: 1, collection: 0, dropped: 1 });
+  assert.deepEqual({ ...M.tally(["monthly", "daily", "monthly", "collection"]) }, { daily: 1, monthly: 2, future: 0, collection: 1, dropped: 0 });
+  assert.deepEqual({ ...M.tally([]) }, { daily: 0, monthly: 0, future: 0, collection: 0, dropped: 0 });
 });

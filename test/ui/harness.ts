@@ -24,6 +24,30 @@ export const PINNED_NOW = new Date(2026, 10, 15, 12, 0, 0);
 export async function pinClock(page: Page, options: { ticking?: boolean } = {}): Promise<void> {
   if (options.ticking) await page.clock.install({ time: PINNED_NOW });
   else await page.clock.setFixedTime(PINNED_NOW);
+  await page.addInitScript(repinReminders, { real: reminderValues(new Date()), pinned: reminderValues(PINNED_NOW) });
+}
+
+/** The two log reminders' dismissed values for a moment: the day (monthly nudge) and the month (future nudge). */
+function reminderValues(now: Date): { day: string; month: string } {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  return { day: `${month}-${pad(now.getDate())}`, month };
+}
+
+/**
+ * Moves the reminders that signIn() seeded for the real day over to the pinned day. Without it, once the real month differs from the pinned
+ * one the future-log nudge is due on the pinned page and its sheet covers the log. A value a spec set itself is left alone.
+ */
+function repinReminders(values: { real: { day: string; month: string }; pinned: { day: string; month: string } }): void {
+  const move = (key: string, real: string, pinned: string) => {
+    try {
+      if (localStorage.getItem(key) === real) localStorage.setItem(key, pinned);
+    } catch {
+      /* storage blocked */
+    }
+  };
+  move("bujo-remind-month", values.real.day, values.pinned.day);
+  move("bujo-remind-future", values.real.month, values.pinned.month);
 }
 
 /** A calendar day as YYYY-MM-DD in the local time zone, n days from the pinned today. */

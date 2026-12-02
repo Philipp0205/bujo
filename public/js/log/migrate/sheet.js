@@ -1,8 +1,10 @@
 /*
- * The migration review sheet: the open tasks of earlier days, one at a time, oldest first. Each is kept (moved to today, a > trace
- * stays), scheduled (the move chooser, a < trace stays) or dropped (struck out, same entry). "Keep all remaining" moves the rest to
- * today. It ends with a short tally; when something was decided and the monthly-log nudge is not dismissed for today, the tally also
- * offers to open the monthly log. Closing early leaves the unreviewed tasks where they are. The moves go
+ * The migration step, one sheet: the open tasks of earlier days, one at a time, oldest first, whether or not they are on paper yet (a task in
+ * both groups is asked once; one that is not on paper wears the page mark). Each goes to the daily log (today, a > trace stays), a monthly
+ * log (a > migration, this or next month), the future log (the move chooser, a < trace stays), a collection (the collection chooser, a > trace
+ * stays) or is dropped (struck out, same entry).
+ * "Daily for all remaining" moves the rest to today. It ends with a short tally; when something was decided and the monthly-log nudge is
+ * not dismissed for today, the tally also offers to open the monthly log. Closing early leaves the unreviewed tasks where they are. The moves go
  * through migrate/choices.js and move/pick.js. It reads the "not on paper" list once, only to put the page mark on a task that is
  * not written down yet; without that list it works as before. Needs ak-dom.js, nav/overlays.js, copy.js, dates.js, glyph.js, api.js,
  * paper/model.js, paper/view.js, migrate/model.js, migrate/choices.js, move/pick.js and remind/store.js.
@@ -26,7 +28,7 @@
     return { node: node, sub: sub, body: body, dock: dock };
   }
 
-  /** The open task being asked about: its day, its title (with the page mark when it is not on paper yet) and the three choices. */
+  /** The open task being asked about: its day, its title (with the page mark when it is not on paper yet) and the four choices. */
   function itemView(entry, state, run) {
     var mark = state.off[entry.id] ? [' ', L.paper.view.rowMark()] : [];
     return [
@@ -36,14 +38,15 @@
     ];
   }
 
-  /** The end tally: n kept, n scheduled, n dropped. */
+  /** The end tally: n to daily, monthly, future, a collection, and n dropped. */
   function summaryView(state) {
     var words = L.copy.migrate;
     var count = L.migrate.model.tally(state.decisions);
     return h('ul', { class: 'migrate-tally', 'data-testid': 'migrate-summary' },
-      h('li', { 'data-testid': 'migrate-kept' }, words.kept(count.kept)),
-      h('li', { 'data-testid': 'migrate-scheduled' }, words.scheduled(count.scheduled)),
-      count.tomorrow ? h('li', { 'data-testid': 'migrate-tomorrow' }, words.movedTomorrow(count.tomorrow)) : null,
+      h('li', { 'data-testid': 'migrate-daily-count' }, words.dailyCount(count.daily)),
+      h('li', { 'data-testid': 'migrate-monthly-count' }, words.monthlyCount(count.monthly)),
+      h('li', { 'data-testid': 'migrate-future-count' }, words.futureCount(count.future)),
+      h('li', { 'data-testid': 'migrate-collection-count' }, words.collectionCount(count.collection)),
       h('li', { 'data-testid': 'migrate-dropped' }, words.dropped(count.dropped)));
   }
 
@@ -58,11 +61,11 @@
     return null;
   }
 
-  /** The dock buttons: keep all remaining and Close while asking, Close alone at the end. */
-  function dockOf(entry, state, onKeepAll, onClose) {
+  /** The dock buttons: Daily for all remaining and Close while asking, Close alone at the end. */
+  function dockOf(entry, state, onDailyAll, onClose) {
     var close = h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-action': 'migrate-close', onclick: onClose }, L.copy.migrate.close);
     if (!entry) return [close];
-    var all = h('button', { class: 'ak-btn', type: 'button', 'data-action': 'keep-all', disabled: state.busy, onclick: onKeepAll }, L.copy.migrate.keepAll);
+    var all = h('button', { class: 'ak-btn', type: 'button', 'data-action': 'daily-all', disabled: state.busy, onclick: onDailyAll }, L.copy.migrate.dailyAll);
     return [all, close];
   }
 
@@ -88,7 +91,7 @@
     parts.sub.textContent = entry ? words.progress(state.index + 1, state.ids.length) : empty ? words.emptySub : words.doneSub;
     var content = entry ? itemView(entry, state, actions.run) : empty ? h('p', { class: 'migrate-empty', 'data-testid': 'migrate-empty' }, words.empty) : summaryView(state);
     parts.body.replaceChildren.apply(parts.body, [].concat(content, nudge ? nudge.text : []));
-    parts.dock.replaceChildren.apply(parts.dock, nudge ? nudge.dock : dockOf(entry, state, actions.keepAll, actions.close));
+    parts.dock.replaceChildren.apply(parts.dock, nudge ? nudge.dock : dockOf(entry, state, actions.dailyAll, actions.close));
   }
 
   /** The sheet closed by any route: a monthly-log nudge that was on screen is done for today. */
@@ -113,7 +116,7 @@
     var sheet = null;
     var actions = {
       run: null,
-      keepAll: null,
+      dailyAll: null,
       close: function () { sheet.close(); },
       openMonth: function () { sheet.close(); options.onOpenMonth(); }
     };
@@ -139,15 +142,15 @@
       L.migrate.choices.decide(entry, action, options.today(), { start: function () { state.busy = true; }, done: decided, fail: refused });
     };
 
-    /** Keeps every item not decided yet, one after the other, then shows the tally. A refusal stops there. */
-    actions.keepAll = function () {
+    /** Moves every item not decided yet to today, one after the other, then shows the tally. A refusal stops there. */
+    actions.dailyAll = function () {
       if (state.busy) return;
       state.busy = true;
       var next = function () {
         var entry = current(state, options);
         if (!entry) return Promise.resolve();
         return L.move.pick.move(entry, 'migrate', L.move.model.dayPlace(options.today())).then(function () {
-          state.decisions.push('kept');
+          state.decisions.push('daily');
           state.index += 1;
           return next();
         });

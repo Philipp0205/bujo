@@ -13,7 +13,7 @@ type Live = { id: string; date: string; horizon?: string; title: string };
 type Api = {
   move: {
     model: {
-      options: (line: Line, kind: string, today: string) => { nextMonth: Place | null; months: Place[]; minDay: string };
+      options: (line: Line, kind: string, today: string, both?: boolean) => { nextMonth: Place | null; thisMonth: Place | null; months: Place[]; minDay: string };
       apply: (line: Line, kind: string, target: Place | null) => void;
       tomorrow: (line: Line, today: string) => Place;
       collectionBody: (entry: { type: string }, collectionId: string) => Record<string, unknown>;
@@ -59,6 +59,14 @@ test("options: a migration offers the next monthly log (a month-task, not a futu
   const choices = M.options(line(), "migrate", TODAY);
   assert.deepEqual(plain(choices.nextMonth), { key: "month:2026-12", horizon: "month-task", date: "2026-12-31" });
   assert.deepEqual(plain(choices.months), []);
+});
+
+test("options: the migration step also offers this month's log (a month-task), and a plain migration does not", () => {
+  assert.equal(M.options(line(), "migrate", TODAY).thisMonth, null);
+  assert.deepEqual(plain(M.options(line(), "migrate", TODAY, true).thisMonth), { key: "month:2026-11", horizon: "month-task", date: "2026-11-30" });
+  assert.equal(M.options(line(), "schedule", TODAY, true).thisMonth, null);
+  const inThis = line({ home: "2026-11-30", homeHorizon: "month-task", date: "2026-11-30", horizon: "month-task" });
+  assert.equal(M.options(inThis, "migrate", TODAY, true).thisMonth, null);
 });
 
 test("options: a schedule offers the future-log months after this one only, dated by the last day (February too)", () => {
