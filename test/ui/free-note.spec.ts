@@ -13,7 +13,7 @@ const PNG = Buffer.from(
 );
 const photo = { name: "note.png", mimeType: "image/png", buffer: PNG };
 const PAGE = [line("none", "# Küchengarten, Frühjahr"), line("•", "Beet 2: Rucola und Radieschen"), line("none", "Next: sketch a watering plan.")];
-const MARKDOWN = "# Küchengarten, Frühjahr\n- Beet 2: Rucola und Radieschen\nNext: sketch a watering plan.";
+const MARKDOWN = "- Beet 2: Rucola und Radieschen\nNext: sketch a watering plan.";
 
 test.beforeEach(async ({ page }) => {
   await pinClock(page);

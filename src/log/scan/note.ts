@@ -47,15 +47,41 @@ function headerOf(lines: readonly OcrLine[], fallbackDate: string): { date: stri
   return date ? { date, index } : null;
 }
 
-/** Builds the suggestion for a free-note page. A date header is the note's day and is not part of the text. Pure. */
+/** A comparison key for title matching: marker, case and spacing do not count. */
+function titleKey(text: string): string {
+  return noteTitle(text).toLowerCase();
+}
+
+/** How many opening lines spell out the title (one line, or a wrapped title over several), or 0. */
+function titleSpan(title: string, lines: readonly OcrLine[]): number {
+  const want = titleKey(title);
+  if (want === "") return 0;
+  let got = "";
+  for (let count = 1; count <= lines.length; count++) {
+    got = `${got} ${lines[count - 1].text}`.trim();
+    if (titleKey(got) === want) return count;
+    if (!want.startsWith(titleKey(got))) return 0;
+  }
+  return 0;
+}
+
+/** Drops the lines at the very start that only repeat the title, again and again, so the title is not also the body's first line. Pure. */
+export function stripTitle(title: string, lines: readonly OcrLine[]): OcrLine[] {
+  let rest = lines.filter((line) => line.text.trim() !== "");
+  for (let span = titleSpan(title, rest); span > 0; span = titleSpan(title, rest)) rest = rest.slice(span);
+  return rest;
+}
+
+/** Builds the suggestion for a free-note page. A date header is the note's day and is not part of the text, and the title is kept out of the body. Pure. */
 export function suggestNote(lines: readonly OcrLine[], fallbackDate: string): NoteSuggestion {
   const header = headerOf(lines, fallbackDate);
   const content = lines.filter((_, index) => index !== header?.index);
   const first = content[firstTextIndex(content)];
+  const title = first ? noteTitle(first.text) : "";
   return {
-    title: first ? noteTitle(first.text) : "",
+    title,
     date: header?.date ?? fallbackDate,
     dateFromPage: header !== null,
-    body: linesToMarkdown(content),
+    body: linesToMarkdown(stripTitle(title, content)),
   };
 }

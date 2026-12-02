@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-02-note-title-dup",
+    "date": "2026-12-02",
+    "title": "Scanned notes keep their title once",
+    "bullets": [
+      "A scanned note keeps its title once, not again as the first line of the body."
+    ]
+  },
+  {
     "id": "2026-12-02-plugin-page",
     "date": "2026-12-02",
     "title": "Plugins have their own page",
