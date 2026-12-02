@@ -9,7 +9,7 @@
   P.copy = {
     title: 'Plugins',
     hint: 'Switch features on or off. Saved on this phone only.',
-    settingsHint: 'Switch features on or off on their own page.',
+    settingsHint: 'Switch features on or off from the Plugins page.',
     open: 'Open Plugins',
     back: 'Settings',
     coreTitle: 'Core plugins',
@@ -40,7 +40,7 @@
       newNote: 'New note'
     },
     pageOff: {
-      text: function (title) { return title + ' is switched off. You can turn it on on the Plugins page.'; },
+      text: function (title) { return title + ' is switched off. You can turn it on in Plugins.'; },
       link: 'Open Plugins'
     },
     bulkDelete: {
