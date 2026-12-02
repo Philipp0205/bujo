@@ -129,6 +129,8 @@ export async function openNoteCard(page: Page, title: string): Promise<void> {
 /** The localStorage keys of the two log reminders (public/js/log/remind/store.js). */
 export const REMIND_MONTHLY_KEY = "bujo-remind-month";
 export const REMIND_FUTURE_KEY = "bujo-remind-future";
+export const REMIND_MONTHLY_SNOOZE_KEY = "bujo-remind-month-snooze";
+export const REMIND_FUTURE_SNOOZE_KEY = "bujo-remind-future-snooze";
 
 /** Marks both reminders as dismissed for today and this month, unless a key is already set, so specs that are not about them stay stable. */
 function seedReminders(): void {
