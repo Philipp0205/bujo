@@ -27,8 +27,8 @@ async function seed(page: Page): Promise<void> {
 
 const card = (page: Page) => page.getByTestId("note-row").filter({ hasText: "Wanderkarte" });
 
-test("Settings > Plugins lists Notes with a switch that is on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists Notes with a switch that is on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   const row = page.locator("[data-plugin-id='bujo.notes']");
   await expect(row).toContainText("Notes");
   await expect(row).toContainText("your notes stay saved");
@@ -37,7 +37,7 @@ test("Settings > Plugins lists Notes with a switch that is on", async ({ page })
 
 test("with bujo.notes off a notebook has no New note and no note cards, and with it on again both are back", async ({ page }) => {
   await seed(page);
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await page.locator("[data-plugin-id='bujo.notes']").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
   await expect(page.getByTestId("new-note")).toHaveCount(0);
@@ -45,7 +45,7 @@ test("with bujo.notes off a notebook has no New note and no note cards, and with
   await expect(page.getByTestId("new-collection")).toBeVisible();
   await expect(page.getByTestId("collection-row").filter({ hasText: "Lesestoff" })).toBeVisible();
 
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await page.locator("[data-plugin-id='bujo.notes']").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
   const buttons = page.locator(".notes-actions button");
@@ -69,5 +69,5 @@ test("the backlog-off page has the Backlog heading above the note and the link",
   await page.goto(`${app.baseUrl}/backlog`);
   await expect(page.getByRole("heading", { name: "Backlog", level: 1 })).toBeVisible();
   await expect(page.getByTestId("page-off")).toContainText("Backlog is switched off");
-  await expect(page.getByTestId("page-off").getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByTestId("page-off").getByRole("link", { name: "Open Plugins" })).toHaveAttribute("href", "/plugins");
 });

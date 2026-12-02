@@ -54,7 +54,7 @@ test("with the plugins on the picker shows the collection row, then File into no
 
 test("after a cold Settings load, the picker rows are still labelled Collection and Note", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
-  await expect(page.locator("[data-plugin-id='bujo.notes']")).toBeVisible();
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Kalt gestartet" } });
   await page.locator(".ak-tabbar").getByText("Daily log").click();
   await page.waitForFunction(() => !!document.querySelector(".paper-add"));

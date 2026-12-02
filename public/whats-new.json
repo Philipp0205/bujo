@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-02-plugin-page",
+    "date": "2026-12-02",
+    "title": "Plugins have their own page",
+    "bullets": [
+      "Open Plugins from Settings: core and community sections, each plugin a card with a toggle."
+    ]
+  },
+  {
     "id": "2026-12-02-background-scan",
     "date": "2026-12-02",
     "title": "Scans read in the background",

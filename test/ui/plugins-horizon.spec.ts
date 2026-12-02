@@ -10,8 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-test("Settings > Plugins lists the monthly and future log as Always on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists the monthly and future log as Always on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   const row = page.locator("[data-plugin-id='bujo.horizon']");
   await expect(row).toContainText("Monthly and future log");
   await expect(row.locator("[data-plugin-core='bujo.horizon']")).toHaveText("Always on");
@@ -48,7 +48,7 @@ test("a month task is shown by the Month view the plugin contributes", async ({ 
 
 test("after a cold Settings load, the log opened from the tab bar still labels the switcher Future, Month, Daily", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
-  await expect(page.locator("[data-plugin-id='bujo.horizon']")).toBeVisible();
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await page.locator(".ak-tabbar").getByText("Daily log").click();
   await expect(page.getByTestId("view-switcher").getByRole("button")).toHaveText(["Future", "Month", "Daily"]);
 });

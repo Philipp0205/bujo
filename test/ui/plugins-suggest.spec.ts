@@ -42,8 +42,8 @@ async function stored(page: Page, offset: number): Promise<Array<{ title: string
   return (await response.json()).entries;
 }
 
-test("Settings > Plugins lists the tag and date suggestions with switches that are on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists the tag and date suggestions with switches that are on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await expect(row(page, "bujo.tag-suggest")).toContainText("Tag suggestions");
   await expect(row(page, "bujo.tag-suggest").getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await expect(row(page, "bujo.date-suggest")).toContainText("Date suggestions");

@@ -1,5 +1,5 @@
 /*
- * Plugin copy: every string of Settings > Plugins and of the first-party plugins' manifests, in one place. Plain JS, no build step.
+ * Plugin copy: every string of the Plugins page (and its Settings link) and of the first-party plugins' manifests, in one place. Plain JS, no build step.
  */
 (function () {
   'use strict';
@@ -9,10 +9,15 @@
   P.copy = {
     title: 'Plugins',
     hint: 'Switch features on or off. Saved on this phone only.',
+    settingsHint: 'Switch features on or off on their own page.',
+    open: 'Open Plugins',
+    back: 'Settings',
+    coreTitle: 'Core plugins',
+    communityTitle: 'Community plugins',
+    communityEmpty: 'No community plugins yet.',
     on: 'On',
     off: 'Off',
     alwaysOn: 'Always on',
-    version: function (n) { return 'Version ' + n; },
     toggleLabel: function (name) { return name + ' on or off'; },
     theme: { name: 'Theme', description: 'Light, dark or follow the phone.' },
     font: { name: 'Font', description: 'The handwriting font of the paper.' },
@@ -35,8 +40,8 @@
       newNote: 'New note'
     },
     pageOff: {
-      text: function (title) { return title + ' is switched off. You can turn it on in Settings > Plugins.'; },
-      link: 'Open Settings'
+      text: function (title) { return title + ' is switched off. You can turn it on on the Plugins page.'; },
+      link: 'Open Plugins'
     },
     bulkDelete: {
       name: 'Bulk delete',

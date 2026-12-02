@@ -72,6 +72,8 @@ const APP_PAGES: Record<string, string> = {
   "/backlog.html": "/backlog.html",
   "/notes": "/notes.html",
   "/notes.html": "/notes.html",
+  "/plugins": "/plugins.html",
+  "/plugins.html": "/plugins.html",
   "/scan": "/scan.html",
   "/scan.html": "/scan.html",
   "/settings": "/settings.html",

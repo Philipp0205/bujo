@@ -1,5 +1,5 @@
 /*
- * The note a standalone page shows when its view plugin is switched off: one short paper line and a link to Settings, in place of
+ * The note a standalone page shows when its view plugin is switched off: one short paper line and a link to the Plugins page, in place of
  * booting the page. Needs ak-dom.js and plugins/copy.js.
  */
 (function () {
@@ -13,7 +13,7 @@
     root.replaceChildren(AppKit.h('div', { class: 'bj-head' }, AppKit.h('h1', { class: 'ak-large-title' }, title)),
       AppKit.h('div', { class: 'bj-state bj-off', 'data-testid': 'page-off' },
       AppKit.h('p', { class: 'bj-note' }, copy.text(title)),
-      AppKit.h('a', { class: 'bj-link', href: '/settings', 'data-nav': 'settings' }, copy.link)));
+      AppKit.h('a', { class: 'bj-link', href: '/plugins' }, copy.link)));
   }
 
   P.offPage = { show: show };

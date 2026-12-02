@@ -19,8 +19,8 @@ async function switchOff(page: Page, id: string): Promise<void> {
 
 const row = (page: Page, id: string) => page.locator(`[data-plugin-id='${id}']`);
 
-test("Settings > Plugins lists the notebook page list and the backlog with switches that are on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists the notebook page list and the backlog with switches that are on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await expect(row(page, "bujo.index")).toContainText("Notebook page list");
   await expect(row(page, "bujo.index").getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await expect(row(page, "bujo.backlog")).toContainText("Backlog");
@@ -28,7 +28,7 @@ test("Settings > Plugins lists the notebook page list and the backlog with switc
 });
 
 test("with bujo.index off a notebook has no page list row, and with it on again the page list opens", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.index").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
   await expect(page.getByTestId("open-index")).toBeVisible();
@@ -36,7 +36,7 @@ test("with bujo.index off a notebook has no page list row, and with it on again 
   await expect(page.getByTestId("index-grid")).toBeVisible();
   await expect(page.getByTestId("open-page-list")).toHaveCount(0);
 
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.index").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
   await openIndexPage(page);
@@ -50,7 +50,7 @@ test("with bujo.backlog off /backlog shows the switched-off note, and the scan p
   await switchOff(page, "bujo.backlog");
   await page.goto(`${app.baseUrl}/backlog`);
   await expect(page.getByTestId("page-off")).toContainText("Backlog is switched off");
-  await expect(page.getByTestId("page-off").getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByTestId("page-off").getByRole("link", { name: "Open Plugins" })).toHaveAttribute("href", "/plugins");
   await expect(page.locator("li.ak-row")).toHaveCount(0);
   await page.goto(`${app.baseUrl}/scan`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, pinnedDay, pinnedMonth, REMIND_FUTURE_KEY, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -36,17 +36,50 @@ async function selectOne(page: Page, title: string): Promise<void> {
 
 const plugin = (page: Page) => page.locator("[data-plugin-id='bujo.bulk-delete']");
 
-test("Settings > Plugins lists the plugin with name, description, version and a switch that is on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
-  await expect(page.getByRole("heading", { name: "Plugins", level: 2 })).toBeVisible();
+test("the Plugins page lists the plugin with name, description and a switch that is on, and no version", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await expect(plugin(page)).toContainText("Bulk delete");
   await expect(plugin(page)).toContainText("Delete several entries");
-  await expect(plugin(page)).toContainText("Version 1");
+  await expect(plugin(page)).not.toContainText("Version");
   await expect(plugin(page).getByRole("switch")).toHaveAttribute("aria-checked", "true");
 });
 
-test("switching bulk delete off removes Delete from the select bar, and on brings it back", async ({ page }) => {
+test("the Plugins page has both section headings, a two-column grid and the community empty state", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
+  await expect(page.getByRole("heading", { name: "Plugins", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Core plugins", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Community plugins", level: 2 })).toBeVisible();
+  await expect(page.locator("[data-empty=community]")).toHaveText("No community plugins yet.");
+  const cards = page.locator("[data-list=core] > [data-plugin-id]");
+  expect(await cards.count()).toBeGreaterThan(4);
+  const lefts = await cards.evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().left)));
+  expect(new Set(lefts).size).toBe(2);
+  const box = (await cards.first().boundingBox())!;
+  expect(box.width).toBeLessThan(195);
+});
+
+test("a toggleable card keeps its choice after a reload", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
+  await plugin(page).getByRole("switch").click();
+  await expect(plugin(page).getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await page.reload();
+  await expect(plugin(page).getByRole("switch")).toHaveAttribute("aria-checked", "false");
+});
+
+test("Settings has a link to the Plugins page instead of the plugin switches, and the link opens it", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
+  await expect(page.locator("[data-plugin-id]")).toHaveCount(0);
+  await expect(page.locator("[data-action=toggle-plugin]")).toHaveCount(0);
+  await page.locator("[data-action=open-plugins]").click();
+  await expect(page).toHaveURL(/\/plugins$/);
+  await expect(page.getByRole("heading", { name: "Core plugins", level: 2 })).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+});
+
+test("switching bulk delete off removes Delete from the select bar, and on brings it back", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await plugin(page).getByRole("switch").click();
   await expect(plugin(page).getByRole("switch")).toHaveAttribute("aria-checked", "false");
 
@@ -54,7 +87,7 @@ test("switching bulk delete off removes Delete from the select bar, and on bring
   await expect(page.locator("[data-action=select-copy]")).toBeVisible();
   await expect(page.getByTestId("select-delete")).toHaveCount(0);
 
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await expect(plugin(page).getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await plugin(page).getByRole("switch").click();
   await expect(plugin(page).getByRole("switch")).toHaveAttribute("aria-checked", "true");
@@ -74,8 +107,8 @@ const sectionOrder = (page: Page) =>
   page.locator("#app > section").evaluateAll((nodes) =>
     nodes.map((node) => (node as HTMLElement).dataset.section ?? node.querySelector("[data-card]")?.getAttribute("data-card") ?? node.querySelector("[data-action]")?.getAttribute("data-action") ?? "?"));
 
-test("Settings > Plugins shows theme and font as Always on, and sound and haptics with a switch", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("the Plugins page shows theme and font as Always on, and sound and haptics with a switch", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   for (const id of ["bujo.theme", "bujo.font"]) {
     await expect(row(page, id).locator(`[data-plugin-core='${id}']`)).toHaveText("Always on");
     await expect(row(page, id).getByRole("switch")).toHaveCount(0);
@@ -90,24 +123,31 @@ test("the settings sections keep their order", async ({ page }) => {
   expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "new-token-form", "whats-new", "sign-out"]);
 });
 
-test("switching sound and haptics off removes its section at once, and on brings it back", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("switching sound and haptics off on the Plugins page removes its settings section, and on brings it back", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.feel").getByRole("switch").click();
+  await expect(row(page, "bujo.feel").getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await page.goto(`${app.baseUrl}/settings`);
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await expect(page.locator("[data-section=feel]")).toHaveCount(0);
   expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "plugins", "new-token-form", "whats-new", "sign-out"]);
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.feel").getByRole("switch").click();
+  await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=feel]")).toBeVisible();
 });
 
 test("with bujo.feel off, a done tick never vibrates even when the stored choice is on", async ({ page }) => {
   await pinClock(page);
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
-  await page.addInitScript((key) => {
+  // The future-log nudge is marked as seen for the pinned month, so its sheet never sits over the tick.
+  await page.addInitScript(([key, remind, month]) => {
     localStorage.setItem(key, "on");
+    localStorage.setItem(remind, month);
     const calls: number[] = [];
     (window as unknown as { __vib: number[] }).__vib = calls;
     navigator.vibrate = (ms) => (calls.push(Number(ms)), true);
-  }, FEEL_KEY);
+  }, [FEEL_KEY, REMIND_FUTURE_KEY, pinnedMonth(0)]);
   const vibrations = () => page.evaluate(() => (window as unknown as { __vib: number[] }).__vib.length);
   const tick = async (title: string) => {
     const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title } });
@@ -119,38 +159,44 @@ test("with bujo.feel off, a done tick never vibrates even when the stored choice
     await expect(entry.locator(".ink-bullet")).toHaveAttribute("data-glyph", "done");
   };
 
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.feel").getByRole("switch").click();
   await tick("Still");
   expect(await vibrations()).toBe(0);
 
-  await page.goto(`${app.baseUrl}/settings`);
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.feel").getByRole("switch").click();
   await tick("Laut");
   expect(await vibrations()).toBe(1);
 });
 
-test("Settings > Plugins shows What's new as Always on, and Agent tokens with a switch that is on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("the Plugins page shows What's new as Always on, and Agent tokens with a switch that is on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await expect(row(page, "bujo.whats-new").locator("[data-plugin-core='bujo.whats-new']")).toHaveText("Always on");
   await expect(row(page, "bujo.whats-new").getByRole("switch")).toHaveCount(0);
   await expect(row(page, "bujo.agent-tokens")).toContainText("Agent tokens");
   await expect(row(page, "bujo.agent-tokens").getByRole("switch")).toHaveAttribute("aria-checked", "true");
 });
 
-test("switching Agent tokens off removes its section at once and after a reload, and on brings it back", async ({ page }) => {
+test("switching Agent tokens off on the Plugins page removes its settings section, also after a reload, and on brings it back", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-card=new-token-form]")).toBeVisible();
+  await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.agent-tokens").getByRole("switch").click();
+  await page.goto(`${app.baseUrl}/settings`);
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await expect(page.locator("[data-card=new-token-form]")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Agent tokens", level: 2 })).toHaveCount(0);
   expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "whats-new", "sign-out"]);
 
   await page.reload();
-  await expect(row(page, "bujo.agent-tokens").getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await expect(page.locator("[data-card=new-token-form]")).toHaveCount(0);
 
+  await page.goto(`${app.baseUrl}/plugins`);
+  await expect(row(page, "bujo.agent-tokens").getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await row(page, "bujo.agent-tokens").getByRole("switch").click();
+  await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-card=new-token-form]")).toBeVisible();
   expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "new-token-form", "whats-new", "sign-out"]);
 });
