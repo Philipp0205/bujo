@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-02-remind-snooze",
+    "date": "2026-12-02",
+    "title": "Snooze the log reminders",
+    "bullets": [
+      "The future log and monthly log reminders now have Remind me later.",
+      "Choose next month or pick a date up to 90 days ahead; it shows once, then it is gone."
+    ]
+  },
+  {
     "id": "2026-12-02-note-title-dup",
     "date": "2026-12-02",
     "title": "Scanned notes keep their title once",

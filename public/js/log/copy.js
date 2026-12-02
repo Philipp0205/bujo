@@ -139,6 +139,15 @@
       dropped: function (count) { return count + ' dropped'; }
     },
     remind: {
+      snooze: {
+        action: 'Remind me later',
+        prompt: 'Remind me again',
+        nextMonth: 'Next month',
+        pick: 'Pick a date',
+        dateLabel: 'Remind me on',
+        confirm: 'Remind me',
+        outOfRange: 'Pick a day from tomorrow up to 90 days ahead.'
+      },
       monthly: {
         text: 'Migration is done. Take a look at the monthly log too.',
         open: 'Open the monthly log',

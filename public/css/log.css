@@ -795,6 +795,26 @@ html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted
 .migrate-tally { margin: 0; padding: 0 16px 0 var(--text-col); }
 .remind-text { margin-top: 24px; color: var(--paper-ink); font: italic var(--text-weight) 18px/24px var(--font-text); }
 .sheet-remind .remind-text { margin-top: 0; }
+/* The snooze choice: a date field with the bounds message under it; the confirm button sits in the dock. */
+.remind-pick { margin: 16px 16px 0 var(--text-col); }
+.remind-pick[hidden], .remind-error[hidden] { display: none; }
+.sheet-migrate .ak-sheet-dock .ak-btn[hidden] { display: none; }
+.remind-date {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
+  border-radius: 8px;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  font: var(--text-weight) 17px/22px var(--font-text);
+}
+html.ak-base .remind-date:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
+.remind-error { margin: 8px 0 0; color: var(--paper-ink); font: italic var(--text-weight) 15px/20px var(--font-text); }
 .migrate-day { color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
 .migrate-title {
   margin-bottom: 24px;

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { pinClock, REMIND_FUTURE_KEY, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, REMIND_FUTURE_KEY, REMIND_FUTURE_SNOOZE_KEY, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 import { choose, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -69,6 +69,7 @@ test("with bujo.remind off, the first open of a month shows no future-log nudge"
   await expect(page.getByTestId("view-daily")).toBeVisible();
   await page.waitForTimeout(300);
   await expect(page.getByTestId("remind-future")).toHaveCount(0);
+  expect(await page.evaluate((key) => localStorage.getItem(key), REMIND_FUTURE_SNOOZE_KEY)).toBeNull();
 });
 
 test("with bujo.remind on, the same first open shows the nudge", async ({ page }) => {

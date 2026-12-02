@@ -4,10 +4,10 @@
  * log (a > migration, this or next month), the future log (the move chooser, a < trace stays), a collection (the collection chooser, a > trace
  * stays) or is dropped (struck out, same entry).
  * "Daily for all remaining" moves the rest to today. It ends with a short tally; when something was decided and the monthly-log nudge is
- * not dismissed for today, the tally also offers to open the monthly log. Closing early leaves the unreviewed tasks where they are. The moves go
+ * not dismissed or snoozed for today, the tally also offers to open the monthly log, or to be reminded later (next month or a picked date). Closing early leaves the unreviewed tasks where they are. The moves go
  * through migrate/choices.js and move/pick.js. It reads the "not on paper" list once, only to put the page mark on a task that is
  * not written down yet; without that list it works as before. Needs ak-dom.js, nav/overlays.js, copy.js, dates.js, glyph.js, api.js,
- * paper/model.js, paper/view.js, migrate/model.js, migrate/choices.js, move/pick.js and remind/store.js.
+ * paper/model.js, paper/view.js, migrate/model.js, migrate/choices.js, move/pick.js, remind/store.js and remind/snooze-view.js.
  * options: entries() the entries on screen, today(), onOpenMonth() called after the sheet is closed.
  */
 (function () {
@@ -69,16 +69,24 @@
     return [all, close];
   }
 
-  /** The monthly-log nudge under the tally: one line of text, and in the dock the button that opens it and a quiet Not now. */
+  /** The monthly-log nudge under the tally: one line of text, and in the dock the button that opens it, Remind me later and a quiet Not now. */
   function nudgeParts(actions) {
     var words = L.copy.remind.monthly;
     return {
       text: h('p', { class: 'remind-text', 'data-testid': 'remind-monthly' }, words.text),
       dock: [
         h('button', { class: 'ak-btn', type: 'button', 'data-testid': 'remind-monthly-open', onclick: actions.openMonth }, words.open),
+        h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-testid': 'remind-monthly-snooze', onclick: actions.askSnooze }, L.copy.remind.snooze.action),
         h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-testid': 'remind-monthly-later', onclick: actions.close }, words.later)
       ]
     };
+  }
+
+  /** The nudge to show under the tally: the snooze choice once Remind me later was tapped, else the nudge itself. */
+  function nudgeView(state, options, actions) {
+    if (!state.snoozing) return nudgeParts(actions);
+    var choice = L.remind.snoozeView.build({ today: options.today(), onPick: actions.snooze });
+    return { text: choice.body, dock: choice.dock };
   }
 
   /** Redraws the sheet for the state: the item, the empty note or the tally (with the monthly-log nudge after a finished migration). */
@@ -86,8 +94,9 @@
     var words = L.copy.migrate;
     var entry = current(state, options);
     var empty = state.ids.length === 0;
-    var nudge = !entry && !empty && state.decisions.length > 0 && L.remind.store.monthlyDue(options.today()) ? nudgeParts(actions) : null;
+    var nudge = !entry && !empty && state.decisions.length > 0 && L.remind.store.monthlyDue(options.today()) ? nudgeView(state, options, actions) : null;
     state.nudged = !!nudge;
+    if (nudge) L.remind.store.shownMonthly();
     parts.sub.textContent = entry ? words.progress(state.index + 1, state.ids.length) : empty ? words.emptySub : words.doneSub;
     var content = entry ? itemView(entry, state, actions.run) : empty ? h('p', { class: 'migrate-empty', 'data-testid': 'migrate-empty' }, words.empty) : summaryView(state);
     parts.body.replaceChildren.apply(parts.body, [].concat(content, nudge ? nudge.text : []));
@@ -111,13 +120,15 @@
 
   /** Opens the sheet over the log. Returns the kit's handle, or null when another sheet is open. */
   function open(options) {
-    var state = { ids: L.migrate.model.open(options.entries(), options.today()).map(function (entry) { return entry.id; }), index: 0, decisions: [], busy: false, off: {}, closed: false };
+    var state = { ids: L.migrate.model.open(options.entries(), options.today()).map(function (entry) { return entry.id; }), index: 0, decisions: [], busy: false, off: {}, closed: false, snoozing: false };
     var parts = shell();
     var sheet = null;
     var actions = {
       run: null,
       dailyAll: null,
       close: function () { sheet.close(); },
+      askSnooze: function () { state.snoozing = true; paint(parts, state, options, actions); },
+      snooze: function (day) { L.remind.store.snoozeMonthly(options.today(), day); sheet.close(); },
       openMonth: function () { sheet.close(); options.onOpenMonth(); }
     };
 
