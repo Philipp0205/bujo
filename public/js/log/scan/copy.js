@@ -179,7 +179,6 @@
       /** The accessible names of the small hand-drawn button at the end of the note line. */
       unmatch: 'Not the same',
       rematch: 'Match again',
-      noLines: 'No lines were read from this page.',
       applying: 'Applying\u2026',
       /** The faint line of a matched entry the paper puts in another place: a rescan moves it. */
       movesTo: function (position) { return 'moves to position ' + position; },

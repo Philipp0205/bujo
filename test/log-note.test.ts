@@ -8,7 +8,7 @@ import { demoSource } from "../src/caldav/source.ts";
 import { loadCalDavConfig } from "../src/caldav/config.ts";
 import { openDb } from "../src/db.ts";
 import { createEntryStore } from "../src/log/store.ts";
-import { linesToMarkdown, noteTitle, suggestNote } from "../src/log/scan/note.ts";
+import { linesToMarkdown, noteTitle, stripTitle, suggestNote } from "../src/log/scan/note.ts";
 import { BODY_MAX, checkEntryPatch, checkNewEntry } from "../src/log/validation.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { createSyncService } from "../src/sync/service.ts";
@@ -39,14 +39,30 @@ test("linesToMarkdown joins the OCR lines with newlines, prefixes bullets and dr
 
 test("suggestNote: title from the first line, header date taken out of the text, fallback day otherwise", () => {
   const withHeader = suggestNote([line("none", "20.11.2026"), line("none", "## Kompost"), line("•", "umschichten")], "2026-11-01");
-  assert.deepEqual(withHeader, { title: "Kompost", date: DAY, dateFromPage: true, body: "## Kompost\n- umschichten" });
+  assert.deepEqual(withHeader, { title: "Kompost", date: DAY, dateFromPage: true, body: "- umschichten" });
 
   const plain = suggestNote([line("none", "Ein Gedanke"), line("none", "zweite Zeile")], "2026-11-01");
-  assert.deepEqual(plain, { title: "Ein Gedanke", date: "2026-11-01", dateFromPage: false, body: "Ein Gedanke\nzweite Zeile" });
+  assert.deepEqual(plain, { title: "Ein Gedanke", date: "2026-11-01", dateFromPage: false, body: "zweite Zeile" });
 
   const empty = suggestNote([line("none", "  ")], "2026-11-01");
   assert.deepEqual(empty, { title: "", date: "2026-11-01", dateFromPage: false, body: "" });
   assert.equal(suggestNote([line("none", "#")], "2026-11-01").title, "");
+});
+
+test("suggestNote keeps the title out of the body when the page repeats it at the start", () => {
+  const body = (lines: ReturnType<typeof line>[]) => suggestNote(lines, "2026-11-01").body;
+  assert.equal(body([line("none", "Good morning sun shine"), line("none", "Good morning sun shine"), line("none", "Woke up early")]), "Woke up early");
+  assert.equal(body([line("none", "Good morning sun shine"), line("none", "GOOD  MORNING sun   SHINE"), line("none", "Woke up early")]), "Woke up early");
+  assert.equal(body([line("none", "Good morning sun shine"), line("none", "Woke up early")]), "Woke up early");
+  assert.equal(body([line("none", "Good morning sun shine"), line("none", "Good morning sun shine")]), "");
+  assert.equal(body([line("none", "Good morning sun shine"), line("none", "Different line"), line("none", "Good morning sun shine")]), "Different line\nGood morning sun shine");
+});
+
+test("stripTitle drops a wrapped title over the first lines and leaves other openings", () => {
+  const wrapped = [line("none", "Good morning"), line("none", "sun SHINE"), line("none", "Woke up early")];
+  assert.deepEqual(stripTitle("Good morning sun shine", wrapped), [wrapped[2]]);
+  const other = [line("none", "Good morning"), line("none", "Something else")];
+  assert.deepEqual(stripTitle("Good morning sun shine", other), other);
 });
 
 test("checks: body is optional, blank means none, long or binary text is refused", () => {
@@ -130,7 +146,7 @@ test("POST /api/log/scan/note: answers a suggestion and writes nothing; a failin
       ocr.setLines([line("none", "# Küchengarten, Frühjahr"), line("•", "Beet 2: Rucola")]);
       const ok = await post("?date=2026-11-19", signed.headers);
       assert.equal(ok.status, 200);
-      assert.deepEqual((await ok.json()).note, { title: "Küchengarten, Frühjahr", date: "2026-11-19", dateFromPage: false, body: "# Küchengarten, Frühjahr\n- Beet 2: Rucola" });
+      assert.deepEqual((await ok.json()).note, { title: "Küchengarten, Frühjahr", date: "2026-11-19", dateFromPage: false, body: "- Beet 2: Rucola" });
       assert.equal(ocr.requests.length, 1);
       const entries = await api(base, "GET", "/api/entries?from=2026-10-01&to=2026-12-31", { headers: signed.headers });
       assert.deepEqual(entries.json.entries, []);

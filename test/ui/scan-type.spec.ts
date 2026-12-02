@@ -69,7 +69,7 @@ test("a free-form page scanned with default settings opens on the note type, and
   await expect(noteSheet(page)).toHaveCount(0);
   const stored = await entriesAround(page);
   expect(stored.map((entry) => entry.type)).toEqual(["note"]);
-  expect(stored[0].body).toBe("Reading list\n- Dune\n- Solaris");
+  expect(stored[0].body).toBe("- Dune\n- Solaris");
   // The note stands on its own: the person lands on the Notes tab and the day of the log has no such row.
   await expect(page.getByTestId("notebook-row").first()).toBeVisible();
   const onDay = await page.request.get(`${app.baseUrl}/api/entries?from=${day(-3)}&to=${day(3)}`);
@@ -88,7 +88,8 @@ test("a bullet page opens on the log type, and flipping it to note shows the not
   await expect(review(page)).toHaveCount(0);
   await expect(typeOf(page)).toHaveAttribute("data-value", "collection");
   await expect(picker(page)).toHaveAttribute("data-source", "picked");
-  await expect(noteSheet(page).locator('[data-field="body"]')).toHaveValue("- Brot kaufen\n- Post abholen");
+  await expect(noteSheet(page).locator('[data-field="title"]')).toHaveValue("Brot kaufen");
+  await expect(noteSheet(page).locator('[data-field="body"]')).toHaveValue("- Post abholen");
   expect(ocrCalls() - before).toBe(1);
 
   await noteSheet(page).locator("[data-action=save-note]").click();

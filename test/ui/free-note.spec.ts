@@ -13,7 +13,7 @@ const PNG = Buffer.from(
 );
 const photo = { name: "note.png", mimeType: "image/png", buffer: PNG };
 const PAGE = [line("none", "# Küchengarten, Frühjahr"), line("•", "Beet 2: Rucola und Radieschen"), line("none", "Next: sketch a watering plan.")];
-const MARKDOWN = "# Küchengarten, Frühjahr\n- Beet 2: Rucola und Radieschen\nNext: sketch a watering plan.";
+const MARKDOWN = "- Beet 2: Rucola und Radieschen\nNext: sketch a watering plan.";
 
 test.beforeEach(async ({ page }) => {
   await pinClock(page);
@@ -69,6 +69,15 @@ test("a free-note photo reaches the review with the transcribed markdown, and no
   expect(JSON.stringify(await notes.json())).not.toContain("Küchengarten");
   const collections = await page.request.get(`${app.baseUrl}/api/collections`);
   expect(JSON.stringify(await collections.json())).not.toContain("Küchengarten");
+});
+
+test("the scanned title shows once: the body does not repeat it as its first line", async ({ page }) => {
+  app.ocr.setLines([line("none", "Good morning sun shine"), line("none", "Woke up early and walked to the lake.")]);
+  await scanNote(page);
+  await expect(sheet(page).locator('[data-field="title"]')).toHaveValue("Good morning sun shine");
+  const body = await sheet(page).locator('[data-field="body"]').inputValue();
+  expect(body).toBe("Woke up early and walked to the lake.");
+  expect(body.toLowerCase()).not.toContain("good morning");
 });
 
 test("the gallery input reaches the note review too", async ({ page }) => {
