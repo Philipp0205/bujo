@@ -10,8 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-test("Settings > Plugins lists Calendar events as Always on with no switch", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists Calendar events as Always on with no switch", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   const row = page.locator("[data-plugin-id='bujo.calendar']");
   await expect(row).toContainText("Calendar events");
   await expect(row.locator("[data-plugin-core='bujo.calendar']")).toHaveText("Always on");

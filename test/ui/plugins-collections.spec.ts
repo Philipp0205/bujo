@@ -10,8 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-test("Settings > Plugins lists Collections as Always on with no switch", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists Collections as Always on with no switch", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   const row = page.locator("[data-plugin-id='bujo.collections']");
   await expect(row).toContainText("Collections");
   await expect(row.locator("[data-plugin-core='bujo.collections']")).toHaveText("Always on");
@@ -29,7 +29,7 @@ test("the start row shows New note then New collection, and New collection asks 
 
 test("after a cold Settings load, the Notes tab's New collection button still has its label", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
-  await expect(page.locator("[data-plugin-id='bujo.collections']")).toBeVisible();
+  await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await page.locator(".ak-tabbar").getByText("Notes").click();
   await openNotebook(page);
   await expect(page.getByTestId("new-collection")).toHaveText("New collection");

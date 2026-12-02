@@ -19,9 +19,9 @@
  *
  * @typedef {Object} Manifest
  * @property {string} id            dotted lower-case id, for example "bujo.bulk-delete"
- * @property {string} name          shown in Settings > Plugins
+ * @property {string} name          shown on the Plugins page
  * @property {number} version       whole number, bumped on each release
- * @property {string} description   one line, shown in Settings > Plugins
+ * @property {string} description   one line, shown on the Plugins page
  * @property {string[]} permissions what the plugin may do; "network" is the only one so far and is off unless listed
  * @property {boolean} [core]       always on: a saved "off" is ignored and it cannot be switched off
  * @property {Contributes} contributes

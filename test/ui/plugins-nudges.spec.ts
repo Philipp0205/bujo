@@ -53,8 +53,8 @@ async function scanNumber(page: Page, number: number, physical: number): Promise
   await expect(review(page)).toHaveCount(0);
 }
 
-test("Settings > Plugins lists the future-log and missed-page reminders with switches that are on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
+test("Plugins page lists the future-log and missed-page reminders with switches that are on", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/plugins`);
   await expect(row(page, "bujo.remind")).toContainText("Future log reminder");
   await expect(row(page, "bujo.remind").getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await expect(row(page, "bujo.gap")).toContainText("Missed page reminder");
