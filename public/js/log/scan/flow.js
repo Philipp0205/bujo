@@ -65,11 +65,12 @@
     return { draft: null, note: null, match: null, photo: null, shrunk: null, file: file, guess: null, type: 'log', noteKind: null, state: null, sheet: null, status: 'failed', error: error.message, noteValues: null };
   }
 
-  /** What is wrong with an answer that has nothing to review (no lines, no text), as a message; '' when it is fine. */
+  /** What is wrong with an answer that has nothing to review (no lines and no text), as a message; '' when it is fine.
+   * A one-line page has its line as the note title and an empty body, so titled lines alone are enough to review. */
   function answerProblem(answer) {
-    if (!answer.draft.items.length) return L.copy.scan.review.noLines;
-    if (!answer.note.body.trim()) return L.copy.scan.note.noText;
-    return '';
+    var titled = answer.draft.items.some(function (item) { return item.title.trim() !== ''; });
+    if (titled || answer.note.body.trim()) return '';
+    return L.copy.scan.note.noText;
   }
 
   /** Reads one photo once, for the Try again of a failed page. Resolves with a page that holds both readings (log lines and note), or rejects with a message.

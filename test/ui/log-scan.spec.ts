@@ -532,3 +532,12 @@ test("a struck-through line is left out of the review, and applying leaves a mat
   await expect(logRow(page, "Alte Idee")).toHaveCount(0);
   await expect(logRow(page, "Kerzen holen")).toHaveAttribute("data-type", "task");
 });
+
+test("a daily page of only a date header and one task still opens the log review, with the task once in the row", async ({ page }) => {
+  await scanPage(page, [headerLine(day(0)), line("•", "Einzige Aufgabe", 0.9, 1)]);
+
+  await expect(review(page)).toBeVisible();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).nth(0).locator('[data-field="title"]')).toHaveValue("Einzige Aufgabe");
+  await expect(page.getByTestId("scanq-reason")).toHaveCount(0);
+});

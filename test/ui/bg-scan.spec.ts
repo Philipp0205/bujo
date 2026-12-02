@@ -270,7 +270,7 @@ test("a page with no lines fails the scan in the pill instead of opening an empt
   await expect(scanPill(page)).toHaveAttribute("data-state", "ready");
   await reviewButton(page).click();
   await expect(scanPill(page)).toHaveAttribute("data-state", "failed");
-  await expect(page.getByTestId("scanq-reason")).toHaveText("No lines were read from this page.");
+  await expect(page.getByTestId("scanq-reason")).toHaveText("No text was read from this page.");
   await expect(review(page)).toHaveCount(0);
   expect(await stored(page)).toBe(1);
 });
