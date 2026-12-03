@@ -106,5 +106,10 @@
     return sheet;
   }
 
-  N.overlays = { open: open, release: release, restore: restore, whenSettled: whenSettled, showSheet: showSheet };
+  /** True while any layer is open (a registered one, or a kit sheet still on screen; one sliding out does not count, the kit takes a new sheet then). Read only: others use it to wait instead of opening over it. */
+  function busy() {
+    return layers.length > 0 || !!document.querySelector('.ak-sheet-layer:not(.ak-closing)');
+  }
+
+  N.overlays = { open: open, release: release, restore: restore, whenSettled: whenSettled, showSheet: showSheet, busy: busy };
 })();

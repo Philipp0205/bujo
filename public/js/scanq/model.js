@@ -127,7 +127,26 @@
     return { state: 'idle', job: null, count: 0, same: 0, reviewing: reviewing };
   }
 
+  /**
+   * The notice of a finished scan while a sheet or dialog may be open. heldId is the scan whose notice is waiting (or null). Returns
+   * { notify, held }: notify is the job to show the notice for now (or null), held is the id still waiting. A scan that is no longer
+   * ready or failed (reviewed, discarded, retried) loses its notice, and nothing shows while busy.
+   */
+  function settleNotice(heldId, busy, jobs) {
+    if (!heldId) return { notify: null, held: null };
+    var job = jobs.filter(function (item) { return item.id === heldId; })[0];
+    if (!job || (job.status !== 'ready' && job.status !== 'failed')) return { notify: null, held: null };
+    return busy ? { notify: null, held: heldId } : { notify: job, held: null };
+  }
+
+  /** The oldest ready scan of a kind, and how many of that kind are ready: what the daily log offers to review. { job: null, count: 0 } when none. */
+  function readyOf(jobs, kind) {
+    var ready = sorted(jobs).filter(function (job) { return job.status === 'ready' && job.kind === kind; });
+    return { job: ready[0] || null, count: ready.length };
+  }
+
   Q.model = {
+    settleNotice: settleNotice, readyOf: readyOf,
     MAX_JOBS: MAX_JOBS, MAX_BYTES: MAX_BYTES, DRAFT_TTL_MS: DRAFT_TTL_MS, nextOrder: nextOrder, sorted: sorted, create: create, admit: admit, next: next, recover: recover,
     start: start, finish: finish, fail: fail, retry: retry, review: review, isStale: isStale, expire: expire, reasonOf: reasonOf, summary: summary
   };

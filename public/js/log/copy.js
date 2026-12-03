@@ -215,6 +215,9 @@
       copied: function (count) { return 'Copied ' + count; },
       failed: 'Could not copy. Try again.'
     },
+    scanReady: {
+      row: function (count) { return count === 1 ? 'Scan ready to review' : count + ' scans ready to review'; }
+    },
     paper: {
       open: 'Not on paper',
       openLabel: function (count) { return count + ' not on paper yet. Open the list.'; },

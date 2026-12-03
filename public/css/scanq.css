@@ -47,6 +47,7 @@ html.is-editing .scanq { display: none; }
 .scanq-pill[data-state="failed"] .scanq-label,
 .scanq-notice[data-state="failed"] .scanq-text { color: var(--paper-today); }
 .scanq-pill[data-state="running"] { padding-right: 16px; }
+.scanq-pill[data-tappable="true"] { cursor: pointer; }
 
 .scanq-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .scanq-reason { font: 13px/18px var(--font-ui); color: var(--paper-muted); font-style: normal; }

@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-03-scan-review-access",
+    "date": "2026-12-03",
+    "title": "Review a finished scan any time",
+    "bullets": [
+      "A Scan ready row stays under the log title until you review the scan.",
+      "Tap the scan pill to open the review, and no notice pops over an open sheet.",
+      "The notice waits until the sheet is closed."
+    ]
+  },
+  {
     "id": "2026-12-02-remind-snooze",
     "date": "2026-12-02",
     "title": "Snooze the log reminders",

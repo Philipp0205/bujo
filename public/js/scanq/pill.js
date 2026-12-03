@@ -2,7 +2,8 @@
  * The indicator of the background scan queue: a small pill above the tab bar that is on every page, whichever screen is showing, and a notice
  * above it for a moment when a scan finishes. The pill says a page is being read (with the count when more than one scan is queued), then
  * "Scan ready" with Review, or the failure with Retry and Discard. The notice carries the same action, so a missed notice loses nothing:
- * the pill stays until the scan is reviewed or discarded. Nothing is applied from here; Review opens the review step (scanq/open.js).
+ * the pill stays until the scan is reviewed or discarded. While a sheet or dialog is open the notice is held back (the pill still says the scan is
+ * ready) and shows once it closes. The pill itself is tappable too. Nothing is applied from here; Review opens the review step (scanq/open.js).
  * Needs ak-dom.js, scanq/model.js, scanq/copy.js, scanq/queue.js and scanq/open.js.
  */
 (function () {
@@ -12,9 +13,13 @@
   var Q = window.BujoScanq = window.BujoScanq || {};
 
   var NOTICE_MS = 8000;
+  var HOLD_POLL_MS = 300;
   var root = null;
   var seen = {};
   var noticeTimer = null;
+  var held = null;
+  var latest = [];
+  var holdTimer = null;
 
   /** The words under a failed pill: why the scan failed. */
   function reasonText(job) {
@@ -23,7 +28,7 @@
   }
 
   function button(label, action, onclick, disabled) {
-    return h('button', { type: 'button', class: 'scanq-btn', 'data-action': action, disabled: !!disabled, onclick: onclick }, label);
+    return h('button', { type: 'button', class: 'scanq-btn', 'data-action': action, disabled: !!disabled, onclick: function (event) { event.stopPropagation(); onclick(); } }, label);
   }
 
   /** The label of the pill for a summary. */
@@ -44,12 +49,21 @@
     ];
   }
 
+  /** What a tap on the pill itself does: opens the review of a ready scan (not while another review is open), retries a failed one, nothing while reading. */
+  function tapOf(summary) {
+    var job = summary.job;
+    if (summary.state === 'ready' && !summary.reviewing) return function () { Q.open.review(job); };
+    if (summary.state === 'failed') return function () { Q.queue.retry(job.id); };
+    return null;
+  }
+
   /** The pill node, or null when there is nothing to show. */
   function pillOf(summary) {
     if (summary.state === 'idle') return null;
     var state = summary.state === 'waiting' ? 'running' : summary.state;
     var busy = state === 'running';
-    return h('div', { class: 'scanq-pill', 'data-testid': 'scanq-pill', 'data-state': state, 'data-count': String(summary.count), role: 'status' },
+    var tap = tapOf(summary);
+    return h('div', { class: 'scanq-pill', 'data-testid': 'scanq-pill', 'data-state': state, 'data-count': String(summary.count), 'data-tappable': tap ? 'true' : null, role: 'status', onclick: tap },
       h('span', { class: 'scanq-dot', 'data-busy': busy ? 'true' : 'false', 'aria-hidden': 'true' }),
       h('span', { class: 'scanq-text' },
         h('span', { class: 'scanq-label', 'data-testid': 'scanq-label' }, labelOf(summary)),
@@ -96,12 +110,28 @@
     });
   }
 
+  /** True while a sheet or dialog is open (nav/overlays.js, when the page has it). */
+  function sheetOpen() {
+    return !!(window.BujoNav && window.BujoNav.overlays && window.BujoNav.overlays.busy());
+  }
+
+  /** Shows the notice held for a scan once no sheet is open, or keeps waiting (checked a few times a second) while one is. */
+  function release(jobs) {
+    latest = jobs;
+    window.clearTimeout(holdTimer);
+    var next = Q.model.settleNotice(held, sheetOpen(), jobs);
+    held = next.held;
+    if (next.notify) notify(next.notify);
+    else if (held) holdTimer = window.setTimeout(function () { release(latest); }, HOLD_POLL_MS);
+  }
+
   function onJobs(jobs) {
     var ended = finished(jobs);
     seen = {};
     jobs.forEach(function (job) { seen[job.id] = job.status; });
     draw(jobs);
-    if (ended.length) notify(ended[ended.length - 1]);
+    if (ended.length) held = ended[ended.length - 1].id;
+    release(jobs);
   }
 
   /** Puts the indicator in the page and starts the queue (which reads the stored jobs). Once per document. */

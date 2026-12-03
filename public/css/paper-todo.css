@@ -23,6 +23,28 @@
   cursor: pointer;
 }
 
+/* The "scan ready" row under the title: a quiet ink line, level with the title's left margin, that stays until the scan is reviewed. */
+#log .paper-scan-ready {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -16px 0 0;
+  padding: 0 20px;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+  text-decoration: underline;
+  text-decoration-thickness: 0.75px;
+  text-underline-offset: 3px;
+  text-shadow: var(--paper-glow);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#log .paper-scan-ready:focus-visible { outline: 2px solid var(--paper-muted); outline-offset: -2px; }
+
 /* The mark after a title: a dashed page, muted, so it reads as "still to write" and never competes with the title. */
 .paper-off {
   flex: none;
