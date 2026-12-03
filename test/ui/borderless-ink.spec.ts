@@ -132,8 +132,8 @@ test("the day picker opens centred under the date, inside the screen", async ({ 
 test("not on paper: the list sheet rows are plain too, with the tags after the title", async ({ page }) => {
   await seed(page, [{ date: day(-1), title: "Zahnarzt", tags: ["gesundheit"], time: "14:30" }]);
   await page.goto(app.baseUrl);
-  await page.getByTestId("not-on-paper-open").click();
-  const listed = page.getByTestId("not-on-paper-row").filter({ hasText: "Zahnarzt" });
+  await page.getByTestId("migrate-open").click();
+  const listed = page.getByTestId("migrate-row").filter({ hasText: "Zahnarzt" });
   await expect(listed).toBeVisible();
   await expect(listed.locator(".pill")).toHaveText(["gesundheit", "14:30"]);
   await expect(listed.locator("svg.ink-stroke")).toHaveCount(0);

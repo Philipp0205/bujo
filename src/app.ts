@@ -180,7 +180,7 @@ export function createApp(options: AppOptions): http.RequestListener {
       if (await handlePagePhotos(ctx, options.photoDir)) return;
       if (await handleCollectionRoutes(ctx, options.photoDir)) return;
       if (await handleNotebookRoutes(ctx)) return;
-      if (handlePageIndex(ctx)) return;
+      if (await handlePageIndex(ctx)) return;
       if (await handleMcp(ctx)) return;
 
       if (pathname.startsWith("/api/")) return sendJson(res, 404, { error: "not found" });

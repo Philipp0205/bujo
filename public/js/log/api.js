@@ -46,6 +46,11 @@
     });
   }
 
+  /** Keeps the notebook page number of a place: kind is 'day', 'month' or 'future', ref a date or a month (YYYY-MM). Rejects with the server's text in message. */
+  function savePaperPage(kind, ref, number) {
+    return call('PUT', '/api/index/page', { kind: kind, ref: ref, number: number });
+  }
+
   /** Every free note of any day, newest day first (the Notes screen). */
   function listNotes() {
     return call('GET', '/api/entries?kind=notes').then(function (body) {
@@ -216,5 +221,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, savePaperPage: savePaperPage, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

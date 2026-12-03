@@ -48,11 +48,12 @@ async function setStored(page: Page, key: string, value: string): Promise<void> 
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value]);
 }
 
-/** Finishes a migration of one earlier task: opens the review, sends it to the daily log, and waits for the tally. */
+/** Finishes a migration: opens the sheet, sends every task still open to the daily log, taps Done and waits for the tally. */
 async function migrateOne(page: Page): Promise<void> {
   await page.getByTestId("migrate-open").click();
   await expect(review(page)).toBeVisible();
-  await page.getByTestId("migrate-daily").click();
+  await review(page).locator("[data-action=daily-all]").click();
+  await page.getByTestId("migrate-done").click();
   await expect(page.getByTestId("migrate-summary")).toBeVisible();
 }
 
@@ -105,6 +106,7 @@ test("Daily for all remaining reaches the tally with the nudge; a second finishe
   await setStored(page, REMIND_MONTHLY_KEY, "");
   await page.getByTestId("migrate-open").click();
   await review(page).locator("[data-action=daily-all]").click();
+  await page.getByTestId("migrate-done").click();
   await expect(monthlyNudge(page)).toBeVisible();
   await page.getByTestId("remind-monthly-later").click();
   await reviewGone(page);
@@ -130,14 +132,14 @@ test("no monthly nudge on an empty review or when the review is closed early", a
   await page.getByTestId("migrate-open").click();
   await expect(page.getByTestId("migrate-empty")).toBeVisible();
   await expect(monthlyNudge(page)).toHaveCount(0);
-  await review(page).locator("[data-action=migrate-close]").click();
+  await page.keyboard.press("Escape");
   await reviewGone(page);
 
   await seed(page, day(-2), "Alt acht");
   await openLog(page);
   await page.getByTestId("migrate-open").click();
   await expect(review(page)).toBeVisible();
-  await review(page).locator("[data-action=migrate-close]").click();
+  await page.keyboard.press("Escape");
   await reviewGone(page);
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe("");
 });

@@ -212,11 +212,11 @@ test("with rows selected the pinned bar keeps the dots of the sheet under it, wi
   expectUnbroken([...above, ...below]);
 });
 
-test("in Not on paper the dots scroll with the rows", async ({ page }) => {
+test("in the migrate sheet the dots scroll with the rows", async ({ page }) => {
   await seedMany(page, -3);
   await openLog(page);
-  await page.getByTestId("not-on-paper-open").click();
-  const sheet = page.getByTestId("not-on-paper-sheet");
-  await expect(sheet.getByTestId("not-on-paper-row").first()).toBeVisible();
-  await checkTravels(page, sheet.locator(".ak-sheet-scroll"), sheet.getByTestId("not-on-paper-row").first());
+  await page.getByTestId("migrate-open").click();
+  const sheet = page.getByTestId("migrate-review");
+  await expect(sheet.getByTestId("migrate-row").first()).toBeVisible();
+  await checkTravels(page, sheet.locator(".ak-sheet-scroll"), sheet.getByTestId("migrate-row").first());
 });

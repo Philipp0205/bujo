@@ -314,7 +314,7 @@ html.ak-base .paper-sym-btn:focus-visible { outline: 1px solid var(--paper-muted
 /* The dot grid recedes behind the words of a row: a soft paper-coloured wash hugs the title text and nothing else
    (the words after it have their own wash in ink-script.css). It follows each wrapped line. */
 .paper-row .paper-title,
-.todo-row .paper-title {
+.migrate-head .paper-title {
   background: var(--paper-bg);
   box-shadow: var(--paper-wash);
   box-decoration-break: clone;
@@ -422,11 +422,8 @@ html.ak-base .paper-open:focus-visible,
 html.ak-base .paper-add:focus-visible,
 html.ak-base .paper-migrate:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
 
-/* The quiet migrate prompt keeps the add row's look, a touch darker, with its action underlined like a pen rule.
-   Unlike the Add row it hugs its words, so the empty paper beside it still starts a line. */
+/* The quiet "Scan this page again" line keeps the add row's look. Unlike the Add row it hugs its words, so the empty paper beside it still starts a line. */
 .paper-migrate { width: auto; max-width: 100%; }
-.paper-migrate-prompt { color: var(--paper-ink); }
-.paper-migrate-go { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 /* ----- The edit sheet ----- */
 
@@ -788,9 +785,6 @@ html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted
 
 /* ----- The migration review sheet (sheet.css gives the paper shell) ----- */
 
-.migrate-day,
-.migrate-title,
-.migrate-empty,
 .remind-text,
 .migrate-tally { margin: 0; padding: 0 16px 0 var(--text-col); }
 .remind-text { margin-top: 24px; color: var(--paper-ink); font: italic var(--text-weight) 18px/24px var(--font-text); }
@@ -815,47 +809,88 @@ html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted
 }
 html.ak-base .remind-date:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
 .remind-error { margin: 8px 0 0; color: var(--paper-ink); font: italic var(--text-weight) 15px/20px var(--font-text); }
-.migrate-day { color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
-.migrate-title {
-  margin-bottom: 24px;
-  font-size: 22px;
-  line-height: 24px;
-  overflow-wrap: anywhere;
-  font-variation-settings: "opsz" 22, "wght" var(--text-weight);
-  font-synthesis: none;
-}
-.migrate-empty { color: var(--paper-muted); font: italic var(--text-weight) 18px/24px var(--font-text); }
-.migrate-moved { margin: 0; padding: 0 16px 0 var(--text-col); color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
-.migrate-title:has(+ .migrate-moved) { margin-bottom: 4px; }
-.migrate-moved + .migrate-choices { margin-top: 24px; }
-.migrate-title .paper-off { display: inline-flex; vertical-align: middle; height: 24px; }
+.migrate-pages { margin: 0; padding: 8px 16px 0 var(--text-col); color: var(--paper-ink); font: italic var(--text-weight) 18px/24px var(--font-text); }
 .migrate-tally { list-style: none; font-size: 20px; line-height: 48px; }
-.migrate-choices { display: flex; flex-direction: column; gap: 8px; padding: 0 0 0 var(--text-col); }
-.migrate-choice {
+
+/* A row of the unified list: the symbol and title, then (indented to the text column) the chips or the result line, and the Written down and Page controls. */
+.migrate-row { padding: 6px 16px 10px 28px; }
+.migrate-head { display: flex; align-items: flex-start; gap: 8px; }
+.migrate-head .paper-sym { margin-left: 0; }
+.migrate-head .paper-title { color: var(--paper-ink); overflow-wrap: anywhere; }
+.migrate-head .paper-off { display: inline-flex; vertical-align: middle; height: 24px; }
+.migrate-row[data-decision="dropped"] .paper-title { color: var(--paper-done); text-decoration: line-through; text-decoration-thickness: 0.75px; }
+.migrate-row-body { margin-left: calc(var(--text-col) - 28px); }
+.migrate-moved { margin: 2px 0 0; color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
+.migrate-result { margin: 2px 0 0; font: italic var(--text-weight) 16px/24px var(--font-text); }
+.migrate-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.migrate-chip {
   appearance: none;
   -webkit-appearance: none;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
+  min-height: 44px;
   margin: 0;
-  padding: 6px 12px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
+  border-radius: 8px;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  font: var(--text-weight) 16px/22px var(--font-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.migrate-chip:disabled { opacity: 0.5; cursor: default; }
+.migrate-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 4px; }
+.migrate-written {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+  cursor: pointer;
+}
+.migrate-written:disabled { cursor: default; }
+.migrate-written:disabled[aria-checked="false"] { opacity: 0.5; }
+.migrate-written-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--paper-ink) 60%, transparent);
+  border-radius: 5px;
+  font: 600 15px/1 var(--font-text);
+  font-style: normal;
+}
+.migrate-page { display: inline-flex; align-items: center; gap: 8px; }
+.migrate-page-label { font: italic var(--text-weight) 16px/24px var(--font-text); }
+.migrate-page-input {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 76px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 10px;
   border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
   border-radius: 8px;
   background: var(--paper-bg);
   color: var(--paper-ink);
   font: var(--text-weight) 17px/22px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
-.migrate-choice:disabled { opacity: 0.5; cursor: default; }
-.migrate-choice svg { display: block; flex: none; width: 16px; height: 16px; stroke: currentColor; fill: none; }
-.migrate-choice-text { display: flex; flex-direction: column; min-width: 0; }
-.migrate-choice-hint { color: var(--paper-muted); font: italic var(--text-weight) 14px/18px var(--font-text); }
+.migrate-page-input[aria-invalid="true"] { border-color: var(--paper-today); }
+html.ak-base .migrate-page-input:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
+.migrate-invalid { margin: 0; color: var(--paper-today); font: italic var(--text-weight) 15px/20px var(--font-text); }
 .sheet-migrate .ak-sheet-dock { display: flex; flex-direction: column; gap: 8px; }
+.migrate-dock-row { display: flex; gap: 8px; }
+.migrate-dock-row .ak-btn { flex: 1 1 0; min-width: 0; }
 .sheet-migrate .ak-sheet-dock .ak-btn.ak-btn-quiet {
   background: transparent;
   color: var(--paper-ink);

@@ -10,7 +10,7 @@
   L.feel = L.feel || {};
 
   /** The nodes that carry handwriting and have not been marked yet. */
-  var PENDING = '.paper-row[data-id]:not([data-jit]), .todo-row[data-id]:not([data-jit]), .scan-row[data-id]:not([data-jit]), .page-number:not([data-jit])';
+  var PENDING = '.paper-row[data-id]:not([data-jit]), .migrate-row[data-id]:not([data-jit]), .scan-row[data-id]:not([data-jit]), .page-number:not([data-jit])';
 
   /** What a node is keyed by: its entry id, else its date, else its text (a page number). */
   function keyOf(node) {

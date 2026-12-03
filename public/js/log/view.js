@@ -1,7 +1,7 @@
 /*
  * Render functions of the daily log: header, the entries of a day, ink cards. They build nodes and call back, they never fetch.
- * actions: open(entry), add(), toggleDone(entry), migrate(), rescan(date), and select { on(), ticked(entry), toggle(entry) } for select mode.
- * Needs ak-dom.js, copy.js, dates.js, glyph.js, days.js, migrate/model.js, done/model.js, paper/recent.js and paper/view.js (the row mark and the header button).
+ * actions: open(entry), add(), toggleDone(entry), rescan(date), and select { on(), ticked(entry), toggle(entry) } for select mode.
+ * Needs ak-dom.js, copy.js, dates.js, glyph.js, days.js, done/model.js, paper/recent.js, paper/view.js (the row mark) and migrate/button.js (the header button).
  */
 (function () {
   'use strict';
@@ -9,9 +9,9 @@
   var h = AppKit.h;
   var L = window.BujoLog = window.BujoLog || {};
 
-  /** The page header: the italic title of the view, and the "Not on paper" button when entries wait to be written down. Scan and Add live in the tab bar. */
-  function header(count, onOpenPaper, title) {
-    return h('div', { class: 'paper-head' }, h('h1', null, title || L.copy.title), L.paper.view.control(count, onOpenPaper));
+  /** The page header: the italic title of the view, and the one Migrate button (with the size of its list when it is not 0). Scan and Add live in the tab bar. */
+  function header(count, onMigrate, title) {
+    return h('div', { class: 'paper-head' }, h('h1', null, title || L.copy.title), L.migrate.button.control(count, onMigrate));
   }
 
   /** The "Today" mark next to the date of today. Its pen underline is drawn by the ink decorator. */
@@ -143,18 +143,6 @@
     return traces.length ? h('div', { class: 'paper-traces' }, traces.map(traceRow)) : null;
   }
 
-  /** The quiet prompt at the top of today's page while earlier days hold open tasks: how many, and the way into the review. */
-  function migratePrompt(count, onOpen) {
-    return h('button', { class: 'paper-migrate paper-migrate-prompt', type: 'button', 'data-action': 'migrate-prompt', 'data-testid': 'migrate-prompt', onclick: onOpen },
-      h('span', { class: 'paper-migrate-text' }, L.copy.migrate.prompt(count) + ' \u00b7 ', h('span', { class: 'paper-migrate-go' }, L.copy.migrate.promptAction)));
-  }
-
-  /** The always-there line under the entries of a daily page: opens the migration review even when nothing is waiting. */
-  function migrateLink(onOpen) {
-    return h('button', { class: 'paper-migrate', type: 'button', 'data-action': 'migrate-open', 'data-testid': 'migrate-open', onclick: onOpen },
-      h('span', { class: 'paper-migrate-text' }, L.copy.migrate.link));
-  }
-
   /** The quiet line under a page that is on paper: scans that page again, so its entries are updated instead of repeated. */
   function rescanLink(onOpen) {
     return h('button', { class: 'paper-migrate', type: 'button', 'data-action': 'rescan-page', 'data-testid': 'rescan-page', onclick: onOpen },
@@ -173,18 +161,15 @@
     return [card.startsPage ? pageBreak(card.startsPage) : null, entryCard(card, actions, today)];
   }
 
-  /** The entries of one day: the migrate prompt (today only, counted on `review`: the loaded days plus older open tasks), a card per top-level entry, the traces of moves, then the add row and migrate link (not while selecting). The date heading is on the page's date row. */
-  function dayPage(date, entries, actions, today, review) {
-    var waiting = date === today ? L.migrate.model.open(review || entries, today).length : 0;
+  /** The entries of one day: a card per top-level entry, the traces of moves, then the add row (not while selecting). The date heading is on the page's date row. */
+  function dayPage(date, entries, actions, today) {
     var picking = actions.select.on();
     var dayEntries = L.days.dayEntries(entries, date);
     var onPaper = dayEntries.some(function (entry) { return entry.onPaper; });
     return h('section', { class: 'paper-day-group', 'data-date': date },
-      waiting && !picking ? migratePrompt(waiting, actions.migrate) : null,
       L.days.cardsOf(dayEntries).map(function (card) { return dayCard(card, actions, today); }),
       traceList(L.days.tracesOf(entries, 'day', date)),
       picking ? null : addRow(actions.add),
-      picking ? null : migrateLink(actions.migrate),
       picking || !onPaper ? null : rescanLink(function () { actions.rescan(date); }));
   }
 

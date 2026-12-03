@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-03-unified-migrate",
+    "date": "2026-12-03",
+    "title": "One button for migrating and writing down",
+    "bullets": [
+      "Not on paper and migrating are now one list behind the Migrate button.",
+      "Each entry can be moved, moved and written down, or only written down.",
+      "Add the page number you wrote it on.",
+      "When you are done, the app offers to scan those pages again."
+    ]
+  },
+  {
     "id": "2026-12-03-migrate-count",
     "date": "2026-12-03",
     "title": "See how often a task moved",

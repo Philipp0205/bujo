@@ -79,6 +79,6 @@ test("after the later page is applied the migration review no longer asks about 
   await page.waitForFunction(() => !!document.querySelector(".paper-add"));
   await page.getByTestId("migrate-open").click();
   await expect(page.getByTestId("migrate-review")).toBeVisible();
-  await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 1");
+  await expect(page.getByTestId("migrate-sub")).toHaveText("1 left");
   await expect(page.getByTestId("migrate-item")).toHaveText("Brot kaufen");
 });

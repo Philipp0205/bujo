@@ -47,6 +47,7 @@ async function migrateOne(page: Page, title: string, date = day(-2)): Promise<vo
   await openLog(page);
   await page.getByTestId("migrate-open").click();
   await page.locator("[data-action=daily-all]").click();
+  await page.getByTestId("migrate-done").click();
   await expect(page.getByTestId("migrate-summary")).toBeVisible();
 }
 

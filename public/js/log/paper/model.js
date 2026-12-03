@@ -1,5 +1,5 @@
 /*
- * Pure model of the "not on paper" list: which days it reads and how its entries group. No DOM, no fetch, no words.
+ * Pure model of the entries not on paper: which days the list reads and how entries group by day or month. No DOM, no fetch, no words.
  * Needs dates.js, days.js and paper/recent.js.
  */
 (function () {
@@ -35,10 +35,5 @@
     });
   }
 
-  /** The entries without the one with this id (it was marked as written). */
-  function without(entries, id) {
-    return entries.filter(function (entry) { return entry.id !== id; });
-  }
-
-  L.paper.model = { range: range, groups: groups, without: without };
+  L.paper.model = { range: range, groups: groups };
 })();

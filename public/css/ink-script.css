@@ -103,8 +103,8 @@ html[data-ak-scheme="dark"] {
 .paper-row .paper-meta .pill,
 .paper-row .paper-meta .sync-mark,
 .paper-row .paper-meta .paper-off,
-.todo-row .paper-meta .pill,
-.todo-row .paper-meta .sync-mark {
+.migrate-head .paper-meta .pill,
+.migrate-head .paper-meta .sync-mark {
   background: var(--paper-bg);
   box-shadow: var(--paper-wash);
   box-decoration-break: clone;

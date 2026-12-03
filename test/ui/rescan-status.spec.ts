@@ -46,7 +46,7 @@ async function scanPage(page: Page, lines: ReturnType<typeof line>[]): Promise<v
   await expect(review(page)).toBeVisible();
 }
 
-test("a rescan that shows the app's migrated status marks the entry on paper and clears the Not on paper button", async ({ page }) => {
+test("a rescan that shows the app's migrated status marks the entry on paper and clears the count on the Migrate button", async ({ page }) => {
   const id = await seed(page, { date: day(0), type: "task", title: "Zahnarzt anrufen" });
   await scanPage(page, [headerLine(day(0)), line("•", "Zahnarzt anrufen", 0.9)]);
   await apply(page).click();
@@ -62,7 +62,7 @@ test("a rescan that shows the app's migrated status marks the entry on paper and
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await expect(page.getByTestId("not-on-paper-open")).toHaveCount(0);
+  await expect(page.getByTestId("migrate-open")).toHaveAttribute("data-count", "0");
   await expect(logRow(page, "Zahnarzt anrufen")).toHaveCount(1);
   await expect(logRow(page, "Zahnarzt anrufen")).toHaveAttribute("data-type", "migrated");
 });

@@ -56,7 +56,7 @@ test("a task migrated once says 1 time, and a task never migrated shows neither 
   await seedMigrated(page, "Einmal verschoben", 1);
   await openReview(page);
   await expect(page.getByTestId("migrate-moved")).toHaveText("Moved 1 time before");
-  await page.getByTestId("migrate-review").locator("[data-action=migrate-close]").click();
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("migrate-review")).toHaveCount(0);
   await page.request.delete(`${app.baseUrl}/api/entries/${(await (await page.request.get(`${app.baseUrl}/api/entries?openBefore=${day(0)}`)).json()).entries[0].id}`);
 

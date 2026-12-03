@@ -341,14 +341,14 @@ test("the Add row lines up with the text column on every view that has one", asy
   expect(new Set(columns.map((x) => Math.round(x))).size).toBe(1);
 });
 
-test("Not on paper counts a month-task that is not on paper, and lists it under its month", async ({ page }) => {
+test("the migrate list counts a future item that is not on paper, and lists it under its month", async ({ page }) => {
   await seed(page, [{ date: lastDay(1), title: "Spaeter aufschreiben", horizon: "future" }]);
   await openLog(page);
 
-  await expect(page.getByTestId("not-on-paper-open")).toHaveAttribute("data-count", "1");
-  await page.getByTestId("not-on-paper-open").click();
-  await expect(page.getByTestId("not-on-paper-month")).toHaveText(monthName(1));
-  await expect(page.getByTestId("not-on-paper-row")).toHaveCount(1);
+  await expect(page.getByTestId("migrate-open")).toHaveAttribute("data-count", "1");
+  await page.getByTestId("migrate-open").click();
+  await expect(page.getByTestId("migrate-day")).toHaveText(monthName(1));
+  await expect(page.getByTestId("migrate-row")).toHaveCount(1);
 });
 
 

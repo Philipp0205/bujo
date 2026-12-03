@@ -33,14 +33,19 @@
     },
     add: function () { L.inline.editor.addLine(); },
     toggleDone: function (entry) { L.done.toggle.toggle(entry.id); },
-    migrate: function () { L.inline.editor.settle(openMigrate); },
     rescan: function (date) { L.inline.editor.settle(function () { rescanDay(date); }); },
     select: L.select.mode
   };
 
-  /** Opens the migration review of the open tasks from earlier days. Its monthly-log nudge opens the Month view once the sheet is closed. */
+  /** Opens the migrate sheet (the header button): the open tasks of earlier days and the entries not on paper, in one list. Its monthly-log nudge opens the Month view and
+   * its rescan offer the scan flow, both once the sheet is closed. A written entry reads the log again, a saved page number redraws the page that shows it. */
   function openMigrate() {
-    L.migrate.sheet.open({ entries: reviewEntries, today: host.today, onOpenMonth: function () { switchView('month'); } });
+    L.inline.editor.settle(function () {
+      L.migrate.sheet.open({
+        today: host.today, onCount: L.paper.count.set, onChanged: function () { load(true, 'plain').then(recount); }, onPage: render,
+        onOpenMonth: function () { switchView('month'); }, onScan: startScan
+      });
+    });
   }
 
   /** What a nudge may ask of the log: today's date and a switch to a view. */
@@ -56,22 +61,20 @@
     }, 0);
   }
 
-  /** The entries the review and its prompt read: the days on screen, plus the open tasks of older days the store reported (any age). */
+  /** The entries a move reads: the days on screen, plus the open tasks of older days the store reported (any age), which the migrate sheet moves. */
   function reviewEntries() {
     var known = {};
     state.entries.forEach(function (entry) { known[entry.id] = true; });
     return state.entries.concat(state.overdue.filter(function (entry) { return !known[entry.id]; }));
   }
 
-  /** Reads the open daily tasks from before today (no day cap, unlike the window) and redraws when the prompt count may have changed. */
+  /** Reads the open daily tasks from before today (no day cap, unlike the window), so a move of one of them also lands its trace. */
   function refreshOverdue() {
     var seen = state.version;
     var today = state.today;
     return L.api.listOpenBefore(today).then(function (entries) {
       if (seen !== state.version || state.view !== 'daily') return;
-      var same = JSON.stringify(entries) === JSON.stringify(state.overdue);
       state.overdue = entries;
-      if (!same && state.status === 'ready') render();
     }, function () {});
   }
 
@@ -336,13 +339,13 @@
     var ctx = { entries: drawn(), today: state.today, actions: actions, month: shownMonth(), part: state.part, page: state.futurePage };
     var plugged = window.BujoPlugins.views.log().filter(function (item) { return item.view === state.view; })[0];
     if (plugged) return plugged.body(ctx);
-    return L.view.dayPage(date, ctx.entries, actions, state.today, reviewEntries());
+    return L.view.dayPage(date, ctx.entries, actions, state.today);
   }
 
-  /** The top of the page: the select bar while selecting, otherwise the italic title header (with "Not on paper" when entries wait). */
+  /** The top of the page: the select bar while selecting, otherwise the italic title header with the Migrate button. */
   function top() {
     if (L.select.mode.on()) return L.select.mode.bar();
-    return L.view.header(L.paper.count.get(), openPaperList, L.copy.horizon.titles[state.view]);
+    return L.view.header(L.paper.count.get(), openMigrate, L.copy.horizon.titles[state.view]);
   }
 
   /** True when a page may turn: not while selecting, not while a line is typed, and only once the days are loaded. */
@@ -480,14 +483,7 @@
     return L.pages.view.shell(ctx, horizonKey(), head);
   }
 
-  /** Opens the "not on paper" list. Marking an entry as written reads the log again, so its row mark goes. */
-  function openPaperList() {
-    L.inline.editor.settle(function () {
-      L.paper.sheet.open({ today: state.today, onCount: L.paper.count.set, onScan: startScan, onChanged: function () { load(true, 'plain'); }, onMigrate: openMigrate });
-    });
-  }
-
-  /** Reads the number of entries not on paper again, after the log changed. */
+  /** Reads the size of the migrate list again, after the log changed. */
   function recount() {
     L.paper.count.refresh(state.today);
   }
@@ -738,7 +734,7 @@
     L.pages.turn.init({ root: root, active: canTurn, onTurn: turnBy });
     L.pages.scroll.init(root);
     root.addEventListener('click', onPaperTap);
-    L.paper.count.init(root, openPaperList);
+    L.paper.count.init(root);
     var linked = ctx.open ? (land(ctx.open), true) : (arriveAtView() || arriveAtDay());
     render();
     L.outbox.queue.load().then(function () { return load(false, 'first'); }).then(recount);

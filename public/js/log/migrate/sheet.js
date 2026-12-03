@@ -1,14 +1,13 @@
 /*
- * The migration step, one sheet: the open tasks of earlier days, one at a time, oldest first, whether or not they are on paper yet (a task in
- * both groups is asked once; one that is not on paper wears the page mark). Each goes to the daily log (today, a > trace stays), a monthly
- * log (a > migration, this or next month), the future log (the move chooser, a < trace stays), a collection (the collection chooser, a > trace
- * stays) or is dropped (struck out, same entry).
- * "Daily for all remaining" moves the rest to today. It ends with a short tally; when something was decided and the monthly-log nudge is
- * not dismissed or snoozed for today, the tally also offers to open the monthly log, or to be reminded later (next month or a picked date). Closing early leaves the unreviewed tasks where they are. The moves go
- * through migrate/choices.js and move/pick.js. It reads the "not on paper" list once, only to put the page mark on a task that is
- * not written down yet; without that list it works as before. Needs ak-dom.js, nav/overlays.js, copy.js, dates.js, glyph.js, api.js,
- * paper/model.js, paper/view.js, migrate/model.js, migrate/choices.js, move/pick.js, remind/store.js and remind/snooze-view.js.
- * options: entries() the entries on screen, today(), onOpenMonth() called after the sheet is closed.
+ * The unified migrate sheet: one scrolling list of every open task of an earlier day and every entry not on paper yet (each once), by day,
+ * oldest first. A task row can be moved (Daily, Monthly, Future, Collection or Drop), written down, or both; any other row can only be written
+ * down. A decided row stays in the list as one result line, with its Written down toggle and Page field still working, until the sheet closes.
+ * Done ends the review with a short tally, the pages written (and an offer to scan them again) and the monthly-log nudge. Closing early leaves
+ * everything undecided where it is. Moves go through migrate/choices.js and move/pick.js, written marks through markWritten, page numbers
+ * through migrate/pages.js. Opens at once, inside the tap, and fills when the server answers.
+ * Needs ak-dom.js, nav/overlays.js, clipboard.js, toast.js, copy.js, api.js, paper/count.js and the other migrate/ files, remind/store.js and move/chooser.js.
+ * options: today(), onCount(count) once the list is read, onChanged() after an entry was written, onPage() after a page number was saved,
+ * onOpenMonth() and onScan() (both called after the sheet is closed).
  */
 (function () {
   'use strict';
@@ -17,170 +16,203 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.migrate = L.migrate || {};
 
-  /** The sheet: its parts to redraw, and the review state (ids still to ask about, and what was decided). */
+  /** The sheet: its parts to redraw (the sub line, the scroll slot and the dock). */
   function shell() {
     var sub = h('p', { class: 'sheet-sub', 'data-testid': 'migrate-sub', 'aria-live': 'polite' });
-    var body = h('div', { class: 'ak-sheet-scroll' });
+    var slot = h('div', { class: 'todo-list', 'data-testid': 'migrate-list' });
     var dock = h('div', { class: 'ak-sheet-dock' });
-    var node = h('div', { class: 'ak-sheet sheet-entry sheet-migrate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'migrate-title', 'data-testid': 'migrate-review' },
+    var node = h('div', { class: 'ak-sheet todo-sheet sheet-entry sheet-migrate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'migrate-title', 'data-testid': 'migrate-review' },
       h('div', { class: 'ak-sheet-head' }, h('div', { class: 'ak-grabber' }), h('h2', { class: 'sheet-title', id: 'migrate-title' }, L.copy.migrate.title), sub),
-      body, dock);
-    return { node: node, sub: sub, body: body, dock: dock };
+      h('div', { class: 'ak-sheet-scroll' }, slot), dock);
+    return { node: node, sub: sub, slot: slot, dock: dock };
   }
 
-  /** The quiet lines under the title when the task was moved before: how often, and from the third time a hint. */
-  function movedLines(entry) {
-    var before = L.migrate.model.movedBefore(entry);
-    if (!before.count) return [];
-    var lines = [h('p', { class: 'migrate-moved', 'data-testid': 'migrate-moved' }, L.copy.migrate.movedBefore(before.count))];
-    if (before.hint) lines.push(h('p', { class: 'migrate-moved', 'data-testid': 'migrate-moved-hint' }, L.copy.migrate.movedHint));
-    return lines;
+  /** How many rows still wait for the person: not decided and not written down. */
+  function left(state) {
+    return state.rows.filter(function (row) { return !row.decision && !row.written; }).length;
   }
 
-  /** The open task being asked about: its day, its title (with the page mark when it is not on paper yet), earlier moves and the four choices. */
-  function itemView(entry, state, run) {
-    var mark = state.off[entry.id] ? [' ', L.paper.view.rowMark()] : [];
-    return [
-      h('p', { class: 'migrate-day', 'data-testid': 'migrate-day' }, L.dates.dayHeading(entry.date)),
-      h('p', { class: 'migrate-title', 'data-testid': 'migrate-item' }, [entry.title].concat(mark))
-    ].concat(movedLines(entry), [L.migrate.choices.view(state.busy, run)]);
+  /** The line under the title. */
+  function subText(state) {
+    if (state.ended) return L.copy.migrate.doneSub;
+    return state.status === 'ready' && state.rows.length ? L.copy.migrate.sub(left(state)) : L.copy.migrate.emptySub;
   }
 
-  /** The end tally: n to daily, monthly, future, a collection, and n dropped. */
-  function summaryView(state) {
+  /** The dock of the list: Copy all and Daily for all remaining side by side, and Done under them. */
+  function listDock(c) {
     var words = L.copy.migrate;
-    var count = L.migrate.model.tally(state.decisions);
-    return h('ul', { class: 'migrate-tally', 'data-testid': 'migrate-summary' },
-      h('li', { 'data-testid': 'migrate-daily-count' }, words.dailyCount(count.daily)),
-      h('li', { 'data-testid': 'migrate-monthly-count' }, words.monthlyCount(count.monthly)),
-      h('li', { 'data-testid': 'migrate-future-count' }, words.futureCount(count.future)),
-      h('li', { 'data-testid': 'migrate-collection-count' }, words.collectionCount(count.collection)),
-      h('li', { 'data-testid': 'migrate-dropped' }, words.dropped(count.dropped)));
+    var ready = c.state.status === 'ready';
+    var copy = h('button', {
+      class: 'ak-btn ak-btn-quiet', type: 'button', 'data-testid': 'copy-all', disabled: !ready || !L.migrate.model.copyable(c.state.rows).length,
+      onclick: function () { L.clipboard.copy(L.migrate.model.copyable(c.state.rows)); }
+    }, words.copyAll);
+    var all = h('button', {
+      class: 'ak-btn ak-btn-quiet', type: 'button', 'data-action': 'daily-all', disabled: !ready || c.state.busy || !c.state.rows.some(L.migrate.model.waiting), onclick: function () { dailyAll(c); }
+    }, words.dailyAll);
+    var done = h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-action': 'migrate-done', 'data-testid': 'migrate-done', disabled: c.state.busy, onclick: function () { finish(c); } }, words.done);
+    return [h('div', { class: 'migrate-dock-row' }, copy, all), done];
   }
 
-  /** The entry now being asked about (read again from the page, so it is the live one), or null when the review is over. */
-  function current(state, options) {
-    while (state.index < state.ids.length) {
-      var id = state.ids[state.index];
-      var entry = options.entries().filter(function (item) { return item.id === id; })[0];
-      if (entry && entry.type === 'task') return entry;
-      state.index += 1;
-    }
-    return null;
+  /** The dock of the summary: the rescan button when there is one, then the nudge buttons or Close. */
+  function summaryDock(c, nudge) {
+    var close = h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-action': 'migrate-close', onclick: c.actions.close }, L.copy.migrate.close);
+    var rescan = L.migrate.summary.rescan(c.state.rows, c.actions.rescan);
+    return [rescan].concat(nudge ? nudge.dock : [close]).filter(Boolean);
   }
 
-  /** The dock buttons: Daily for all remaining and Close while asking, Close alone at the end. */
-  function dockOf(entry, state, onDailyAll, onClose) {
-    var close = h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-action': 'migrate-close', onclick: onClose }, L.copy.migrate.close);
-    if (!entry) return [close];
-    var all = h('button', { class: 'ak-btn', type: 'button', 'data-action': 'daily-all', disabled: state.busy, onclick: onDailyAll }, L.copy.migrate.dailyAll);
-    return [all, close];
+  /** The summary replaces the list: the tally, the pages, and the nudge text. */
+  function paintSummary(c) {
+    var nudge = c.state.nudged ? L.migrate.summary.nudge(c.state.snoozing, c.options.today(), c.actions) : null;
+    var parts = [L.migrate.summary.tally(c.state.rows), L.migrate.summary.pages(c.state.rows)].concat(nudge ? nudge.text : []).filter(Boolean);
+    c.parts.slot.replaceChildren.apply(c.parts.slot, parts);
+    c.parts.dock.replaceChildren.apply(c.parts.dock, summaryDock(c, nudge));
   }
 
-  /** The monthly-log nudge under the tally: one line of text, and in the dock the button that opens it, Remind me later and a quiet Not now. */
-  function nudgeParts(actions) {
-    var words = L.copy.remind.monthly;
-    return {
-      text: h('p', { class: 'remind-text', 'data-testid': 'remind-monthly' }, words.text),
-      dock: [
-        h('button', { class: 'ak-btn', type: 'button', 'data-testid': 'remind-monthly-open', onclick: actions.openMonth }, words.open),
-        h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-testid': 'remind-monthly-snooze', onclick: actions.askSnooze }, L.copy.remind.snooze.action),
-        h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-testid': 'remind-monthly-later', onclick: actions.close }, words.later)
-      ]
+  /** Redraws the sub line and the dock (after a row changed). */
+  function paintChrome(c) {
+    c.parts.sub.textContent = subText(c.state);
+    if (c.state.ended) return;
+    c.parts.dock.replaceChildren.apply(c.parts.dock, listDock(c));
+  }
+
+  /** Redraws the whole sheet from its state. */
+  function paintAll(c) {
+    c.parts.sub.textContent = subText(c.state);
+    if (c.state.ended) { paintSummary(c); return; }
+    var content = L.migrate.rows.list(c.state, c.handlers);
+    c.parts.slot.replaceChildren.apply(c.parts.slot, [].concat(content));
+    c.parts.dock.replaceChildren.apply(c.parts.dock, listDock(c));
+  }
+
+  /** Redraws one row in place, so the scroll and a field being typed in elsewhere stay as they are. */
+  function paintRow(c, row) {
+    var node = Array.prototype.filter.call(c.parts.slot.querySelectorAll('.migrate-row'), function (item) { return item.getAttribute('data-id') === row.entry.id; })[0];
+    if (node) node.replaceWith(L.migrate.rows.rowView(row, c.handlers));
+    else paintAll(c);
+    paintChrome(c);
+  }
+
+  /** Reads the two lists into rows and draws them. A failed read shows the failure line. */
+  function fill(c) {
+    var today = c.options.today();
+    return L.paper.count.read(today).then(function (lists) {
+      c.state.rows = L.migrate.model.union(lists.review, lists.off, today);
+      c.state.status = 'ready';
+      c.options.onCount(c.state.rows.length);
+    }, function () {
+      c.state.status = 'error';
+    }).then(function () { if (!c.state.closed) paintAll(c); });
+  }
+
+  /** Marks a row's entry as written again after a move, so it is on paper on its new page. A refusal says so and takes the mark off the row. */
+  function rewrite(c, row) {
+    return L.api.markWritten(row.entry.id).then(function (entry) {
+      row.entry = entry;
+      c.options.onChanged();
+    }, function () {
+      row.written = false;
+      L.toast.show(L.copy.migrate.writtenFailed, 'fail');
+    });
+  }
+
+  /** A row was decided: it keeps the saved entry and folds. A row written down before is marked written again, after the move. */
+  function decided(c, row, decision, saved) {
+    row.entry = saved;
+    row.decision = decision;
+    row.busy = false;
+    L.migrate.pages.reset(row);
+    return (row.written ? rewrite(c, row) : Promise.resolve()).then(function () { paintRow(c, row); });
+  }
+
+  /** Runs one destination for a row. Resolves with true once saved, false when it was refused (the row stays as it was). Closing a chooser with no pick resolves nothing. */
+  function decide(c, row, action) {
+    if (row.busy || c.state.ended) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      L.migrate.choices.decide(row.entry, action, c.options.today(), {
+        start: function () { row.busy = true; paintRow(c, row); },
+        done: function (decision, saved) { decided(c, row, decision, saved).then(function () { resolve(true); }); },
+        fail: function () { row.busy = false; paintRow(c, row); resolve(false); }
+      });
+    });
+  }
+
+  /** The Written down toggle: the entry is marked written at its place now. A refusal leaves the row as it was. */
+  function writeDown(c, row) {
+    if (row.written || row.busy) return;
+    row.busy = true;
+    paintRow(c, row);
+    L.api.markWritten(row.entry.id).then(function (entry) {
+      row.entry = entry;
+      row.written = true;
+      row.busy = false;
+      L.migrate.pages.prefill(row);
+      paintRow(c, row);
+      c.options.onChanged();
+    }, function () {
+      row.busy = false;
+      L.toast.show(L.copy.migrate.writtenFailed, 'fail');
+      paintRow(c, row);
+    });
+  }
+
+  /** A change in a Page field: saved when it is new and valid. */
+  function setPage(c, row, text) {
+    L.migrate.pages.commit(row, text).then(function (result) {
+      if (result.redraw) paintRow(c, row);
+      if (result.saved) c.options.onPage();
+    });
+  }
+
+  /** Moves every task not decided yet to today, one after the other. A refusal stops there. */
+  function dailyAll(c) {
+    if (c.state.busy) return;
+    c.state.busy = true;
+    paintChrome(c);
+    var queue = c.state.rows.filter(L.migrate.model.waiting);
+    var next = function (at) {
+      if (at >= queue.length) return Promise.resolve();
+      return decide(c, queue[at], 'daily').then(function (ok) { return ok ? next(at + 1) : undefined; });
     };
+    next(0).then(function () { c.state.busy = false; paintChrome(c); });
   }
 
-  /** The nudge to show under the tally: the snooze choice once Remind me later was tapped, else the nudge itself. */
-  function nudgeView(state, options, actions) {
-    if (!state.snoozing) return nudgeParts(actions);
-    var choice = L.remind.snoozeView.build({ today: options.today(), onPick: actions.snooze });
-    return { text: choice.body, dock: choice.dock };
-  }
-
-  /** Redraws the sheet for the state: the item, the empty note or the tally (with the monthly-log nudge after a finished migration). */
-  function paint(parts, state, options, actions) {
-    var words = L.copy.migrate;
-    var entry = current(state, options);
-    var empty = state.ids.length === 0;
-    var nudge = !entry && !empty && state.decisions.length > 0 && L.remind.store.monthlyDue(options.today()) ? nudgeView(state, options, actions) : null;
-    state.nudged = !!nudge;
-    if (nudge) L.remind.store.shownMonthly();
-    parts.sub.textContent = entry ? words.progress(state.index + 1, state.ids.length) : empty ? words.emptySub : words.doneSub;
-    var content = entry ? itemView(entry, state, actions.run) : empty ? h('p', { class: 'migrate-empty', 'data-testid': 'migrate-empty' }, words.empty) : summaryView(state);
-    parts.body.replaceChildren.apply(parts.body, [].concat(content, nudge ? nudge.text : []));
-    parts.dock.replaceChildren.apply(parts.dock, nudge ? nudge.dock : dockOf(entry, state, actions.dailyAll, actions.close));
+  /** Done: ends the review. With something decided or written a summary replaces the list; otherwise the sheet just closes. */
+  function finish(c) {
+    if (c.state.busy) return;
+    if (!L.migrate.model.didAnything(c.state.rows)) { c.actions.close(); return; }
+    c.state.ended = true;
+    c.state.nudged = L.migrate.model.decisions(c.state.rows).length > 0 && L.remind.store.monthlyDue(c.options.today());
+    if (c.state.nudged) L.remind.store.shownMonthly();
+    paintAll(c);
   }
 
   /** The sheet closed by any route: a monthly-log nudge that was on screen is done for today. */
-  function closed(state, options) {
+  function closed(c) {
+    c.state.closed = true;
     L.move.chooser.close();
-    if (state.nudged) L.remind.store.dismissMonthly(options.today());
-  }
-
-  /** Reads which entries are not on paper yet, to mark them in the review. Only a mark: a failed read leaves the review as it is. */
-  function readOff(state, parts, options, actions) {
-    var range = L.paper.model.range(options.today());
-    L.api.listNotOnPaper(range.from, range.to).then(function (entries) {
-      entries.forEach(function (entry) { state.off[entry.id] = true; });
-      if (!state.closed) paint(parts, state, options, actions);
-    }, function () {});
+    if (c.state.nudged) L.remind.store.dismissMonthly(c.options.today());
   }
 
   /** Opens the sheet over the log. Returns the kit's handle, or null when another sheet is open. */
   function open(options) {
-    var state = { ids: L.migrate.model.open(options.entries(), options.today()).map(function (entry) { return entry.id; }), index: 0, decisions: [], busy: false, off: {}, closed: false, snoozing: false };
-    var parts = shell();
-    var sheet = null;
-    var actions = {
-      run: null,
-      dailyAll: null,
-      close: function () { sheet.close(); },
-      askSnooze: function () { state.snoozing = true; paint(parts, state, options, actions); },
-      snooze: function (day) { L.remind.store.snoozeMonthly(options.today(), day); sheet.close(); },
-      openMonth: function () { sheet.close(); options.onOpenMonth(); }
+    var c = { options: options, parts: shell(), state: { rows: [], status: 'loading', ended: false, busy: false, snoozing: false, nudged: false, closed: false }, sheet: null };
+    c.handlers = {
+      run: function (row, action) { decide(c, row, action); },
+      written: function (row) { writeDown(c, row); },
+      page: function (row, text) { setPage(c, row, text); }
     };
-
-    /** One decided item: it is tallied and the next one is asked about. */
-    function decided(decision) {
-      state.decisions.push(decision);
-      state.index += 1;
-      state.busy = false;
-      paint(parts, state, options, actions);
-    }
-
-    /** A save was refused: the item stays to be decided again (the toast is shown by the choices). */
-    function refused() {
-      state.busy = false;
-      paint(parts, state, options, actions);
-    }
-
-    /** Runs the choice for the item on screen. */
-    actions.run = function (action) {
-      var entry = current(state, options);
-      if (!entry || state.busy) return;
-      L.migrate.choices.decide(entry, action, options.today(), { start: function () { state.busy = true; }, done: decided, fail: refused });
+    var after = function (next) { return function () { c.sheet.close(); if (next) next(); }; };
+    c.actions = {
+      close: after(null),
+      rescan: after(options.onScan),
+      openMonth: after(options.onOpenMonth),
+      askSnooze: function () { c.state.snoozing = true; paintAll(c); },
+      snooze: function (day) { L.remind.store.snoozeMonthly(options.today(), day); c.sheet.close(); }
     };
-
-    /** Moves every item not decided yet to today, one after the other, then shows the tally. A refusal stops there. */
-    actions.dailyAll = function () {
-      if (state.busy) return;
-      state.busy = true;
-      var next = function () {
-        var entry = current(state, options);
-        if (!entry) return Promise.resolve();
-        return L.move.pick.move(entry, 'migrate', L.move.model.dayPlace(options.today())).then(function () {
-          state.decisions.push('daily');
-          state.index += 1;
-          return next();
-        });
-      };
-      next().then(function () { state.busy = false; paint(parts, state, options, actions); }, function () { refused(); L.move.pick.fail(); });
-    };
-
-    paint(parts, state, options, actions);
-    sheet = BujoNav.overlays.showSheet(parts.node, { onClose: function () { state.closed = true; closed(state, options); } });
-    if (sheet) readOff(state, parts, options, actions);
-    return sheet;
+    paintAll(c);
+    c.sheet = BujoNav.overlays.showSheet(c.parts.node, { onClose: function () { closed(c); } });
+    if (c.sheet) fill(c);
+    return c.sheet;
   }
 
   L.migrate.sheet = { open: open };

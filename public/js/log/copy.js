@@ -109,36 +109,43 @@
       scanAgain: 'Scan this page again'
     },
     migrate: {
-      /** The quiet line above today's log while earlier days still hold open tasks. */
-      prompt: function (count) { return count === 1 ? '1 open task from earlier days' : count + ' open tasks from earlier days'; },
-      promptAction: 'Migrate',
-      /** The always-there line under the entries of a daily page. */
-      link: 'Review earlier tasks',
+      /** The header button: the label, and the spoken name with the size of the list. */
+      open: 'Migrate',
+      openLabel: function (count) { return count ? 'Migrate, ' + (count === 1 ? '1 entry' : count + ' entries') + ' to go through' : 'Migrate'; },
       title: 'Migrate',
-      progress: function (at, total) { return 'Task ' + at + ' of ' + total; },
-      empty: 'Nothing to migrate. Every earlier task is dealt with.',
+      sub: function (left) { return left ? left + ' left' : 'All dealt with'; },
+      empty: 'Nothing to migrate. Every earlier task is dealt with and everything is on paper.',
       emptySub: 'Nothing left to review',
       doneSub: 'Review finished',
+      failed: 'Could not load the list. Try again.',
       movedBefore: function (count) { return count === 1 ? 'Moved 1 time before' : 'Moved ' + count + ' times before'; },
       movedHint: 'Still worth doing? Monthly, Future or Drop may fit better.',
       choicesLabel: 'What to do with this task',
       daily: 'Daily',
-      dailyHint: 'Move it to today',
       monthly: 'Monthly',
-      monthlyHint: 'To this or next month\'s log',
       future: 'Future',
-      futureHint: 'Schedule it for a month or a date',
       collection: 'Collection',
-      collectionHint: 'Into one of your collections',
       drop: 'Drop',
-      dropHint: 'Not relevant any more',
+      /** The one line a decided row folds to. */
+      result: { daily: 'To today', monthly: 'Monthly', future: 'Future', collection: 'Collection', dropped: 'Dropped', written: 'Written down' },
+      written: 'Written down',
+      writtenFailed: 'Could not mark it. Try again.',
+      page: 'Page',
+      pageInvalid: 'Use a number from 1 to 9999.',
+      pageFailed: 'Could not save the page number. Try again.',
       dailyAll: 'Daily for all remaining',
+      copyAll: 'Copy all',
+      done: 'Done',
       close: 'Close',
       dailyCount: function (count) { return count + ' to daily'; },
       monthlyCount: function (count) { return count + ' to monthly'; },
       futureCount: function (count) { return count + ' to future'; },
       collectionCount: function (count) { return count + ' moved to a collection'; },
-      dropped: function (count) { return count + ' dropped'; }
+      dropped: function (count) { return count + ' dropped'; },
+      writtenCount: function (count) { return count + ' written down'; },
+      pagesWritten: function (numbers) { return 'Pages written: ' + numbers.join(', '); },
+      rescanPages: 'Rescan these pages',
+      scanAgain: 'Scan the pages again'
     },
     remind: {
       snooze: {
@@ -218,22 +225,7 @@
       failed: 'Could not copy. Try again.'
     },
     paper: {
-      open: 'Not on paper',
-      openLabel: function (count) { return count + ' not on paper yet. Open the list.'; },
-      mark: 'Not on paper yet',
-      heading: 'Not on paper',
-      sub: function (count) { return count === 1 ? '1 entry to write down' : count + ' entries to write down'; },
-      subEmpty: 'Nothing left to write down',
-      empty: 'Everything is on paper.',
-      offerPrompt: 'Scan the page to check it against the app?',
-      offerScan: 'Scan the page',
-      offerDismiss: 'Not now',
-      failed: 'Could not load the list. Try again.',
-      copyAll: 'Copy all',
-      written: 'Mark as written',
-      review: function (count) { return count === 1 ? '1 open task from an earlier day needs a decision' : count + ' open tasks from earlier days need a decision'; },
-      reviewAction: 'Decide',
-      writtenFailed: 'Could not mark it. Try again.'
+      mark: 'Not on paper yet'
     },
     select: {
       barLabel: 'Selection',

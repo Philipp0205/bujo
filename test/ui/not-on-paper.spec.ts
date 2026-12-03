@@ -57,9 +57,10 @@ async function seed(page: Page, entries: Seed[], written: string[] = []): Promis
 
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const mark = (page: Page, title: string) => row(page, title).getByTestId("not-on-paper-mark");
-const open = (page: Page) => page.getByTestId("not-on-paper-open");
-const sheet = (page: Page) => page.getByTestId("not-on-paper-sheet");
-const listed = (page: Page) => sheet(page).getByTestId("not-on-paper-row");
+const open = (page: Page) => page.getByTestId("migrate-open");
+const sheet = (page: Page) => page.getByTestId("migrate-review");
+const listed = (page: Page) => sheet(page).getByTestId("migrate-row");
+const written = (page: Page, title: string) => listed(page).filter({ hasText: title }).getByTestId("migrate-written");
 
 const FAKE: Seed[] = [
   { date: day(0), type: "task", title: "Brot kaufen", tags: ["haushalt"], time: "09:00" },
@@ -81,65 +82,68 @@ test("a row that is not on paper wears the mark; a row that is does not", async 
   await expect(mark(page, "Brot kaufen")).toHaveAttribute("aria-label", "Not on paper yet");
 });
 
-test("the header button shows the count, reaching past the log window, and hides at zero", async ({ page }) => {
-  await seed(page, [{ date: day(-10), type: "task", title: "Letzte Woche" }]);
+test("the header button shows the count, reaching past the log window, and stays at zero", async ({ page }) => {
+  await seed(page, [{ date: day(-10), type: "event", title: "Letzte Woche" }]);
   await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Not on paper 1");
+  await expect(open(page)).toHaveText("Migrate 1");
   await expect(row(page, "Letzte Woche")).toHaveCount(0);
 
   await open(page).click();
-  await sheet(page).getByRole("button", { name: "Mark as written" }).click();
-  await expect(listed(page)).toHaveCount(0);
-  await expect(sheet(page).getByText("Everything is on paper.")).toBeVisible();
-  await expect(page.getByTestId("not-on-paper-sub")).toHaveText("Nothing left to write down");
+  await written(page, "Letzte Woche").click();
+  await expect(listed(page).getByTestId("migrate-result")).toHaveText("Written down");
+  await expect(page.getByTestId("migrate-sub")).toHaveText("All dealt with");
   await expect(sheet(page).getByTestId("copy-all")).toBeDisabled();
+  await expect(open(page)).toHaveText("Migrate");
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
-  await expect(open(page)).toBeHidden();
+  await expect(open(page)).toHaveAttribute("data-count", "0");
 });
 
-const offer = (page: Page) => sheet(page).getByTestId("scan-offer");
+const rescan = (page: Page) => sheet(page).getByTestId("migrate-rescan");
 
-/** Opens the list with one entry and marks it as written, so the sheet is empty by the person's hand. */
+/** Opens the list with one entry, writes it down and ends the review, so the summary shows by the person's hand. */
 async function writeLast(page: Page) {
   await seed(page, [{ date: day(0), type: "task", title: "Einzige" }]);
   await page.goto(app.baseUrl);
   await open(page).click();
-  await sheet(page).getByRole("button", { name: "Mark as written" }).click();
-  await expect(listed(page)).toHaveCount(0);
+  await written(page, "Einzige").click();
+  await expect(listed(page).getByTestId("migrate-result")).toHaveText("Written down");
+  await page.getByTestId("migrate-done").click();
+  await expect(page.getByTestId("migrate-summary")).toBeVisible();
 }
 
-test("marking the last entry as written offers a scan and does not start one", async ({ page }) => {
+test("writing down the last entry and tapping Done offers a scan and does not start one", async ({ page }) => {
   await writeLast(page);
-  await expect(sheet(page).getByText("Everything is on paper.")).toBeVisible();
-  await expect(offer(page).getByTestId("scan-offer-prompt")).toBeVisible();
-  await expect(offer(page).getByTestId("scan-offer-scan")).toBeVisible();
+  await expect(page.getByTestId("migrate-written-count")).toHaveText("1 written down");
+  await expect(rescan(page)).toHaveText("Scan the pages again");
   await expect(page.getByTestId("scan-screen")).toHaveCount(0);
 });
 
-test("Scan in the offer closes the list and opens the scan screen", async ({ page }) => {
+test("the scan offer closes the sheet and opens the scan screen", async ({ page }) => {
   await writeLast(page);
-  await Promise.all([page.waitForEvent("filechooser"), offer(page).getByTestId("scan-offer-scan").click()]);
+  await Promise.all([page.waitForEvent("filechooser"), rescan(page).click()]);
   await expect(page.getByTestId("scan-screen")).toBeVisible();
   await expect(sheet(page)).toHaveCount(0);
 });
 
-test("Not now closes the list without a scan and the header button stays hidden", async ({ page }) => {
+test("Close ends the summary without a scan", async ({ page }) => {
   await writeLast(page);
-  await offer(page).getByTestId("scan-offer-dismiss").click();
+  await sheet(page).locator("[data-action=migrate-close]").click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(page.getByTestId("scan-screen")).toHaveCount(0);
   await expect(page.locator("#log")).toBeVisible();
-  await expect(open(page)).toBeHidden();
+  await expect(open(page)).toHaveAttribute("data-count", "0");
 });
 
-test("marking one of several entries shows no offer yet", async ({ page }) => {
+test("writing down one of several entries shows no summary and no scan offer until Done", async ({ page }) => {
   await seed(page, [{ date: day(0), type: "task", title: "Eins" }, { date: day(0), type: "task", title: "Zwei" }]);
   await page.goto(app.baseUrl);
   await open(page).click();
-  await sheet(page).getByRole("button", { name: "Mark as written" }).first().click();
-  await expect(listed(page)).toHaveCount(1);
-  await expect(offer(page)).toHaveCount(0);
+  await written(page, "Eins").click();
+  await expect(listed(page).filter({ hasText: "Eins" }).getByTestId("migrate-result")).toHaveText("Written down");
+  await expect(listed(page)).toHaveCount(2);
+  await expect(page.getByTestId("migrate-summary")).toHaveCount(0);
+  await expect(rescan(page)).toHaveCount(0);
 });
 
 test("an entry older than 14 days is not counted or listed; 14 days back still is", async ({ page }) => {
@@ -148,17 +152,19 @@ test("an entry older than 14 days is not counted or listed; 14 days back still i
     { date: day(-14), type: "task", title: "Gerade noch" },
   ]);
   await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Not on paper 1");
+  await expect(open(page)).toHaveText("Migrate 2");
   await open(page).click();
-  await expect(listed(page).locator(".paper-title")).toHaveText(["Gerade noch"]);
-  await expect(sheet(page)).not.toContainText("Zu alt");
+  await expect(listed(page).locator(".paper-title")).toHaveText(["Zu alt", "Gerade noch"]);
+  await expect(listed(page).filter({ hasText: "Zu alt" }).getByTestId("not-on-paper-mark")).toHaveCount(0);
+  await expect(listed(page).filter({ hasText: "Gerade noch" }).getByTestId("not-on-paper-mark")).toHaveCount(1);
 });
 
-test("with only entries older than 14 days the header button is hidden", async ({ page }) => {
-  await seed(page, [{ date: day(-30), type: "task", title: "Uralt" }]);
+test("with only entries older than 14 days that are not open tasks the button has no count", async ({ page }) => {
+  await seed(page, [{ date: day(-30), type: "note", title: "Uralt" }]);
   await page.goto(app.baseUrl);
   await expect(page.locator("#log")).toBeVisible();
-  await expect(open(page)).toHaveCount(0);
+  await expect(open(page)).toHaveText("Migrate");
+  await expect(open(page)).toHaveAttribute("data-count", "0");
 });
 
 test("the row mark follows the same window: old and unwritten shows no mark, recent does", async ({ page }) => {
@@ -177,24 +183,24 @@ test("the row mark follows the same window: old and unwritten shows no mark, rec
   expect(marks).toEqual([["old", 0], ["edge", 1], ["today", 1], ["future", 1]]);
 });
 
-test("the list groups entries by day, oldest day first, with each entry's pills", async ({ page }) => {
+test("the list groups entries by day, oldest day first, with each entry's pills; an open task older than 14 days is in it without the mark", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(app.baseUrl);
   await open(page).click();
   await expect(sheet(page)).toBeVisible();
-  await expect(page.getByTestId("not-on-paper-sub")).toHaveText("4 entries to write down");
-  await expect(sheet(page).getByTestId("not-on-paper-day")).toHaveCount(3);
-  await expect(listed(page).locator(".paper-title")).toHaveText(["Letzte Woche", "Brot kaufen", "Zahnarzt", "Gedanke"]);
+  await expect(page.getByTestId("migrate-sub")).toHaveText("5 left");
+  await expect(sheet(page).getByTestId("migrate-day")).toHaveCount(4);
+  await expect(listed(page).locator(".paper-title")).toHaveText(["Alte Aufgabe", "Letzte Woche", "Brot kaufen", "Zahnarzt", "Gedanke"]);
   await expect(listed(page).filter({ hasText: "Brot kaufen" }).locator(".pill")).toHaveText(["haushalt", "09:00"]);
+  await expect(listed(page).filter({ hasText: "Alte Aufgabe" }).getByTestId("not-on-paper-mark")).toHaveCount(0);
   await expect(sheet(page)).not.toContainText("Schon notiert");
-  await expect(sheet(page)).not.toContainText("Alte Aufgabe");
 });
 
-test("Copy all copies the listed entries as paper lines grouped by day", async ({ page }) => {
+test("Copy all copies the entries that are not on paper as paper lines grouped by day", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(app.baseUrl);
   await open(page).click();
-  await expect(listed(page)).toHaveCount(4);
+  await expect(listed(page)).toHaveCount(5);
   await sheet(page).getByTestId("copy-all").click();
   const text = [
     header(day(-10)), "\u2022 Letzte Woche", "",
@@ -203,21 +209,22 @@ test("Copy all copies the listed entries as paper lines grouped by day", async (
   ].join("\n");
   expect(await page.evaluate(() => window.__copied)).toEqual([text]);
   await expect(page.getByTestId("copied-toast")).toHaveText("Copied 4");
-  await expect(listed(page)).toHaveCount(4);
+  await expect(listed(page)).toHaveCount(5);
 });
 
-test("Mark as written removes the entry from the list, the mark from its row and one from the count", async ({ page }) => {
+test("Written down folds the row to one line, takes the mark from its row and one from the count", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Not on paper 4");
+  await expect(open(page)).toHaveText("Migrate 5");
   await open(page).click();
-  await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Mark as written" }).click();
-  await expect(listed(page)).toHaveCount(3);
-  await expect(sheet(page)).not.toContainText("Brot kaufen");
-  await expect(open(page)).toHaveText("Not on paper 3");
+  await written(page, "Brot kaufen").click();
+  await expect(listed(page).filter({ hasText: "Brot kaufen" }).getByTestId("migrate-result")).toHaveText("Written down");
+  await expect(listed(page)).toHaveCount(5);
+  await expect(open(page)).toHaveText("Migrate 4");
   await expect(mark(page, "Brot kaufen")).toHaveCount(0);
   await expect(row(page, "Brot kaufen")).toHaveAttribute("data-on-paper", "true");
   await expect(mark(page, "Zahnarzt")).toHaveCount(1);
+  await expect(written(page, "Brot kaufen")).toBeDisabled();
 });
 
 test("an edit in the app puts a written entry back on the list", async ({ page }) => {
@@ -228,15 +235,17 @@ test("an edit in the app puts a written entry back on the list", async ({ page }
   expect((await page.request.patch(`${app.baseUrl}/api/entries/${ids["Schon notiert"]}`, { data: { time: "17:30" } })).status()).toBe(200);
   await page.reload();
   await expect(mark(page, "Schon notiert")).toHaveCount(1);
-  await expect(open(page)).toHaveText("Not on paper 5");
+  await expect(open(page)).toHaveText("Migrate 6");
 });
 
-test("with everything on paper the header button is hidden and no row has a mark", async ({ page }) => {
+test("with everything on paper the header button has no count and no row has a mark", async ({ page }) => {
   await seed(page, [{ date: day(0), type: "task", title: "Schon notiert" }], ["Schon notiert"]);
   await page.goto(app.baseUrl);
   await expect(row(page, "Schon notiert")).toBeVisible();
   await expect(mark(page, "Schon notiert")).toHaveCount(0);
-  await expect(open(page)).toBeHidden();
+  await expect(open(page)).toHaveText("Migrate");
+  await open(page).click();
+  await expect(page.getByTestId("migrate-empty")).toBeVisible();
 });
 
 test("Back closes the list and stays in the app", async ({ page }) => {
@@ -249,9 +258,6 @@ test("Back closes the list and stays in the app", async ({ page }) => {
   await expect(page.locator("#log")).toBeVisible();
 });
 
-const reviewLine = (page: Page) => sheet(page).getByTestId("not-on-paper-review-line");
-const reviewButton = (page: Page) => sheet(page).getByTestId("not-on-paper-review");
-
 const MIXED: Seed[] = [
   { date: day(-3), type: "task", title: "Vorgestern offen" },
   { date: day(-3), type: "note", title: "Notiz alt" },
@@ -260,39 +266,27 @@ const MIXED: Seed[] = [
   { date: day(2), type: "task", title: "Bald offen" },
 ];
 
-test("the rows have Mark as written only: no Daily, Monthly, Future, Collection or Drop buttons, and no Migrate dock button", async ({ page }) => {
+test("every row has the Written down toggle; only tasks have the destination choices; there is no separate decide line or dock button", async ({ page }) => {
   await seed(page, MIXED);
   await page.goto(app.baseUrl);
   await open(page).click();
   await expect(listed(page)).toHaveCount(4);
-  for (const name of ["daily", "monthly", "future", "collection", "drop", "keep", "schedule", "tomorrow"]) await expect(sheet(page).getByTestId(`migrate-${name}`)).toHaveCount(0);
-  await expect(sheet(page).getByTestId("not-on-paper-migrate")).toHaveCount(0);
-  for (const title of ["Vorgestern offen", "Notiz alt", "Heute offen", "Bald offen"]) {
-    await expect(listed(page).filter({ hasText: title }).getByRole("button", { name: "Mark as written" })).toBeVisible();
-  }
+  for (const title of ["Vorgestern offen", "Notiz alt", "Heute offen", "Bald offen"]) await expect(written(page, title)).toBeVisible();
+  for (const title of ["Vorgestern offen", "Heute offen", "Bald offen"]) await expect(listed(page).filter({ hasText: title }).locator(".migrate-chip")).toHaveCount(5);
+  await expect(listed(page).filter({ hasText: "Notiz alt" }).locator(".migrate-chip")).toHaveCount(0);
+  await expect(sheet(page).getByTestId("not-on-paper-review")).toHaveCount(0);
   await expect(sheet(page).getByTestId("copy-all")).toBeEnabled();
   await expect(sheet(page)).not.toContainText("Erledigt alt");
 });
 
-test("one review line shows while an earlier open task is listed, counts them and opens the migration step (the sheet closes first)", async ({ page }) => {
-  await seed(page, [{ date: day(0), type: "task", title: "Heute offen" }, { date: day(-3), type: "note", title: "Notiz alt" }]);
+test("an earlier open task that is also not on paper is one row, with the page mark", async ({ page }) => {
+  await seed(page, [{ date: day(0), type: "task", title: "Heute offen" }, { date: day(-3), type: "task", title: "Vorgestern offen" }]);
   await page.goto(app.baseUrl);
+  await expect(open(page)).toHaveText("Migrate 2");
   await open(page).click();
   await expect(listed(page)).toHaveCount(2);
-  await expect(reviewLine(page)).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(sheet(page)).toHaveCount(0);
-
-  await seed(page, [{ date: day(-3), type: "task", title: "Vorgestern offen" }]);
-  await page.reload();
-  await open(page).click();
-  await expect(reviewLine(page)).toContainText("1 open task from an earlier day needs a decision");
-  await reviewButton(page).click();
-  await expect(page.getByTestId("migrate-review")).toBeVisible();
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(page.getByTestId("migrate-item")).toHaveText("Vorgestern offen");
-  await expect(page.getByTestId("migrate-item").getByTestId("not-on-paper-mark")).toHaveCount(1);
-  await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 1");
+  await expect(listed(page).filter({ hasText: "Vorgestern offen" })).toHaveCount(1);
+  await expect(listed(page).filter({ hasText: "Vorgestern offen" }).getByTestId("not-on-paper-mark")).toHaveCount(1);
 });
 
 test("a done entry is not counted, listed or marked; the same task is", async ({ page }) => {
@@ -301,7 +295,7 @@ test("a done entry is not counted, listed or marked; the same task is", async ({
     { date: day(0), type: "task", title: "Noch offen" },
   ]);
   await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Not on paper 1");
+  await expect(open(page)).toHaveText("Migrate 1");
   await expect(row(page, "Schon erledigt")).toBeVisible();
   await expect(mark(page, "Schon erledigt")).toHaveCount(0);
   await expect(mark(page, "Noch offen")).toHaveCount(1);
