@@ -30,6 +30,7 @@ html[data-ak-scheme="dark"] { --pencil: #a39b8d; }
 .todo-day-head,
 .todo-note,
 .migrate-day,
+.migrate-moved,
 .migrate-empty,
 .migrate-choice-hint,
 .suggest-hint,

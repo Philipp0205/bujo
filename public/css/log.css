@@ -825,6 +825,9 @@ html.ak-base .remind-date:focus-visible { outline: 1px solid var(--paper-muted);
   font-synthesis: none;
 }
 .migrate-empty { color: var(--paper-muted); font: italic var(--text-weight) 18px/24px var(--font-text); }
+.migrate-moved { margin: 0; padding: 0 16px 0 var(--text-col); color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
+.migrate-title:has(+ .migrate-moved) { margin-bottom: 4px; }
+.migrate-moved + .migrate-choices { margin-top: 24px; }
 .migrate-title .paper-off { display: inline-flex; vertical-align: middle; height: 24px; }
 .migrate-tally { list-style: none; font-size: 20px; line-height: 48px; }
 .migrate-choices { display: flex; flex-direction: column; gap: 8px; padding: 0 0 0 var(--text-col); }

@@ -5,7 +5,7 @@ import { onPaper } from "./paper.ts";
 import { originOf } from "./origin.ts";
 import { settleHorizon } from "./horizon.ts";
 import { createNotebookStore } from "./notebooks.ts";
-import type { DateRange, Entry, EntryHorizon, EntryPatch, EntrySection, MoveDirection, NewEntry, NoteKind, RemoteLink, ScanEntry, ScanSnapshot, SyncChange, TagUse } from "./types.ts";
+import type { DateRange, Entry, EntryHorizon, EntryPatch, EntrySection, MigratedEntry, MoveDirection, NewEntry, NoteKind, RemoteLink, ScanEntry, ScanSnapshot, SyncChange, TagUse } from "./types.ts";
 import { AGENT_TYPES } from "./types.ts";
 
 /** 1 when the flag is set on a type that can be an agent task, else 0: a note or an event quietly drops it. */
@@ -58,9 +58,9 @@ export class EntryIdTaken extends Error {
 
 export type EntryStore = {
   /** Entries from one day to another, both included, by date then position. */
-  list(userId: string, range: DateRange): Entry[];
+  list(userId: string, range: DateRange): MigratedEntry[];
   /** Every open task of the daily log from a day before `before`, with no limit on how far back, oldest day first then page order. For the migration review. */
-  listOpenBefore(userId: string, before: string): Entry[];
+  listOpenBefore(userId: string, before: string): MigratedEntry[];
   /** Every free note of the user (an entry with a non-empty body, whatever its day), newest day first, then newest created. With a notebook id: only that notebook's. */
   listNotes(userId: string, notebookId?: string): Entry[];
   /** The entries filed on one collection, in their order on that page. */
@@ -314,12 +314,26 @@ export function createEntryStore(db: Db): EntryStore {
     else fileNoteInNotebook(userId, id, now);
   }
 
+  /** Adds how often each open daily task was migrated (its "migrated" traces), for the review. Never-migrated tasks stay as they are. Tomorrow moves leave no trace, so they do not count. */
+  function withMigrations(userId: string, entries: Entry[]): MigratedEntry[] {
+    const rows = db
+      .prepare(
+        "SELECT t.entry_id AS id, COUNT(*) AS n FROM entry_traces t JOIN entries e ON e.id = t.entry_id WHERE t.user_id = ? AND t.kind = 'migrated' AND e.user_id = ? AND e.type = 'task' GROUP BY t.entry_id",
+      )
+      .all(userId, userId) as Array<{ id: string; n: number }>;
+    const counts = new Map(rows.map((row) => [row.id, Number(row.n)]));
+    return entries.map((entry) => {
+      const migrations = counts.get(entry.id);
+      return migrations && entry.type === "task" && entry.horizon === "day" ? { ...entry, migrations } : entry;
+    });
+  }
+
   return {
     list(userId, range) {
       const rows = db
         .prepare(`SELECT ${COLUMNS} FROM entries WHERE user_id = ? AND ${ON_THE_LOG} AND date >= ? AND date <= ? ORDER BY date, horizon, ${IN_DAY_ORDER}`)
         .all(userId, range.from, range.to) as Row[];
-      return rows.map(toEntry);
+      return withMigrations(userId, rows.map(toEntry));
     },
 
     listOpenBefore(userId, before) {
@@ -328,7 +342,7 @@ export function createEntryStore(db: Db): EntryStore {
           `SELECT ${COLUMNS} FROM entries WHERE user_id = ? AND ${ON_THE_LOG} AND (horizon IS NULL OR horizon = 'day') AND type = 'task' AND date < ? ORDER BY date, ${IN_DAY_ORDER}`,
         )
         .all(userId, before) as Row[];
-      return rows.map(toEntry);
+      return withMigrations(userId, rows.map(toEntry));
     },
 
     listCollection(userId, collectionId) {

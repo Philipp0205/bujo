@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 type Item = { id: string; date: string; type: string; horizon?: string; position: number; createdAt: number; isTrace?: boolean };
 type Api = {
-  migrate: { model: { reviewable: (entry: Item, today: string) => boolean; open: (entries: Item[], today: string) => Item[]; tally: (decisions: string[]) => { daily: number; monthly: number; future: number; collection: number; dropped: number } } };
+  migrate: { model: { reviewable: (entry: Item, today: string) => boolean; open: (entries: Item[], today: string) => Item[]; tally: (decisions: string[]) => { daily: number; monthly: number; future: number; collection: number; dropped: number }; movedBefore: (entry: { migrations?: number }) => { count: number; hint: boolean }; HINT_FROM: number } };
 };
 
 /** The pure scripts, loaded the way a page loads them: each one hangs itself on window.BujoLog. */
@@ -59,6 +59,17 @@ test("reviewable is the one rule of the step, also for an entry that is not on p
   assert.equal(M.reviewable(item("note", "2026-11-22", { type: "note" }), TODAY), false);
   assert.equal(M.reviewable(item("month", "2026-11-30", { horizon: "month-task" }), TODAY), false);
   assert.equal(M.reviewable(item("trace", "2026-11-22", { isTrace: true }), TODAY), false);
+});
+
+test("movedBefore shows nothing for a task never migrated, the count from 1, and the hint from the third time", () => {
+  const before = (migrations?: number) => ({ ...M.movedBefore({ migrations }) });
+  assert.deepEqual(before(undefined), { count: 0, hint: false });
+  assert.deepEqual(before(0), { count: 0, hint: false });
+  assert.deepEqual(before(1), { count: 1, hint: false });
+  assert.deepEqual(before(2), { count: 2, hint: false });
+  assert.equal(M.HINT_FROM, 3);
+  assert.deepEqual(before(3), { count: 3, hint: true });
+  assert.deepEqual(before(7), { count: 7, hint: true });
 });
 
 test("tally counts daily, monthly, future, collection and dropped", () => {

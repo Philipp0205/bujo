@@ -119,6 +119,8 @@
       empty: 'Nothing to migrate. Every earlier task is dealt with.',
       emptySub: 'Nothing left to review',
       doneSub: 'Review finished',
+      movedBefore: function (count) { return count === 1 ? 'Moved 1 time before' : 'Moved ' + count + ' times before'; },
+      movedHint: 'Still worth doing? Monthly, Future or Drop may fit better.',
       choicesLabel: 'What to do with this task',
       daily: 'Daily',
       dailyHint: 'Move it to today',

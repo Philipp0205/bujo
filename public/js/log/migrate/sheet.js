@@ -28,14 +28,22 @@
     return { node: node, sub: sub, body: body, dock: dock };
   }
 
-  /** The open task being asked about: its day, its title (with the page mark when it is not on paper yet) and the four choices. */
+  /** The quiet lines under the title when the task was moved before: how often, and from the third time a hint. */
+  function movedLines(entry) {
+    var before = L.migrate.model.movedBefore(entry);
+    if (!before.count) return [];
+    var lines = [h('p', { class: 'migrate-moved', 'data-testid': 'migrate-moved' }, L.copy.migrate.movedBefore(before.count))];
+    if (before.hint) lines.push(h('p', { class: 'migrate-moved', 'data-testid': 'migrate-moved-hint' }, L.copy.migrate.movedHint));
+    return lines;
+  }
+
+  /** The open task being asked about: its day, its title (with the page mark when it is not on paper yet), earlier moves and the four choices. */
   function itemView(entry, state, run) {
     var mark = state.off[entry.id] ? [' ', L.paper.view.rowMark()] : [];
     return [
       h('p', { class: 'migrate-day', 'data-testid': 'migrate-day' }, L.dates.dayHeading(entry.date)),
-      h('p', { class: 'migrate-title', 'data-testid': 'migrate-item' }, [entry.title].concat(mark)),
-      L.migrate.choices.view(state.busy, run)
-    ];
+      h('p', { class: 'migrate-title', 'data-testid': 'migrate-item' }, [entry.title].concat(mark))
+    ].concat(movedLines(entry), [L.migrate.choices.view(state.busy, run)]);
   }
 
   /** The end tally: n to daily, monthly, future, a collection, and n dropped. */

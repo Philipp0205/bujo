@@ -126,6 +126,9 @@ export type CollectionPage = { page: number; number: number | null };
 /** One tag in use, for the autocomplete: how many entries carry it and when one of them last changed. */
 export type TagUse = { tag: string; count: number; lastUsed: number };
 
+/** An entry listed for the log or the review, with how many times it was migrated (absent when never). Not part of the client Entry shape. */
+export type MigratedEntry = Entry & { migrations?: number };
+
 /** An entry with its scan provenance, for the scan routes only. `scan` is null for an entry no scan has touched. */
 export type ScanEntry = Entry & { scan?: ScanSnapshot | null };
 

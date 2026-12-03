@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-03-migrate-count",
+    "date": "2026-12-03",
+    "title": "See how often a task moved",
+    "bullets": [
+      "The review now says how often a task was moved to the daily log before.",
+      "From the third time it suggests Monthly, Future or Drop."
+    ]
+  },
+  {
     "id": "2026-12-02-remind-snooze",
     "date": "2026-12-02",
     "title": "Snooze the log reminders",

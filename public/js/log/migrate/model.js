@@ -9,6 +9,9 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.migrate = L.migrate || {};
 
+  /** From this many earlier moves on, the review suggests Monthly, Future or Drop. */
+  var HINT_FROM = 3;
+
   /** True for an entry the review asks about. */
   function reviewable(entry, today) {
     return !entry.isTrace && entry.type === 'task' && L.days.horizonOf(entry) === 'day' && entry.date < today;
@@ -28,5 +31,11 @@
     return count;
   }
 
-  L.migrate.model = { reviewable: reviewable, open: open, tally: tally };
+  /** What the review says about earlier moves of a task: how often it was migrated, and whether to suggest a better place (from the third time). */
+  function movedBefore(entry) {
+    var count = entry.migrations || 0;
+    return { count: count, hint: count >= HINT_FROM };
+  }
+
+  L.migrate.model = { reviewable: reviewable, open: open, tally: tally, movedBefore: movedBefore, HINT_FROM: HINT_FROM };
 })();
