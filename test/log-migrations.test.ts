@@ -42,6 +42,9 @@ test("an entry reports how many times it was migrated, in the range list and the
     assert.equal(seen.open.twice, 2);
     assert.equal(seen.range.never, 0);
     assert.equal(seen.open.never, 0);
+    assert.equal(seen.range.planned, 0);
+    assert.equal(seen.open.planned, 0);
+    assert.equal(seen.range.tomorrow, 0);
     assert.equal(seen.open.tomorrow, 0);
   });
 });
