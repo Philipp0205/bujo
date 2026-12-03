@@ -34,6 +34,8 @@ type Model = {
   expire(job: Job, now: number): Job;
   reasonOf(error: object | null): { key: string; message: string };
   summary(jobs: Job[]): Summary;
+  settleNotice(heldId: string | null, busy: boolean, jobs: Job[]): { notify: Job | null; held: string | null };
+  readyOf(jobs: Job[], kind: string): { job: Job | null; count: number };
 };
 
 /** The real queue model in a page-like sandbox. */
@@ -161,4 +163,26 @@ test("the summary shows the most urgent state, counts the scans in the line and 
   assert.equal(reviewing.reviewing, true);
   assert.equal(reviewing.count, 1, "a scan under review is not counted");
   assert.equal(model.summary([job(1, "reviewing")]).state, "idle");
+});
+
+test("a finish notice is held while a sheet is open and shown once it is closed, only for a scan still ready or failed", () => {
+  const ready = [job(1, "ready")];
+  assert.deepEqual(plain(model.settleNotice(null, false, ready)), { notify: null, held: null });
+  assert.deepEqual(plain(model.settleNotice("j1", true, ready)), { notify: null, held: "j1" }, "held while busy");
+  assert.equal(model.settleNotice("j1", false, ready).notify!.id, "j1");
+  assert.equal(model.settleNotice("j1", false, ready).held, null, "shown once");
+  assert.equal(model.settleNotice("j1", false, [job(1, "failed")]).notify!.status, "failed");
+  for (const status of ["reviewing", "waiting", "running"]) {
+    assert.deepEqual(plain(model.settleNotice("j1", false, [job(1, status)])), { notify: null, held: null }, status);
+  }
+  assert.deepEqual(plain(model.settleNotice("j1", true, [])), { notify: null, held: null }, "a discarded scan loses its notice");
+});
+
+test("readyOf names the oldest ready scan of a kind and counts them, leaving other kinds and states out", () => {
+  const task = { ...job(1, "ready"), kind: "task" };
+  const jobs = [task, job(3, "ready"), job(2, "ready"), job(4, "failed"), job(5, "reviewing")];
+  const found = model.readyOf(jobs, "log");
+  assert.equal(found.job!.id, "j2");
+  assert.equal(found.count, 2);
+  assert.deepEqual(plain(model.readyOf([job(1, "running")], "log")), { job: null, count: 0 });
 });

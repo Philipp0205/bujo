@@ -345,6 +345,11 @@
     return L.view.header(L.paper.count.get(), openPaperList, L.copy.horizon.titles[state.view]);
   }
 
+  /** The nodes above the page: the top, and under the header the "scan ready" row when a scan waits for review (not while selecting). */
+  function topNodes() {
+    return [top(), L.select.mode.on() ? null : L.scan.pending.current()].filter(Boolean);
+  }
+
   /** True when a page may turn: not while selecting, not while a line is typed, and only once the days are loaded. */
   function canTurn() {
     return state.status === 'ready' && !L.select.mode.on() && !L.inline.editor.line();
@@ -505,7 +510,7 @@
     var turn = state.turn;
     state.turn = null;
     state.drawnToday = state.today;
-    root.replaceChildren(top(), pageNode(turn));
+    root.replaceChildren.apply(root, topNodes().concat([pageNode(turn)]));
     L.pages.scroll.restore(root, seen, !!turn);
     L.ink.decorate.list(root);
     syncAddress();
@@ -739,6 +744,7 @@
     L.pages.scroll.init(root);
     root.addEventListener('click', onPaperTap);
     L.paper.count.init(root, openPaperList);
+    L.scan.pending.init(root);
     var linked = ctx.open ? (land(ctx.open), true) : (arriveAtView() || arriveAtDay());
     render();
     L.outbox.queue.load().then(function () { return load(false, 'first'); }).then(recount);

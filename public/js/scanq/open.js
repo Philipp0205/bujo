@@ -21,12 +21,18 @@
     taskOpener = opener;
   }
 
-  /** Opens the review of a ready scan. */
+  /** True while a sheet or dialog is open: a review never opens over it (the sheet layer takes one sheet at a time). */
+  function blocked() {
+    return !!(window.BujoNav && window.BujoNav.overlays && window.BujoNav.overlays.busy());
+  }
+
+  /** Opens the review of a ready scan, unless another sheet is open (the scan stays ready, so the person taps again once it is closed). */
   function review(job) {
+    if (blocked()) return;
     if (job.kind === 'task' && taskOpener) taskOpener(job.id);
     else if (job.kind === 'log' && window.BujoNav && window.BujoNav.router) window.BujoNav.router.review(job.id);
     else window.location.assign(addressOf(job));
   }
 
-  Q.open = { review: review, onTask: onTask };
+  Q.open = { review: review, onTask: onTask, blocked: blocked };
 })();
