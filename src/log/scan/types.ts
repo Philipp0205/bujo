@@ -31,8 +31,12 @@ export type Fields = { type: EntryType; title: string; tags: string[]; time: str
 /**
  * One paper line as the matcher reads it. Tags or a time left out or empty mean the paper does not say them.
  * `unmatched` is the person saying "not the same item": the line matches no entry and no trace, so it is new.
+ * `bindTo` is the person confirming a suggested match: the id of the open task the line is.
  */
-export type Line = { id: string; type: EntryType; title: string; tags?: string[]; time?: string | null; unmatched?: boolean };
+export type Line = { id: string; type: EntryType; title: string; tags?: string[]; time?: string | null; unmatched?: boolean; bindTo?: string };
+
+/** An open task a new line may be: what the review shows to confirm or pick. `score` is 0 for a task offered only because it is open. */
+export type Suggested = { entryId: string; title: string; date: string; score: number };
 
 /** What the matcher decided for one line. */
 export type Resolution = {

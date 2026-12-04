@@ -1,7 +1,7 @@
 /*
  * The scan review sheet (mock 05): the day, then one editable row per scanned line, then the apply button.
  * Rows are updated in place, never rebuilt, so a field keeps focus while the person types.
- * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/model.js, scan/note.js, scan/marker.js, scan/kind.js, scan/number.js, ink/tick.js, dates.js and glyph.js.
+ * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/model.js, scan/note.js, scan/suggest.js, scan/suggest-view.js, scan/marker.js, scan/kind.js, scan/number.js, ink/tick.js, dates.js and glyph.js.
  */
 (function () {
   'use strict';
@@ -120,10 +120,11 @@
     var keep = keepToggle(item, function () { hooks.changed(false); });
     var place = L.scan.kind.placeField(state, item, hooks.moved, hooks.typed);
     var title = titlePill(item, hooks.changed);
+    var suggest = L.scan.suggestView.build(item, hooks.changed);
     var under = h('div', { class: 'scan-under' }, note, past, unmatch.node);
     var node = h('div', { class: 'scan-row', 'data-id': item.id },
       picker.node,
-      h('div', { class: 'scan-main' }, title.node, under, place.node),
+      h('div', { class: 'scan-main' }, title.node, under, suggest.node, place.node),
       keep.node);
 
     function refresh() {
@@ -142,6 +143,7 @@
       under.hidden = note.hidden && past.hidden && unmatch.node.hidden;
       node.setAttribute('data-quiet', under.hidden ? 'true' : 'false');
       picker.show();
+      suggest.show();
       place.show();
       keep.show();
     }

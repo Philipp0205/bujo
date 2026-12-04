@@ -4,12 +4,20 @@ import { CARRY_WINDOW_DAYS } from "./carry.ts";
 import type { TraceStore } from "../trace.ts";
 import type { SlotReader } from "./plan.ts";
 
+/** The most open tasks older than the carry window that are read to suggest a match: newest first, bounded. */
+const OLD_OPEN_CAP = 200;
+
 /** Reads the entries and traces of a slot from the stores, once per slot for the life of the reader (one request). */
 export function storeReader(store: EntryStore, traces: TraceStore, userId: string): SlotReader {
   const entries = new Map<string, ReturnType<SlotReader["entries"]>>();
   const traceLists = new Map<string, ReturnType<SlotReader["traces"]>>();
   const earlier = new Map<string, ReturnType<SlotReader["entries"]>>();
+  const older = new Map<string, ReturnType<SlotReader["entries"]>>();
   return {
+    older(date) {
+      if (!older.has(date)) older.set(date, store.listOpenScanBefore(userId, addDays(date, -CARRY_WINDOW_DAYS), OLD_OPEN_CAP));
+      return older.get(date)!;
+    },
     earlier(date) {
       if (!earlier.has(date)) earlier.set(date, store.listScan(userId, { from: addDays(date, -CARRY_WINDOW_DAYS), to: addDays(date, -1) }));
       return earlier.get(date)!;

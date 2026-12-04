@@ -53,6 +53,15 @@ function checkKept(plan: readonly Planned[]): void {
   }
 }
 
+/** A kept line the person confirmed as an open task must really be bound to it: a task that is missing, closed, another person's or taken by another line is a 400 that names the line. */
+function checkBindings(plan: readonly Planned[]): void {
+  for (const { item, index, resolution } of plan) {
+    if (!item.include || item.unmatched || !item.bindTo) continue;
+    const bound = resolution.movedFrom?.id ?? resolution.target?.id;
+    if (bound !== item.bindTo) throw new HttpError(400, `items[${index}]: the chosen task is not open any more or is taken by another line`);
+  }
+}
+
 /** The mark a line puts on an entry: a * on the paper (or turned on in the review) sets important, a line without one never clears it, unless the review turned it off. */
 function importantMark(item: SentItem): { important?: boolean } {
   return item.important ? { important: true } : item.unflag ? { important: false } : {};
@@ -174,6 +183,7 @@ export function applyLogDraft(
   const paged = pageReader(reader, review.page);
   const plan = planReview(paged, review, draft.fallbackDate);
   checkKept(plan);
+  checkBindings(plan);
   const confirms = plan.some(({ resolution }) => needsStamp(resolution));
   if (!plan.some(isWrite) && !confirms && !reorders(paged, review, plan, draft.fallbackDate)) throw new HttpError(400, "nothing to apply: keep at least one new or changed line");
   const outcomes = inTransaction(db, () => {

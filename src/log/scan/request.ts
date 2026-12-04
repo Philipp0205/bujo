@@ -8,7 +8,7 @@ import { isPageKind, type Line, type PageKind } from "./types.ts";
 
 /** The most lines one request may carry. A page holds far fewer. */
 const MAX_ITEMS = 200;
-const ITEM_KEYS = ["id", "type", "title", "tags", "time", "include", "day", "month", "unmatched", "important", "agent", "indent", "section"];
+const ITEM_KEYS = ["id", "type", "title", "tags", "time", "include", "day", "month", "unmatched", "important", "agent", "indent", "section", "bindTo"];
 const BODY_KEYS = ["kind", "date", "month", "page", "paperNumber", "items"];
 
 /** One line as the review sends it back: edits included. `day` is a calendar line's day, `month` a future line's month (YYYY-MM). `unmatched` says it is not the entry it matched. */
@@ -32,6 +32,8 @@ export type SentItem = {
   indent: 0 | 1;
   /** The section (work or private) of a month-task line, or null for none. A null never clears the section an entry has. */
   section: EntrySection | null;
+  /** The open task the person confirmed this line is (a suggested match), or null. The apply step checks it again. */
+  bindTo: string | null;
 };
 
 /** What the review sends: the page kind, the day of a daily page or the month of a calendar or month-task page, the physical page, the notebook page number (null: leave what the page has) and the lines. */
@@ -49,6 +51,7 @@ export function toLine(item: SentItem, kind: PageKind = "daily"): Line {
     tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === "string") : [],
     time: typeof item.time === "string" ? item.time : null,
     unmatched: item.unmatched,
+    ...(item.bindTo ? { bindTo: item.bindTo } : {}),
   };
 }
 
@@ -96,7 +99,15 @@ function parseItem(raw: unknown, index: number, draft: LogDraft): SentItem {
   if (raw.agent !== undefined && typeof raw.agent !== "boolean") bad(`${at}: agent must be true or false`);
   if (raw.indent !== undefined && raw.indent !== 0 && raw.indent !== 1) bad(`${at}: indent must be 0 or 1`);
   const section = parseSection(raw.section, at);
-  return { id, type, title, tags: raw.tags ?? [], time: raw.time ?? null, include: raw.include !== false, day: parseDay(raw.day, at), month: parseLineMonth(raw.month, at), unmatched: raw.unmatched === true, important: raw.important === true, unflag: raw.important === false, indent: raw.indent === 1 ? 1 : 0, section, ...(raw.agent === undefined ? {} : { agent: raw.agent as boolean }) };
+  const bindTo = parseBindTo(raw.bindTo, at);
+  return { id, type, title, tags: raw.tags ?? [], time: raw.time ?? null, include: raw.include !== false, day: parseDay(raw.day, at), month: parseLineMonth(raw.month, at), unmatched: raw.unmatched === true, important: raw.important === true, unflag: raw.important === false, indent: raw.indent === 1 ? 1 : 0, section, bindTo, ...(raw.agent === undefined ? {} : { agent: raw.agent as boolean }) };
+}
+
+/** The id of the entry a line is confirmed as: text, or missing (null). Whether it exists is checked on apply. */
+function parseBindTo(value: unknown, at: string): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || value === "" || value.length > 100) bad(`${at}: bindTo must be an entry id`);
+  return value;
 }
 
 /** A line's section: work, private, or missing (null). */
@@ -143,7 +154,7 @@ function parsePaperNumber(value: unknown): number | null {
 }
 
 /**
- * Checks a request body of the shape { kind?, date?, month?, page?, paperNumber?, items: [{ id, type, title, tags?, time?, include?, day?, month?, unmatched?, important?, agent?, indent?, section? }] }.
+ * Checks a request body of the shape { kind?, date?, month?, page?, paperNumber?, items: [{ id, type, title, tags?, time?, include?, day?, month?, unmatched?, important?, agent?, indent?, section?, bindTo? }] }.
  * Used by both the check and the apply step, so they read the same thing. 400 on anything else.
  * A daily page needs `date`. A calendar or month-task page needs `month`. A future page needs neither, each line carries its month.
  * The apply step may send every line of the review: skipped lines (include false) let it record the key of an unchanged one.
