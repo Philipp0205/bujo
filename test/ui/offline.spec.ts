@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pinClock, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, useBujo, WHATS_NEW_NEWEST, gotoNotes } from "./harness.ts";
 
 const app = useBujo();
 
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 /** Opens the log online, so its rows and scripts are in the page before the connection goes. The service worker is blocked in
  * tests, so the page cannot be reloaded offline here (the real app also opens from the service worker cache). */
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 
@@ -27,18 +27,14 @@ test("the log shows the offline hint when the device goes offline and drops it w
   await expect(page.getByTestId("offline-hint")).toHaveCount(0);
 });
 
-test("Notes keeps its last notebooks list and says it is offline", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
+test("the Notebook pane keeps its last notebooks list and says it is offline", async ({ page }) => {
+  await gotoNotes(page, app.baseUrl);
   await expect(page.getByTestId("notebook-list")).toBeVisible();
-  // The log joins the document in the background; the tab switch below needs it there, as no page can load offline.
-  await page.waitForFunction(() => !!document.querySelector("#log") && !!document.querySelector('script[src="/js/log/main.js"]'));
-  await page.waitForTimeout(500);
   await page.context().setOffline(true);
-  const bar = page.getByRole("navigation", { name: "Main" });
-  await bar.locator("[data-tab=log]").click();
+  await page.getByTestId("view-daily").locator("visible=true").click();
   await expect(page.getByTestId("offline-hint")).toBeVisible();
-  await bar.locator("[data-tab=notes]").click();
-  const notes = page.getByRole("main", { name: "Notes" });
+  await page.getByTestId("view-notebook").locator("visible=true").click();
+  const notes = page.getByRole("main", { name: "Notebook" });
   await expect(notes.getByTestId("notebook-list")).toBeVisible();
   await expect(notes.getByTestId("offline-hint")).toBeVisible();
   await expect(notes.locator("[data-state=error]")).toHaveCount(0);

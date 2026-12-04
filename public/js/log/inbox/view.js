@@ -1,5 +1,5 @@
 /*
- * Render functions of the Inbox sheet: the sheet, the add field, a day with its rows, and a row with its three quiet actions
+ * Render functions of the Inbox tab: the page, the add field, a day with its rows, and a row with its three quiet actions
  * (Edit, Delete, Written down). They build nodes and call back, they never fetch. Needs ak-dom.js, copy.js, dates.js, days.js, glyph.js,
  * paper/model.js and inbox/model.js.
  * handlers of the rows: edit(entry, text), remove(entry), written(entry). A row being edited holds its input until Save or Cancel.
@@ -88,7 +88,7 @@
     return L.paper.model.groups(state.entries).map(function (group) { return day(group, handlers); });
   }
 
-  /** The line under the sheet title: how many entries are left to write down. */
+  /** The line under the title: how many entries are left to write down. */
   function subText(state) {
     return state.status === 'ready' && state.entries.length ? L.copy.inbox.sub(state.entries.length) : L.copy.inbox.subEmpty;
   }
@@ -109,25 +109,18 @@
     return { node: form, focus: function () { input.focus(); } };
   }
 
-  /** The sheet node with the parts the controller redraws: the sub line, the scroll slot, the add field and the Copy all button. */
+  /** The Inbox page with the parts the controller redraws: the sub line, the list slot, the add field and the Copy all button. */
   function shell(onAdd, onCopyAll) {
     var parts = {
-      sub: h('p', { class: 'sheet-sub', 'data-testid': 'inbox-sub' }),
+      sub: h('p', { class: 'inbox-sub', 'data-testid': 'inbox-sub' }),
       slot: h('div', { class: 'todo-list', 'data-testid': 'inbox-list' }),
       add: addForm(onAdd),
-      copy: h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-testid': 'copy-all', onclick: onCopyAll }, L.copy.inbox.copyAll)
+      copy: h('button', { class: 'paper-link inbox-copy', type: 'button', 'data-testid': 'copy-all', onclick: onCopyAll }, L.copy.inbox.copyAll)
     };
-    parts.node = h('div', {
-      class: 'ak-sheet todo-sheet sheet-entry sheet-scan',
-      role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'todo-heading', 'data-testid': 'inbox-sheet'
-    },
-      h('div', { class: 'ak-sheet-head' },
-        h('div', { class: 'ak-grabber' }),
-        h('h2', { class: 'sheet-title', id: 'todo-heading' }, L.copy.inbox.heading),
-        parts.sub),
-      parts.add.node,
-      h('div', { class: 'ak-sheet-scroll' }, parts.slot),
-      h('div', { class: 'ak-sheet-dock' }, parts.copy));
+    parts.nodes = [
+      h('div', { class: 'paper-head' }, h('h1', { 'data-testid': 'inbox-title' }, L.copy.inbox.heading), BujoNav.tabs.settingsLink()),
+      h('div', { class: 'paper-page', 'data-testid': 'inbox-page' }, parts.sub, parts.add.node, parts.slot, h('div', { class: 'inbox-foot' }, parts.copy))
+    ];
     return parts;
   }
 

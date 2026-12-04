@@ -33,7 +33,7 @@ test.afterEach(async ({ page }) => {
 async function scanFreeForm(page: Page, notesOff: boolean): Promise<void> {
   if (notesOff) await page.addInitScript(([key, off]) => localStorage.setItem(key, JSON.stringify({ [off]: false })), [STATE_KEY, "bujo.notes"]);
   app.ocr.setLines(FREE_FORM);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
 }

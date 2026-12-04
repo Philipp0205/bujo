@@ -9,9 +9,9 @@
   var h = AppKit.h;
   var N = window.BujoNotebooks = window.BujoNotebooks || {};
 
-  /** The header of the notebook list: the italic title only. The tab bar does the navigation. */
+  /** The header of the notebook list: the italic title and the Settings link. The tab bar does the navigation. */
   function listHeader() {
-    return h('div', { class: 'paper-head' }, h('h1', { 'data-testid': 'notebooks-title' }, N.copy.title));
+    return h('div', { class: 'paper-head' }, h('h1', { 'data-testid': 'notebooks-title' }, N.copy.title), BujoNav.tabs.settingsLink());
   }
 
   /** Some text with a hand-drawn pen squiggle under it, in the text colour; the seed keeps the wave the same on every redraw. */

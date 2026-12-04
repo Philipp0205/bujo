@@ -57,8 +57,8 @@ async function seed(page: Page, entries: Seed[], written: string[] = []): Promis
 
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const mark = (page: Page, title: string) => row(page, title).getByTestId("not-on-paper-mark");
-const open = (page: Page) => page.getByTestId("inbox-open");
-const sheet = (page: Page) => page.getByTestId("inbox-sheet");
+const sheet = (page: Page) => page.getByTestId("inbox-page");
+const inboxTab = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("[data-tab=inbox]");
 const listed = (page: Page) => sheet(page).getByTestId("inbox-row");
 
 const FAKE: Seed[] = [
@@ -72,7 +72,7 @@ const FAKE: Seed[] = [
 
 test("a row that is not on paper wears the mark; a row that is does not", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Brot kaufen")).toHaveAttribute("data-on-paper", "false");
   await expect(mark(page, "Brot kaufen")).toHaveCount(1);
   await expect(mark(page, "Zahnarzt")).toHaveCount(1);
@@ -81,43 +81,18 @@ test("a row that is not on paper wears the mark; a row that is does not", async 
   await expect(mark(page, "Brot kaufen")).toHaveAttribute("aria-label", "Not on paper yet");
 });
 
-test("the header button shows the count, reaching past the log window, and stays at zero", async ({ page }) => {
-  await seed(page, [{ date: day(-10), type: "task", title: "Letzte Woche" }]);
-  await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Inbox 1");
-  await expect(row(page, "Letzte Woche")).toHaveCount(0);
-
-  await open(page).click();
-  await sheet(page).getByRole("button", { name: "Written down" }).click();
-  await expect(listed(page)).toHaveCount(0);
-  await expect(sheet(page).getByText("Everything is on paper.")).toBeVisible();
-  await expect(sheet(page).getByTestId("copy-all")).toBeDisabled();
-  await page.keyboard.press("Escape");
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(open(page)).toHaveText("Inbox");
-});
-
-test("an entry older than 14 days is not counted or listed; 14 days back still is", async ({ page }) => {
+test("an entry older than 14 days is not listed in the Inbox; 14 days back still is", async ({ page }) => {
   await seed(page, [
     { date: day(-15), type: "task", title: "Zu alt" },
     { date: day(-14), type: "task", title: "Gerade noch" },
   ]);
   await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Inbox 1");
-  await open(page).click();
   await expect(listed(page).locator(".paper-title")).toHaveText(["Gerade noch"]);
   await expect(sheet(page)).not.toContainText("Zu alt");
 });
 
-test("with only entries older than 14 days the Inbox button shows no count", async ({ page }) => {
-  await seed(page, [{ date: day(-30), type: "task", title: "Uralt" }]);
-  await page.goto(app.baseUrl);
-  await expect(page.locator("#log")).toBeVisible();
-  await expect(open(page)).toHaveText("Inbox");
-});
-
 test("the row mark follows the same window: old and unwritten shows no mark, recent does", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator("#log")).toBeVisible();
   const marks = await page.evaluate(([today, old, edge, future]) => {
     const L = (window as any).BujoLog;
@@ -135,7 +110,6 @@ test("the row mark follows the same window: old and unwritten shows no mark, rec
 test("the list groups entries by day, oldest day first, with each entry's pills", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(app.baseUrl);
-  await open(page).click();
   await expect(sheet(page)).toBeVisible();
   await expect(page.getByTestId("inbox-sub")).toHaveText("4 entries to write down");
   await expect(sheet(page).getByTestId("inbox-day")).toHaveCount(3);
@@ -148,7 +122,6 @@ test("the list groups entries by day, oldest day first, with each entry's pills"
 test("Copy all copies the listed entries as paper lines grouped by day", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(app.baseUrl);
-  await open(page).click();
   await expect(listed(page)).toHaveCount(4);
   await sheet(page).getByTestId("copy-all").click();
   const text = [
@@ -161,15 +134,14 @@ test("Copy all copies the listed entries as paper lines grouped by day", async (
   await expect(listed(page)).toHaveCount(4);
 });
 
-test("Written down removes the entry from the list, the mark from its row and one from the count", async ({ page }) => {
+test("Written down removes the entry from the list and the mark from its row", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Inbox 4");
-  await open(page).click();
+  await expect(listed(page)).toHaveCount(4);
   await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Written down" }).click();
   await expect(listed(page)).toHaveCount(3);
   await expect(sheet(page)).not.toContainText("Brot kaufen");
-  await expect(open(page)).toHaveText("Inbox 3");
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
   await expect(mark(page, "Brot kaufen")).toHaveCount(0);
   await expect(row(page, "Brot kaufen")).toHaveAttribute("data-on-paper", "true");
   await expect(mark(page, "Zahnarzt")).toHaveCount(1);
@@ -177,44 +149,35 @@ test("Written down removes the entry from the list, the mark from its row and on
 
 test("an edit through the API puts a written entry back on the list", async ({ page }) => {
   const ids = await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(mark(page, "Schon notiert")).toHaveCount(0);
   await page.waitForTimeout(20);
   expect((await page.request.patch(`${app.baseUrl}/api/entries/${ids["Schon notiert"]}`, { data: { time: "17:30" } })).status()).toBe(200);
   await page.reload();
   await expect(mark(page, "Schon notiert")).toHaveCount(1);
-  await expect(open(page)).toHaveText("Inbox 5");
+  await inboxTab(page).click();
+  await expect(listed(page)).toHaveCount(5);
 });
 
-test("with everything on paper the Inbox button shows no count and no row has a mark", async ({ page }) => {
+test("with everything on paper the Inbox is empty and no row has a mark", async ({ page }) => {
   await seed(page, [{ date: day(0), type: "task", title: "Schon notiert" }], ["Schon notiert"]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Schon notiert")).toBeVisible();
   await expect(mark(page, "Schon notiert")).toHaveCount(0);
-  await expect(open(page)).toHaveText("Inbox");
+  await inboxTab(page).click();
+  await expect(listed(page)).toHaveCount(0);
 });
 
-test("Back closes the list and stays in the app", async ({ page }) => {
-  await seed(page, FAKE);
-  await page.goto(app.baseUrl);
-  await open(page).click();
-  await expect(sheet(page)).toBeVisible();
-  await page.goBack();
-  await expect(sheet(page)).toHaveCount(0);
-  await expect(page.locator("#log")).toBeVisible();
-});
-
-test("a done entry is not counted, listed or marked; the same task is", async ({ page }) => {
+test("a done entry is not listed or marked; the same task is", async ({ page }) => {
   await seed(page, [
     { date: day(0), type: "done", title: "Schon erledigt" },
     { date: day(0), type: "task", title: "Noch offen" },
   ]);
-  await page.goto(app.baseUrl);
-  await expect(open(page)).toHaveText("Inbox 1");
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Schon erledigt")).toBeVisible();
   await expect(mark(page, "Schon erledigt")).toHaveCount(0);
   await expect(mark(page, "Noch offen")).toHaveCount(1);
-  await open(page).click();
+  await inboxTab(page).click();
   await expect(listed(page).locator(".paper-title")).toHaveText(["Noch offen"]);
   await expect(sheet(page)).not.toContainText("Schon erledigt");
 });

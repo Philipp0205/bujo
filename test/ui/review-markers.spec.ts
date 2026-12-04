@@ -43,7 +43,7 @@ async function openMarkedReview(page: Page, scheme: "light" | "dark"): Promise<v
   }
   const header = line("none", `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`, 0.9);
   app.ocr.setLines([header, line("x", "Semmeln kaufen", 0.92), line("–", "Idee Urlaub", 0.9), line("•", "Post abholen", 0.9), line("•", "Brief schreiben", 0.9), line(">", "Termin verschieben", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await row(page, "Brief schreiben").locator('[data-field="include"]').click();

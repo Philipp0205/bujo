@@ -4,7 +4,7 @@ import { onPaper } from "./paper.ts";
 import { originOf } from "./origin.ts";
 import { settleHorizon } from "./horizon.ts";
 import { createNotebookStore } from "./notebooks.ts";
-import type { DateRange, Entry, EntryHorizon, EntryPatch, EntrySection, MoveDirection, NewEntry, NoteKind, RemoteLink, ScanEntry, ScanSnapshot, SyncChange, TagUse } from "./types.ts";
+import type { DateRange, Entry, EntryHorizon, EntryPatch, EntrySection, NewEntry, NoteKind, RemoteLink, ScanEntry, ScanSnapshot, SyncChange } from "./types.ts";
 import { AGENT_TYPES } from "./types.ts";
 
 /** 1 when the flag is set on a type that can be an agent task, else 0: a note or an event quietly drops it. */
@@ -62,6 +62,8 @@ export type EntryStore = {
   listOpenBefore(userId: string, before: string): Entry[];
   /** Every free note of the user (an entry with a non-empty body, whatever its day), newest day first, then newest created. With a notebook id: only that notebook's. */
   listNotes(userId: string, notebookId?: string): Entry[];
+  /** Every entry of the user (day lines, free notes, collection lines) whose title or note body holds the text, ignoring case (umlauts too). Newest day first, at most `limit`. */
+  search(userId: string, text: string, limit: number): Entry[];
   /** The entries filed on one collection, in their order on that page. */
   listCollection(userId: string, collectionId: string): Entry[];
   /** Like list for one horizon (day unless told otherwise), with the scan provenance of each entry (plus onPaper, like every entry). For the scan routes only: the snapshot never reaches the public API. */
@@ -85,8 +87,6 @@ export type EntryStore = {
   /** Sets the indent (0 or 1) of an entry after a scan filed it. A 1 with no entry above stays 0. Not an edit: updated_at and sync stay (indent is local). */
   setIndent(userId: string, id: string, indent: 0 | 1): void;
   get(userId: string, id: string): Entry | undefined;
-  /** The tags in use, with how many entries carry each and when one last changed. Newest use first, then by name. */
-  listTags(userId: string): TagUse[];
   /**
    * A new entry goes to the end of its day, with sync "local". With input.id the client picked the id (an offline device):
    * a repeat of an id the user already has answers the stored entry and changes nothing. An id of another user throws EntryIdTaken.
@@ -97,11 +97,6 @@ export type EntryStore = {
    * An indent of 1 is kept only when an entry sits above in the day, otherwise it stays 0.
    */
   update(userId: string, id: string, patch: EntryPatch, now: number): Entry | undefined;
-  /**
-   * Swaps an entry with its neighbour in the day. At the first or last place it stays where it is.
-   * Returns the entries of that day in their new order, or undefined for an unknown entry. Not an edit: no timestamps, no sync.
-   */
-  move(userId: string, id: string, direction: MoveDirection): Entry[] | undefined;
   /**
    * Removes the entry from the log (its photo goes with it). Local only: nothing on a sync target is touched.
    * Returns the entries left in its day, or undefined for an unknown entry.
@@ -205,21 +200,9 @@ function toEntry(row: Row): Entry {
   return { ...entry, onPaper: entry.collectionId !== null || onPaper(entry, snapshot), origin: originOf(row.origin, entry, snapshot) };
 }
 
-/**
- * One use per tag, ignoring case: the spelling of the newest use, how many entries carry it, and the newest change.
- * Newest first, then by name.
- */
-function tagUses(rows: ReadonlyArray<{ tag: string; updated_at: number }>): TagUse[] {
-  const byKey = new Map<string, TagUse>();
-  for (const row of rows) {
-    const key = row.tag.toLowerCase();
-    const at = Number(row.updated_at);
-    const seen = byKey.get(key);
-    if (!seen) byKey.set(key, { tag: row.tag, count: 1, lastUsed: at });
-    else if (at > seen.lastUsed) byKey.set(key, { tag: row.tag, count: seen.count + 1, lastUsed: at });
-    else seen.count += 1;
-  }
-  return [...byKey.values()].sort((a, b) => b.lastUsed - a.lastUsed || a.tag.localeCompare(b.tag));
+/** A text for comparing: composed and lower case by German rules, so "Äpfel" and "äPFEL" are the same word. */
+function fold(text: string): string {
+  return text.normalize("NFC").toLocaleLowerCase("de").trim();
 }
 
 /** True when an entry belongs on the daily log (a free note does not). */
@@ -338,6 +321,13 @@ export function createEntryStore(db: Db): EntryStore {
       return rows.map(toEntry);
     },
 
+    search(userId, text, limit) {
+      const needle = fold(text);
+      if (!needle) return [];
+      const rows = db.prepare(`SELECT ${COLUMNS} FROM entries WHERE user_id = ? ORDER BY date DESC, created_at DESC, id DESC`).all(userId) as Row[];
+      return rows.map(toEntry).filter((entry) => fold(`${entry.title}\n${entry.body ?? ""}`).includes(needle)).slice(0, limit);
+    },
+
     get,
 
     listScan(userId, range, horizon = "day") {
@@ -385,13 +375,6 @@ export function createEntryStore(db: Db): EntryStore {
         userId,
         id,
       );
-    },
-
-    listTags(userId) {
-      const rows = db
-        .prepare("SELECT t.tag AS tag, e.updated_at AS updated_at FROM entry_tags t JOIN entries e ON e.id = t.entry_id WHERE e.user_id = ?")
-        .all(userId) as Array<{ tag: string; updated_at: number }>;
-      return tagUses(rows);
     },
 
     create(userId, input, now) {
@@ -467,21 +450,6 @@ export function createEntryStore(db: Db): EntryStore {
       settleIndent(userId, get(userId, id)!);
       if (!stays) renumber(userId, groupIds(userId, current));
       return get(userId, id);
-    },
-
-    move(userId, id, direction) {
-      const current = get(userId, id);
-      if (!current) return undefined;
-      const entries = groupEntries(userId, current);
-      const from = entries.findIndex((entry) => entry.id === id);
-      const to = direction === "up" ? from - 1 : from + 1;
-      // An entry never swaps across a page boundary: the pages are fixed by the paper.
-      if (to >= 0 && to < entries.length && entries[to].page === current.page) {
-        const ids = entries.map((entry) => entry.id);
-        [ids[from], ids[to]] = [ids[to], ids[from]];
-        inTransaction(db, () => renumber(userId, ids));
-      }
-      return groupEntries(userId, current).filter(isLogEntry);
     },
 
     placeOnPaper(userId, slot, page, ids) {

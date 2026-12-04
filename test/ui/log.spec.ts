@@ -33,15 +33,15 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 test("without a session the daily log sends you to sign in", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page).toHaveURL(/\/signin$/);
   await context.close();
 });
 
-test("an empty log shows today with its mark, the tab bar with Scan (and no header camera), and no settings link, and no error", async ({ page }) => {
+test("an empty log shows today with its mark, the tab bar with Scan (and no header camera), a Settings link in the header, and no error", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
 
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   const today = page.locator(`.paper-day[data-date="${day(0)}"]`);
@@ -50,14 +50,11 @@ test("an empty log shows today with its mark, the tab bar with Scan (and no head
   await expect(page.locator("[data-testid=today-mark]")).toHaveCount(1);
 
   await expect(page.locator("[data-action=scan]")).toHaveCount(0);
-  await expect(page.locator(".paper-head [data-nav=settings]")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await expect(page.locator("#log").getByTestId("open-settings")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Main" });
-  await expect(tabs.locator(".ak-tab")).toHaveText(["Daily log", "Notes", "Add", "Scan", "Account"]);
-  await expect(tabs.getByRole("button", { name: "Add" })).toBeEnabled();
+  await expect(tabs.locator(".ak-tab")).toHaveText(["Inbox", "Open", "Scan", "Journal"]);
   await expect(tabs.getByRole("button", { name: "Scan" })).toBeEnabled();
-  await expect(tabs.locator("[data-tab=log]")).toHaveAttribute("aria-current", "page");
-  await expect(tabs.locator("[data-tab=add]")).not.toHaveAttribute("aria-current", "page");
+  await expect(tabs.locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
   await expect(tabs.locator("[data-tab=scan]")).not.toHaveAttribute("aria-current", "page");
   expect(errors).toEqual([]);
 });
@@ -73,7 +70,7 @@ test("entries are grouped under day headers with glyph, tag, time and sync dot",
     { date: day(-30), type: "task", title: "Viel zu alt" },
     { date: day(30), type: "task", title: "Viel zu weit weg" },
   ]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Heute Aufgabe")).toBeVisible();
 
   // One page per day: today opens, with its own heading and rows only. Days outside the window are no pages at all.
@@ -134,7 +131,7 @@ test("a note shows no sync label and no dot, a task and an event next to it stil
     { date: day(0), type: "task", title: "Aufgabe ohne Tag" },
     { date: day(0), type: "event", title: "Termin ohne Tag" },
   ]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Aufgabe ohne Tag")).toBeVisible();
 
   for (const title of ["Aufgabe ohne Tag", "Termin ohne Tag"]) {
@@ -149,7 +146,7 @@ test("a note shows no sync label and no dot, a task and an event next to it stil
 });
 
 test("the paper is the page colour, never white, and its dot grid is on the scrolling sheet", async ({ page }, testInfo) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator("[data-testid=today-mark]")).toBeVisible();
   // Computed styles can be empty until fonts and stylesheets have settled, especially under load.
   await page.evaluate(() => document.fonts.ready);
@@ -177,7 +174,7 @@ test("each entry is a borderless row: the symbol shares the title's line, the ta
     { date: day(0), type: "task", title: "Winzig", tags: ["Haushalt"] },
     { date: day(0), type: "event", title: long, tags: ["Arbeit"], time: "13:00" },
   ]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Winzig")).toBeVisible();
   await expect(row(page, "Winzig").locator(".pill")).toHaveText(["Haushalt"]);
   await expect(page.locator(".paper-row", { hasText: "Ein sehr langer" }).locator(".pill")).toHaveText(["Arbeit", "13:00"]);
@@ -217,7 +214,7 @@ test("a failing list shows a quiet error with a retry", async ({ page }) => {
     calls += 1;
     return calls === 1 ? route.fulfill({ status: 500, json: { error: "boom" } }) : route.continue();
   });
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator('[data-state="error"]')).toContainText("Could not load the log");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator("[data-testid=today-mark]")).toBeVisible();

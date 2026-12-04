@@ -32,7 +32,7 @@ async function detailPages(page: Page): Promise<Array<{ ref: string; number: num
 test("each log page of a batch keeps its own photo for its own paper page", async ({ page }) => {
   const answer = (number: number, day: string) => ({ lines: [line("none", `${day}.11.2026`), line("•", `Line of page ${number}`)], pageNumber: number });
   app.ocr.script([answer(5, "18"), answer(6, "19")]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openGallery(page)).setFiles(files(2));
   const uploads: string[] = [];
   page.on("response", (response) => {
@@ -60,7 +60,7 @@ test("each log page of a batch keeps its own photo for its own paper page", asyn
 
 test("a retried page uploads its own photo when it is applied", async ({ page }) => {
   app.ocr.script([{ lines: [line("none", "20.11.2026"), line("•", "Line of page 7")], pageNumber: 7 }, { status: 500 }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openGallery(page)).setFiles(files(2));
   await expect(page.getByTestId("scan-page-of")).toHaveText("Page 1 of 2");
   await page.locator("[data-action=skip-page]").click();

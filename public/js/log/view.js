@@ -11,9 +11,9 @@
   var h = AppKit.h;
   var L = window.BujoLog = window.BujoLog || {};
 
-  /** The page header: the italic title of the view, and the Inbox button (with its count) while something waits to be written down. Scan and Add live in the tab bar. */
-  function header(count, onOpenInbox, title) {
-    return h('div', { class: 'paper-head' }, h('h1', null, title || L.copy.title), L.paper.view.control(count, onOpenInbox));
+  /** The page header: the italic title of the view and the Settings link. The Scan button lives in the tab bar. */
+  function header(title) {
+    return h('div', { class: 'paper-head' }, h('h1', null, title || L.copy.title), BujoNav.tabs.settingsLink());
   }
 
   /** The "Today" mark next to the date of today. Its pen underline is drawn by the ink decorator. */

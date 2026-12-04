@@ -32,7 +32,7 @@ for (const face of FACES) {
       const created = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: today(), horizon: "day", type: "task", title } });
       expect(created.status()).toBe(201);
     }
-    await page.goto(app.baseUrl);
+    await page.goto(`${app.baseUrl}/journal`);
     await expect(page.locator(".paper-row .pill-local")).toHaveCount(TITLES.length);
     const rows = await page.locator(".paper-row").evaluateAll((els) => els.map((el) => {
       const pill = el.querySelector(".pill-local")!;

@@ -27,10 +27,12 @@ test("the start row shows New note then New collection, and New collection asks 
   await expect(page.getByTestId("collection-title")).toHaveText("Plugin Probe");
 });
 
-test("after a cold Settings load, the Notes tab's New collection button still has its label", async ({ page }) => {
+test("after a cold Settings load, the Notebook pane's New collection button still has its label", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=plugins]")).toBeVisible();
-  await page.locator(".ak-tabbar").getByText("Notes").click();
+  await page.getByTestId("settings-back").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
+  await page.getByTestId("view-notebook").locator("visible=true").click();
   await openNotebook(page);
   await expect(page.getByTestId("new-collection")).toHaveText("New collection");
 });

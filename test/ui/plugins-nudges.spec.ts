@@ -35,7 +35,7 @@ const banner = (page: Page) => page.getByTestId("gap-reminder");
 
 /** Opens the log and waits until its view switcher is there. */
 async function openLog(page: Page): Promise<void> {
-  await page.goto(`${app.baseUrl}/`);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByTestId("view-daily")).toBeVisible();
 }
 
@@ -44,7 +44,7 @@ async function scanNumber(page: Page, number: number, physical: number): Promise
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", "18.11.2026"), line("•", `Line of page ${number}`)]);
   app.ocr.setPageNumber(number);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   if (physical > 1) await choose(page, "target", `Page ${physical}`);
@@ -96,7 +96,7 @@ test("with bujo.gap off, a late paper number shows no banner and the review show
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", "18.11.2026"), line("•", "Hint page")]);
   app.ocr.setPageNumber(21);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await choose(page, "target", "Page 4");

@@ -35,7 +35,7 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 
 /** Opens the log (today, or the page of a link) and waits until its scripts are wired, so a tap or a swipe is heard. */
 async function openLog(page: Page, offset?: number): Promise<void> {
-  await page.goto(offset === undefined ? app.baseUrl : `${app.baseUrl}/?day=${day(offset)}`);
+  await page.goto(offset === undefined ? `${app.baseUrl}/journal` : `${app.baseUrl}/journal?day=${day(offset)}`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 
@@ -83,7 +83,7 @@ test("another day shows its own date and no Today mark or chip, and the picker b
   const heading = (offset: number) => new Date(`${day(offset)}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }) + ` ${day(offset).slice(8)}.${day(offset).slice(5, 7)}`;
 
   for (const offset of [-3, 2]) {
-    await page.goto(`${app.baseUrl}/?day=${day(offset)}`);
+    await page.goto(`${app.baseUrl}/journal?day=${day(offset)}`);
     await expect(body(page)).toHaveAttribute("data-date", day(offset));
     await expect(page.getByTestId("page-date")).toHaveText(heading(offset));
     await expect(page.getByTestId("page-date")).not.toContainText("Today");
@@ -263,13 +263,13 @@ test("a ?day= link opens that page, also beyond the usual window", async ({ page
 test("a ?day= link to a day without a page, or to nonsense, falls back to today", async ({ page }) => {
   await seed(page, [{ offset: 3, title: "Nah" }]);
 
-  await page.goto(`${app.baseUrl}/?day=${day(5)}`);
+  await page.goto(`${app.baseUrl}/journal?day=${day(5)}`);
   await expect(body(page)).toHaveAttribute("data-date", day(0));
   await expect.poll(() => addressDay(page)).toBeNull();
 
-  await page.goto(`${app.baseUrl}/?day=2026-13-45`);
+  await page.goto(`${app.baseUrl}/journal?day=2026-13-45`);
   await expect(body(page)).toHaveAttribute("data-date", day(0));
-  await page.goto(`${app.baseUrl}/?day=1999-01-01`);
+  await page.goto(`${app.baseUrl}/journal?day=1999-01-01`);
   await expect(body(page)).toHaveAttribute("data-date", day(0));
 });
 

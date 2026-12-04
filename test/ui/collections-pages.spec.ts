@@ -58,7 +58,7 @@ async function openCollection(page: Page, name: string): Promise<void> {
 
 /** Scans a photo from the Scan tab and waits for the review sheet of a collection page. */
 async function scanFromTab(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(sheet(page)).toBeVisible();
@@ -71,7 +71,7 @@ test("a collection page shows its notebook page number and no date, and the numb
 
   await expect(page.getByTestId("collection-page-mark")).toHaveText("p. 12");
   await expect(page.getByTestId("collection-page")).not.toContainText(ISO_DATE);
-  await expect(page.locator(".paper-head")).not.toContainText(ISO_DATE);
+  await expect(page.locator("#notes .paper-head")).not.toContainText(ISO_DATE);
 
   await page.getByTestId("collection-page-open").click();
   await expect(page.getByTestId("collection-page-input")).toHaveValue("12");

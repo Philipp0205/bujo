@@ -32,6 +32,20 @@
     });
   }
 
+  /** Every open task up to a day, of any age, the Inbox's tasks among them (the Open tab). */
+  function listOpen(today) {
+    return call('GET', '/api/open?today=' + today).then(function (body) {
+      return body.entries;
+    });
+  }
+
+  /** The entries and free notes whose title or text holds the query, newest first (the Journal search). */
+  function search(text) {
+    return call('GET', '/api/search?q=' + encodeURIComponent(text)).then(function (body) {
+      return body.results;
+    });
+  }
+
   /** Says the person wrote an entry on the paper page. Resolves with the entry, which is then on paper. */
   function markWritten(id) {
     return call('POST', '/api/entries/' + encodeURIComponent(id) + '/written').then(function (body) {
@@ -183,5 +197,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, listOpen: listOpen, search: search, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

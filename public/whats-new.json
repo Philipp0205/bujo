@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-04-four-tabs",
+    "date": "2026-12-04",
+    "title": "Inbox, Open, Journal",
+    "bullets": [
+      "The app now opens on the Inbox, with the add field ready, so you can type right away.",
+      "Open shows what is still open on your pages and in the Inbox. Journal holds your logs and notes, and has search.",
+      "The Backlog tab is gone. Your task lists live in Nextcloud."
+    ]
+  },
+  {
     "id": "2026-12-04-paper-first",
     "date": "2026-12-04",
     "title": "Paper first",

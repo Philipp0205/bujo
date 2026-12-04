@@ -55,7 +55,7 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 
 /** Opens the log (or a link into it) and waits until its view switcher is there. */
 async function openLog(page: Page, query = ""): Promise<void> {
-  await page.goto(`${app.baseUrl}/${query}`);
+  await page.goto(`${app.baseUrl}/journal${query}`);
   await expect(switcher(page)).toBeVisible();
 }
 
@@ -74,7 +74,7 @@ test("the log opens on Daily, and the switcher shows Future, Month and Daily in 
   await openLog(page);
 
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(switcher(page).getByRole("button")).toHaveText(["Future", "Month", "Daily"]);
+  await expect(switcher(page).getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
   await expect(tab(page, "daily")).toHaveAttribute("aria-pressed", "true");
   await expect(tab(page, "month")).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("page-date")).toBeVisible();
@@ -251,12 +251,10 @@ test("a long Future Log ends above the tab bar too", async ({ page }) => {
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
 });
 
-test("the Inbox counts a month-task that is not on paper, and lists it under its month", async ({ page }) => {
+test("the Inbox lists a month-task that is not on paper under its month", async ({ page }) => {
   await seed(page, [{ date: lastDay(1), title: "Spaeter aufschreiben", horizon: "future" }]);
-  await openLog(page);
+  await page.goto(app.baseUrl);
 
-  await expect(page.getByTestId("inbox-open")).toHaveText("Inbox 1");
-  await page.getByTestId("inbox-open").click();
   await expect(page.getByTestId("inbox-month")).toHaveText(monthName(1));
   await expect(page.getByTestId("inbox-row")).toHaveCount(1);
 });

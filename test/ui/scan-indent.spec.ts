@@ -45,7 +45,7 @@ const PAGE = () => [
 
 test("a scanned meeting keeps its indented notes nested, in the review and in the daily log", async ({ page }) => {
   app.ocr.setLines(PAGE());
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
 

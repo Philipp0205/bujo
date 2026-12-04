@@ -31,7 +31,7 @@
     },
     horizon: {
       switcherLabel: 'Log view',
-      views: { future: 'Future', month: 'Month', daily: 'Daily' },
+      views: { future: 'Future', month: 'Month', daily: 'Daily', notebook: 'Notebook', search: 'Search' },
       titles: { daily: 'Daily Log', month: 'Monthly Log', future: 'Future Log' },
       futureHeading: 'Next six months',
       thisMonth: 'This month',
@@ -131,8 +131,6 @@
       row: function (count) { return count === 1 ? 'Scan ready to review' : count + ' scans ready to review'; }
     },
     paper: {
-      open: 'Inbox',
-      openLabel: function (count) { return count ? 'Inbox, ' + (count === 1 ? '1 entry' : count + ' entries') + ' to write down' : 'Inbox'; },
       mark: 'Not on paper yet'
     },
     /** The phone inbox: things added during the day, to copy to paper later. */

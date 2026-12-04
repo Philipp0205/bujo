@@ -16,7 +16,6 @@ const headerLine = (iso: string) => line("none", `${iso.slice(8, 10)}.${iso.slic
 const review = (page: Page) => page.getByTestId("scan-review");
 const notice = (page: Page) => page.getByTestId("scanq-notice");
 const readyRow = (page: Page) => page.getByTestId("scan-ready-open");
-const noticeReview = (page: Page) => page.locator("[data-action=scanq-notice-review]");
 
 test.beforeEach(async ({ page }) => {
   await pinClock(page, { ticking: true });
@@ -45,45 +44,9 @@ async function send(page: Page): Promise<void> {
 }
 
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
-  await expect(page.getByTestId("inbox-open")).toBeVisible();
+  await page.goto(`${app.baseUrl}/journal`);
+  await expect(page.getByTestId("view-switcher")).toBeVisible();
 }
-
-/** A scan that is read slowly, so a sheet can be opened before it finishes. */
-async function sendSlow(page: Page): Promise<void> {
-  app.ocr.delay(1500);
-  await send(page);
-}
-
-/** The scan finishes over an open sheet: no notice, no review, the pill says ready. Closing the sheet brings the notice, and Review opens the review. */
-async function checkHeldThenShown(page: Page, sheetId: string): Promise<void> {
-  await expect(page.getByTestId(sheetId)).toBeVisible();
-  await expect(scanPill(page)).toHaveAttribute("data-state", "ready", { timeout: 15000 });
-  await page.waitForTimeout(900);
-  await expect(notice(page)).toHaveCount(0);
-  await expect(review(page)).toHaveCount(0);
-  await expect(page.getByTestId(sheetId)).toBeVisible();
-
-  // Tapping the pill over the sheet opens nothing on top of it.
-  await reviewButton(page).click();
-  await expect(review(page)).toHaveCount(0);
-  await expect(page.getByTestId(sheetId)).toBeVisible();
-
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId(sheetId)).toHaveCount(0);
-  await expect(notice(page)).toContainText("Scan ready");
-  await noticeReview(page).click();
-  await expect(review(page)).toBeVisible();
-}
-
-test("a scan that finishes while the Inbox sheet is open shows no notice over it, and the notice comes after it closes", async ({ page }) => {
-  const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Brot kaufen" } });
-  expect(made.status()).toBe(201);
-  await openLog(page);
-  await sendSlow(page);
-  await page.getByTestId("inbox-open").click();
-  await checkHeldThenShown(page, "inbox-sheet");
-});
 
 test("the ready row under the log title stays while a scan is ready and opens the review", async ({ page }) => {
   await openLog(page);

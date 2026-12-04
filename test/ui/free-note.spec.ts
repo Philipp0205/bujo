@@ -30,7 +30,7 @@ const screen = (page: Page) => page.getByTestId("scan-screen");
 
 /** Opens the camera screen. The camera chooser the tab opens is ignored: the photo goes through an input after. */
 async function openNoteCamera(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
 }
 
@@ -277,7 +277,7 @@ test("saving a saved note again keeps its photo, and a note with no photo shows 
 test("a short note with no body is a plain read-only row: a tap opens neither an editor nor a sheet", async ({ page }) => {
   const day = localDay();
   expect((await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: day, type: "note", title: "Kurze Notiz" } })).status()).toBe(201);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await page.locator(".paper-row", { hasText: "Kurze Notiz" }).click();
   await expect(page.locator(".paper-edit-input")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -133,19 +133,6 @@ test("removing an entry removes its tags", () => {
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM entry_tags").get() as { n: number }).n, 0);
 });
 
-test("listTags counts each tag once per entry ignoring case, with the newest spelling, newest use first", () => {
-  const { store } = setup();
-  store.create(USER, entry({ tags: ["Reise", "work"] }), 100);
-  store.create(USER, entry({ tags: ["reise"] }), 300);
-  store.create(USER, entry({ tags: ["Küche"] }), 200);
-  assert.deepEqual(store.listTags(USER), [
-    { tag: "reise", count: 2, lastUsed: 300 },
-    { tag: "Küche", count: 1, lastUsed: 200 },
-    { tag: "work", count: 1, lastUsed: 100 },
-  ]);
-  assert.deepEqual(store.listTags("nobody"), [], "another user's tags are never listed");
-});
-
 test("an old database with single tags moves them into the list once, and a tag cleared later stays cleared", () => {
   const dir = mkdtempSync(join(tmpdir(), "bujo-tags-"));
   const path = join(dir, "old.db");
@@ -190,31 +177,13 @@ test("update to another day moves the entry to the end of that day", () => {
   assert.equal(same.position, 1);
 });
 
-test("move swaps with the neighbour, does nothing at the ends, and the order is kept", () => {
-  const { store } = setup();
-  const [a, b, c] = ["a", "b", "c"].map((title, i) => store.create(USER, entry({ title }), i + 1));
-  const titles = (list: Array<{ title: string }>) => list.map((e) => e.title);
-  assert.deepEqual(titles(store.move(USER, b.id, "up")!), ["b", "a", "c"]);
-  assert.deepEqual(titles(store.move(USER, b.id, "up")!), ["b", "a", "c"]);
-  assert.deepEqual(titles(store.move(USER, a.id, "down")!), ["b", "c", "a"]);
-  assert.deepEqual(titles(store.move(USER, a.id, "down")!), ["b", "c", "a"]);
-  assert.deepEqual(titles(store.list(USER, { from: "2026-11-20", to: "2026-11-20" })), ["b", "c", "a"]);
-  assert.deepEqual(store.list(USER, { from: "2026-11-20", to: "2026-11-20" }).map((e) => e.position), [0, 1, 2]);
-  assert.equal(store.get(USER, c.id)?.updatedAt, 3);
-  assert.equal(store.move(USER, "nope", "up"), undefined);
-  assert.equal(store.move("someone-else", a.id, "up"), undefined);
-});
-
-test("indent nests under the entry above, never the first entry, and a move out of first place clears it", () => {
+test("indent nests under the entry above and never the first entry", () => {
   const { store } = setup();
   const a = store.create(USER, entry({ title: "a" }), 1);
   const b = store.create(USER, entry({ title: "b" }), 2);
   assert.equal(store.update(USER, a.id, { indent: 1 }, 3)!.indent, 0);
   assert.equal(store.update(USER, b.id, { indent: 1 }, 4)!.indent, 1);
   assert.equal(store.update(USER, b.id, { indent: 0 }, 5)!.indent, 0);
-  store.update(USER, b.id, { indent: 1 }, 6);
-  const day = store.move(USER, b.id, "up")!;
-  assert.deepEqual(day.map((e) => [e.title, e.indent]), [["b", 0], ["a", 0]]);
 });
 
 test("an entry that changes day leaves its indent behind and the old day is renumbered", () => {
@@ -395,12 +364,11 @@ test("changing the horizon moves the entry to the end of the other group, and ba
   assert.deepEqual([back.date, back.horizon, back.position], ["2026-12-12", "day", 0]);
 });
 
-test("move and remove work inside one group and leave the day entries of the same date alone", () => {
+test("remove works inside one group and leave the day entries of the same date alone", () => {
   const { store } = setup();
   const day = store.create(USER, entry({ date: "2026-12-31", title: "day" }), 1);
   const a = store.create(USER, entry({ date: "2026-12-31", horizon: "month-task", title: "a" }), 2);
   store.create(USER, entry({ date: "2026-12-31", horizon: "month-task", title: "b" }), 3);
-  assert.deepEqual(store.move(USER, a.id, "down")!.map((e) => e.title), ["b", "a"]);
   assert.deepEqual(store.remove(USER, a.id)!.map((e) => [e.title, e.position]), [["b", 0]]);
   assert.equal(store.get(USER, day.id)?.position, 0);
 });

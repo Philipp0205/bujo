@@ -10,12 +10,18 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   box-sizing: border-box;
   min-height: 48px;
   margin: 0 -16px;
-  padding: 0 0 0 54px;
+  padding: 0 8px 0 36px;
+  /* Five words (Future, Month, Daily, Notebook, Search) fit a phone; a wider row scrolls inside itself and never widens the page. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.view-switcher::-webkit-scrollbar { display: none; }
+/* In the Notebook and Search panes the row sits straight in the sheet, which has no side padding to cancel. */
+.paper > .view-switcher { margin: 0; padding-left: 36px; }
 
 /* A word of the row. Its tap area is 44px tall; the pen underline of the view on screen is drawn by the ink decorator. */
 .view-tab {
@@ -26,7 +32,7 @@
   min-width: 44px;
   height: 44px;
   margin: 0;
-  padding: 0 10px;
+  padding: 0 7px;
   border: 0;
   border-radius: 0;
   background: transparent;

@@ -45,7 +45,7 @@ test("each choice applies its face at once and survives a reload and another pag
     await expect(page.locator(`.bj-font-opt[data-font=${id}]`)).toHaveAttribute("aria-pressed", "true");
     expect(await textFamily(page)).toContain(family);
   }
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator(".paper-page")).toBeVisible();
   expect(await htmlFont(page)).toBe("lora");
 });
@@ -77,7 +77,7 @@ test("the journal text is a step heavier than 400 in every face, and the log use
   expect(response.status()).toBe(201);
   for (const [id, family] of Object.entries(FACES)) {
     await page.addInitScript((value) => localStorage.setItem("bujo-font", value), id);
-    await page.goto(app.baseUrl);
+    await page.goto(`${app.baseUrl}/journal`);
     const title = page.locator(".paper-row", { hasText: "Gewicht pruefen" }).locator(".paper-title");
     await expect(title).toBeVisible();
     const style = await title.evaluate((el) => {

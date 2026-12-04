@@ -30,7 +30,7 @@ async function seedMany(page: Page, offset: number, titles = 30, horizon = "day"
 
 /** Opens the log and waits for its heading. */
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 
@@ -192,11 +192,3 @@ test("in Month the dots scroll with the rows", async ({ page }) => {
   await checkTravels(page, sheet(page), page.locator(".paper-row").first());
 });
 
-test("in the Inbox the dots scroll with the rows", async ({ page }) => {
-  await seedMany(page, -3);
-  await openLog(page);
-  await page.getByTestId("inbox-open").click();
-  const sheet = page.getByTestId("inbox-sheet");
-  await expect(sheet.getByTestId("inbox-row").first()).toBeVisible();
-  await checkTravels(page, sheet.locator(".ak-sheet-scroll"), sheet.getByTestId("inbox-row").first());
-});

@@ -31,7 +31,7 @@ async function scanNumber(page: Page, number: number, physical: number): Promise
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", "18.11.2026"), line("•", `Line of page ${number}`)]);
   app.ocr.setPageNumber(number);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   if (physical > 1) await choose(page, "target", `Page ${physical}`);
@@ -84,7 +84,7 @@ test("the review hints at the gap a typed number would leave and Apply stays ena
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", "18.11.2026"), line("•", "Hint page")]);
   app.ocr.setPageNumber(13);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await choose(page, "target", "Page 5");
@@ -112,7 +112,7 @@ test("Skip these pages keeps them skipped after a reload and drops them from a l
 });
 
 test("skipped numbers above the frontier are left out of a later jump, the rest are named", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const key = await skipKey(page);
   await page.evaluate(([name]) => localStorage.setItem(name, JSON.stringify([21, 22, 24])), [key]);
   await scanNumber(page, 26, 6);
@@ -121,7 +121,7 @@ test("skipped numbers above the frontier are left out of a later jump, the rest 
 });
 
 test("the old single skip key still counts for the first notebook", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const key = await skipKey(page);
   await page.evaluate(([name]) => localStorage.removeItem(name), [key]);
   await page.evaluate((name) => localStorage.setItem(name, JSON.stringify([27, 28])), SKIPPED_KEY);

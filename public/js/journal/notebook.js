@@ -1,14 +1,14 @@
 /*
- * The Notes tab host: the screen of the physical notebooks (public/js/notebooks) is drawn into the page's main element, and this
- * file does what only the host can: it registers the page with BujoNav.router, opens a collection page or the page list of a notebook
- * in place of the screen, and sends a tapped log page to the log. The router shows the page on a cold load of /notes and again whenever
- * the Notes tab is tapped (the page stays in the document, hidden, while another tab is on screen); that also leaves an open collection
+ * The Notebook pane of the Journal: the screen of the physical notebooks (public/js/notebooks) is drawn into the pane's main element, and this
+ * file does what only the host can: it opens a collection page or the page list of a notebook in place of the screen, and sends a tapped
+ * log page to the log pane. The Journal host (js/journal/main.js) shows the pane and leaves it again; that also closes an open collection
  * page or page list for the notebooks list. Needs the notebooks files, the notes files, the collections files, the index files, the log
- * api, ink and note sheet files, the log row files (for a collection page) and the nav files.
+ * api, ink and note sheet files, the log row files (for a collection page) and js/journal/main.js.
  */
 (function () {
   'use strict';
 
+  var J = window.BujoJournal = window.BujoJournal || {};
   var L = window.BujoLog;
   var views = window.BujoNotes.views;
   var root = document.getElementById('notes');
@@ -48,24 +48,29 @@
     else leaveCollection();
   }
 
-  /** A tapped page: a collection opens its page here, any other page opens in the log (a day, the month log or the future log). */
+  /** A tapped page: a collection opens its page here, any other page opens in the log pane (a day, the month log or the future log). */
   function openPage(item) {
     var target = BujoIndex.model.targetOf(item);
-    if (!target.collection) { BujoNotebooks.screen.keepForBack(); return BujoNav.router.go('log', { open: target }); }
+    if (!target.collection) { J.main.openPlace(target); return; }
     views.close();
     openCollection({ id: item.ref, name: item.label || '', count: 0, pages: [{ page: item.page, number: item.number }] });
   }
 
-  /** The router shows Notes: leaves an open collection page or notebook view, then shows the notebooks list (or the notebook Back returns to).
-   * ctx.collection (set after a page was filed on one) opens that collection's page instead. */
-  function show(ctx) {
+  /** The Journal shows the Notebook pane: leaves an open collection page or notebook view, then shows the notebooks list. */
+  function show() {
     L.collections.page.close();
     views.close();
-    var result = BujoNotebooks.screen.show(ctx);
-    if (ctx && ctx.collection) openCollection(ctx.collection);
-    return result;
+    return BujoNotebooks.screen.show();
   }
 
-  BujoNotebooks.screen.init(root, { onOpenCollection: openCollection, onOpenPage: openPage, onOpenView: openView, leaveSub: leaveSub, suspended: suspended });
-  BujoNav.router.start('notes', { show: show, warm: BujoNotebooks.screen.warm, leave: BujoNotebooks.screen.leave, reselect: show });
+  /** The Journal leaves the pane (another pane or tab): the open notebook drops its Back layers. */
+  function leave() {
+    BujoNotebooks.screen.leave();
+  }
+
+  BujoNotebooks.screen.init(root, {
+    onOpenCollection: openCollection, onOpenPage: openPage, onOpenView: openView, leaveSub: leaveSub, suspended: suspended,
+    switcher: function () { return J.main.switcher('notebook'); }
+  });
+  J.notebook = { show: show, leave: leave, openCollection: openCollection };
 })();

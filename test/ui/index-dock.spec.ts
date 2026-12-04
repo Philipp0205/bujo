@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { openIndexPage, openNotebook, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { openIndexPage, openNotebook, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST, gotoNotes } from "./harness.ts";
 import { mainBar } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -54,20 +54,19 @@ async function seedLongNotebook(page: Page): Promise<void> {
 /** The long notebook open on its index subpage, the first cell scrolled to the middle of the screen. */
 async function openLong(page: Page): Promise<void> {
   await seedLongNotebook(page);
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await openIndexPage(page);
   await page.waitForLoadState("networkidle");
   await cell(page, 10).evaluate((el) => el.scrollIntoView({ block: "center" }));
 }
 
-/** Asserts the index subpage is back: the list and the notebook view are not, the address is /notes and the index grid is in view. */
+/** Asserts the index subpage is back: the list and the notebook view are not, the address is /journal and the index grid is in view. */
 async function expectBackAtIndex(page: Page): Promise<void> {
   await expect(page.getByTestId("notebook-index-title")).toBeVisible();
   await expect(page.getByTestId("notebook-title")).toHaveCount(0);
   await expect(page.getByTestId("notebooks-title")).toHaveCount(0);
-  expect(new URL(page.url()).pathname).toBe("/notes");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  expect(new URL(page.url()).pathname).toBe("/journal");
   const height = page.viewportSize()!.height;
   const box = (await grid(page).boundingBox())!;
   expect(box.y).toBeLessThan(height - 100);
@@ -77,26 +76,18 @@ async function expectBackAtIndex(page: Page): Promise<void> {
   expect(tapped.y + tapped.height).toBeLessThanOrEqual((await mainBar(page).boundingBox())!.y);
 }
 
-test("the last index row scrolls fully above the tab bar and the Add button", async ({ page }) => {
+test("the last index row scrolls fully above the tab bar and the Scan button", async ({ page }) => {
   await seedLongNotebook(page);
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await openIndexPage(page);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const cells = page.getByTestId("index-cell");
   const last = (await cells.last().boundingBox())!;
   const bar = (await mainBar(page).boundingBox())!;
-  const add = (await mainBar(page).locator("[data-tab=add]").boundingBox())!;
+  const scan = (await mainBar(page).locator("[data-tab=scan]").boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
-  expect(last.y + last.height).toBeLessThanOrEqual(add.y);
-});
-
-test("Back from an index cell that opens the log returns to the index subpage, at the grid", async ({ page }) => {
-  await openLong(page);
-  await cell(page, 10).click();
-  await expect(page.getByTestId("notebook-index-title")).toBeHidden({ timeout: 15000 });
-  await page.goBack();
-  await expectBackAtIndex(page);
+  expect(last.y + last.height).toBeLessThanOrEqual(scan.y);
 });
 
 test("Back from the photo viewer leaves the index subpage as it was, at the grid", async ({ page }) => {
@@ -109,24 +100,3 @@ test("Back from the photo viewer leaves the index subpage as it was, at the grid
   await expectBackAtIndex(page);
 });
 
-test("Back from the log after an index page, then Back from the subpage and the notebook, ends on the list", async ({ page }) => {
-  await openLong(page);
-  await cell(page, 10).click();
-  await expect(page.getByTestId("notebook-index-title")).toBeHidden({ timeout: 15000 });
-  await page.goBack();
-  await expect(page.getByTestId("notebook-index-title")).toBeVisible();
-  await page.goBack();
-  await expect(page.getByTestId("notebook-title")).toBeVisible();
-  await page.goBack();
-  await expect(page.getByTestId("notebooks-title")).toBeVisible();
-});
-
-test("Back from the log after an index page, then the Notes tab, still shows the list", async ({ page }) => {
-  await openLong(page);
-  await cell(page, 10).click();
-  await expect(page.getByTestId("notebook-index-title")).toBeHidden({ timeout: 15000 });
-  await page.goBack();
-  await expect(page.getByTestId("notebook-index-title")).toBeVisible();
-  await mainBar(page).locator("[data-tab=notes]").click();
-  await expect(page.getByTestId("notebooks-title")).toBeVisible();
-});

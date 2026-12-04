@@ -91,9 +91,16 @@ export async function openIndexPage(page: Page): Promise<void> {
   await page.getByTestId("index-grid").waitFor();
 }
 
-/** Goes to the Notes tab by address and opens the active notebook, where the notes, collections and index are. */
+/** Goes to the Journal and shows its Notebook pane (the list of notebooks), where the notes, collections and index are. */
+export async function gotoNotes(page: Page, baseUrl: string): Promise<void> {
+  await page.goto(`${baseUrl}/journal`);
+  await page.getByTestId("view-notebook").click();
+  await page.getByTestId("notebook-row").first().waitFor();
+}
+
+/** Goes to the Journal's Notebook pane and opens the active notebook, where the notes, collections and index are. */
 export async function gotoNotebook(page: Page, baseUrl: string): Promise<void> {
-  await page.goto(`${baseUrl}/notes`);
+  await gotoNotes(page, baseUrl);
   await openNotebook(page);
 }
 

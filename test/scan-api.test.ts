@@ -400,7 +400,7 @@ test("German text with umlauts roundtrips from OCR through the draft to CalDAV a
       assert.equal(applied.json.results[0].task.summary, text);
       const put = writes(fake)[0];
       assert.ok(put.body.includes(`SUMMARY:${text}`));
-      const backlog = await api(base, "GET", "/api/backlog", { headers: signed.headers });
+      const backlog = await api(base, "GET", "/api/v1/tasks", { headers: signed.headers });
       assert.ok(backlog.json.tasks.some((t: any) => t.summary === text));
     }, { ocr: createOcrClient(ocr.url) });
   } finally {

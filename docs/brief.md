@@ -18,7 +18,6 @@ During the day the app is opened to:
 
 - jot something into the Inbox
 - look up or search past pages
-- check the backlog
 - see what's still open
 
 Those were the answers on 4 December 2026. The fifth job is the evening scan of the paper page.
@@ -87,7 +86,7 @@ The stack stays an app-kit v0.7.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 
 ## What changes
 
-- The main surface is the rapid log, not the backlog filters.
+- The main surface is the rapid log. There is no task list in the app: your Nextcloud lists live in Nextcloud.
 - The app database is the source of truth for entries. Nextcloud and Obsidian are sync targets.
 - Events are in scope (VEVENT), which the old brief treated as off-limits.
 - Free-form notes and an Obsidian target are in scope.
@@ -115,21 +114,33 @@ The stack stays an app-kit v0.7.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 
 ## v2
 
-Narrow the app to four bottom tabs and a scan button in the middle. Inbox opens first, so you can type right away. The plugin system stays in v2.
+Narrow the app to three bottom tabs and a scan button in the middle: Inbox, Open, Scan, Journal. Inbox opens first, so you can type right away. The plugin system stays in v2. The app shows no Nextcloud task lists and no priority or someday: those stay in Nextcloud.
 
 - **Inbox.** The default tab. Add, edit and delete items here until they are written down. Copy all is a writing aid.
-- **Open.** Read-only. Everything still open across your pages and the Inbox, grouped by age. A list you take to the evening review.
-- **Journal.** Read-only daily, monthly and future logs, collections and notes. Full-text search, and an index built from scanned page numbers.
-- **Backlog.** Nextcloud CalDAV lists, priorities and someday.
+- **Open.** Read-only. Everything still open across your pages and the Inbox, grouped by age (Today, Yesterday, This week, Older). A list you take to the evening review.
+- **Journal.** Read-only daily, monthly and future logs, collections and notes, in one tab with a switcher row. Full-text search over entries and notes, and an index built from scanned page numbers.
 - **Scan.** A button in the middle of the tab bar. Photograph a page, review, then apply.
+
+Settings are reached from a link in every tab header.
+
+### Status
+
+Done in the "Four tabs" change:
+
+- Three tabs plus the Scan button, opening on the Inbox with the add field focused.
+- Open, with its age groups and the page, date or Inbox mark on each row.
+- Journal with one switcher row (Daily, Month, Future, Notebook, Search). Collections, notes and the page index live in the Notebook pane. Search is `GET /api/search`.
+- Backlog tab, priority and someday removed from the app. The CalDAV code behind the agent API, the MCP server and the scan match stays, since scan and the agent API still read and write tasks.
+- The cuts below, except composing on collection and note pages.
 
 ### Cut
 
-- The separate daily, monthly, future and collections navigation, merged into Journal.
-- Settings that only served editing.
-- Leftover routes with no UI (`/move`, `?openBefore`, `/api/tags`).
-- Leftover gesture or tag-suggestion code.
-- Composing on collection and note pages.
+- The separate daily, monthly, future and collections navigation, merged into Journal. (Done.)
+- The Backlog tab and the Nextcloud task lists in the UI, with priority and someday. (Done.)
+- Settings that only served editing. (Done: the Settings link and page stay, the Account tab went.)
+- Leftover routes with no UI (`/move`, `?openBefore`, `/api/tags`). (Done.)
+- Leftover gesture or tag-suggestion code. (Done where nothing used it any more.)
+- Composing on collection and note pages. (Not done: the note sheet still edits.)
 
 ### Known gaps (from #160)
 
@@ -139,13 +150,12 @@ Narrow the app to four bottom tabs and a scan button in the middle. Inbox opens 
 
 ### Not in this scope
 
-A weekly or monthly overview (what got done, what moved again and again, what's been sitting in the backlog) is an idea for later, not v2.
+A weekly or monthly overview (what got done, what moved again and again, what's been sitting open) is an idea for later, not v2.
 
 ## Open questions
 
 - **Event calendar.** Which calendar receives VEVENTs, and what conventions does the calendar bot need before bujo writes anything.
 - **Obsidian.** WebDAV folder vs Local REST API vs git, and which folder in the Obsi vault (the mock used `Inbox/`).
-- **Backlog.** The Backlog tab is in v2. Still open whether, and how, you edit priority and someday in the app, since paper has no symbol for them.
 - **Notes.** Whether `–` notes ever sync, and to where, if a later idea appears.
 - **Umlaut OCR.** German umlauts and handwriting remain a weak point of the current recognizer; the review has to catch them, and the engine may need another pass with more real pages.
 

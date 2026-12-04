@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 
 /** Opens the camera screen on the log page (its camera chooser is ignored: photos go in through the input). */
 async function openCamera(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
 }
 
@@ -75,7 +75,7 @@ test("the shutter goes off at ten pages and says so, and removing one turns it b
 
 test("gallery photos join the pages already taken, and start their own batch when none are taken", async ({ page }) => {
   app.ocr.script([{ lines: FIRST }, { lines: SECOND }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
   await shoot(page, "a.png");
   await page.locator("#scan-gallery").setInputFiles([photo("g1.png")]);

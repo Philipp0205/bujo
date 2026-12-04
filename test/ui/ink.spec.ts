@@ -41,7 +41,7 @@ const strokeD = (page: Page, selector: string) => page.locator(selector).first()
 
 test("rows, nested rows and their tags carry no ink svg and no box, while the Today mark keeps its pen underline", async ({ page }) => {
   await seedNested(page);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(card(page, "Zahnarzt")).toBeVisible();
 
   await expect(page.locator(".entry-card")).toHaveCount(2);
@@ -74,7 +74,7 @@ test("rows, nested rows and their tags carry no ink svg and no box, while the To
 
 test("a tag is written in its own pen colour, time in ochre, and the Today underline in the today colour", async ({ page }) => {
   await seedNested(page);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(card(page, "Zahnarzt")).toBeVisible();
 
   const colour = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
@@ -88,7 +88,7 @@ test("a tag is written in its own pen colour, time in ochre, and the Today under
 
 test("the Today underline wobble is stable: a reload gives the same stroke", async ({ page }) => {
   await seedNested(page);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(card(page, "Zahnarzt")).toBeVisible();
   const before = await strokeD(page, "[data-testid=today-mark] > svg.ink-stroke path");
   expect(before).toMatch(/^M/);

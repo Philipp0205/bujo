@@ -1,14 +1,14 @@
 /*
  * Boots the log: loads the days, renders the page of the view on screen, and wires the sheets. Needs every other log file and core.js.
  * The state lives here and nowhere else. The log is read-only: the paper is where entries change, and a scan with its review is how the app
- * learns of it. The Scan tab (and ?scan=1) starts the scan flow from here, the scan indicator (scanq/) opens the review of a finished scan from
- * here (and ?review=), the Add tab opens the Inbox (the phone's own list of things to write down) from here. The log is a notebook with three
- * views (Future, Month, Daily, js/log/horizon).
+ * learns of it. The scan flow (the Scan button, ?scan=1) and the review of a finished scan (the scan indicator, ?review=) start from here,
+ * whichever tab is on screen. The log is a notebook with three views (Future, Month, Daily, js/log/horizon), one pane of the Journal tab
+ * (js/journal), which owns the switcher row and the other panes (Notebook, Search).
  * Daily is a page per day (js/log/pages), turned by swipe, arrows, the date picker or a ?day= link; state.page is the day on screen,
  * or null to follow today. Month shows one month (state.month, null follows this month) and Future the next six months. Month and
  * Future read one span of days, Daily its window around today, so a switch reads again (state.loadedKey says which read is held).
- * The page registers with BujoNav.router, which shows it on a cold load of / and again whenever the Daily log tab is tapped
- * (the page stays in the document, hidden, while another tab is on screen). The last rows come from AppKit.swr at once.
+ * The Journal shows it on a cold load of /journal and again whenever its tab is shown (the log stays in the document, hidden, while another tab
+ * is on screen). The last rows come from AppKit.swr at once.
  * While an entry waits for its push to Nextcloud, the log
  * reads its own API again every so often (never Nextcloud) and stops when nothing is pending. It also asks the
  * what's-new boot to show entries the person has not seen yet.
@@ -23,6 +23,7 @@
     page: null, turn: null, arrival: false, view: 'daily', month: null, part: 'calendar', futurePage: 0, loadedKey: null
   };
   var booted = false;
+  var armed = false;
   var POLL_MS = 800;
   var pollTimer = null;
 
@@ -38,9 +39,16 @@
     return { today: function () { return state.today; }, openView: switchView };
   }
 
-  /** The log nudges of the enabled plugins (the future-log reminder), asked for after the what's-new sheet (a timer lets that sheet finish closing). */
+  /** The log nudges of the enabled plugins (the future-log reminder), asked for only once the what's-new sheet of the first visit is done (armed), and only while the log is on screen. */
   function remindFuture() {
-    window.setTimeout(function () { L.nudges.open(nudgeContext()); }, 0);
+    if (!armed) return;
+    window.setTimeout(function () { if (root.offsetParent !== null) L.nudges.open(nudgeContext()); }, 0);
+  }
+
+  /** The what's-new sheet of the first visit is closed (or there was none): the nudges may ask at every later show of the log, and now too unless quiet (a link opened a place, so nothing covers it). */
+  function arm(quiet) {
+    armed = true;
+    if (!quiet) remindFuture();
   }
 
   /** What the pages draw: the live entries and, after them, the traces that moves left (a day with only a trace is still a page). */
@@ -63,11 +71,6 @@
   /** The month the Month view shows: the one picked, else this month. */
   function shownMonth() {
     return state.month || L.pages.model.monthOf(state.today);
-  }
-
-  /** The Add tab: the Inbox opens with its add field ready. */
-  function addEntry() {
-    openInbox(true);
   }
 
   /** The day a scanned page falls back to when it names none: the day on screen in the Daily log, else today or the first of the month on screen. */
@@ -99,29 +102,12 @@
     L.scan.flow.start({ day: values.date, replaceNote: { id: values.id, title: values.title, date: values.date }, onApplied: applied, autoCapture: true });
   }
 
-  /** A scan request of the router: pages for a collection when it names one (the Add page of a collection page), the scan of a saved note again when it
-   * names one (from the Notes tab), else a plain scan. */
+  /** A scan request of the Journal host: pages for a collection when it names one (the Add page of a collection page), the scan of a saved note again when it
+   * names one (from the notebook), else a plain scan. */
   function scanFor(ctx) {
     if (ctx.addTo) L.scan.flow.start({ day: state.today, addTo: ctx.addTo, onApplied: applied, autoCapture: true });
     else if (ctx.replaceNote) rescanNote(ctx.replaceNote);
     else startScan();
-  }
-
-  /** Arriving with ?scan=1 (a shared link): drops the query so a refresh does not reopen the camera.
-   * Returns true when the link asked for a scan. */
-  function scanFromLink() {
-    var params = new URLSearchParams(window.location.search);
-    if (!params.has('scan')) return false;
-    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
-    return true;
-  }
-
-  /** Arriving with ?review=<id> (from the scan indicator of a page that has no router): drops the query and returns the id of the scan to review, or ''. */
-  function reviewFromLink() {
-    var id = new URLSearchParams(window.location.search).get('review');
-    if (!id) return '';
-    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
-    return id;
   }
 
   /** Opens the review of a finished background scan (from the scan indicator). The queue hands the scan over once, so a second tap opens nothing. */
@@ -143,15 +129,22 @@
     state.traces = parts.traces;
   }
 
-  /** After a scan is applied or a note saved: show where it landed. A saved note is not on any day, so the Notes tab opens. Month tasks and a calendar open the Month view on their month, a
-   * future page the Future view, a day the Daily view even when it is outside the usual window. A month the views do not reach
-   * opens the Daily view on its first day instead. When the scan moved open tasks onto a page, the summary follows. */
+  /** After a scan is applied or a note saved: show where it landed, on the Journal tab (the scan may have started on another tab). A saved note is not on any day,
+   * so the Notebook pane opens. Month tasks and a calendar open the Month view on their month, a future page the Future view, a day the Daily view even when it
+   * is outside the usual window. A month the views do not reach opens the Daily view on its first day instead. When the scan moved open tasks onto a page, the
+   * summary follows. */
   function applied(result) {
-    if (result.view === 'notes') { BujoNav.router.go('notes', result.collection ? { collection: result.collection } : undefined); return; }
-    land(result);
-    reload();
+    if (result.view === 'notes') { BujoJournal.main.showNotebook(result.collection); return; }
+    BujoJournal.main.showLog();
+    openPlace(result);
     L.nudges.applied(result, nudgeContext());
     if (result.moved && result.moved.length) summarize(result.moved);
+  }
+
+  /** Points the log at a place ({ view, date } or { view, month, part }) and reads it. */
+  function openPlace(place) {
+    land(place);
+    reload();
   }
 
   /** The sheet after tasks were moved onto a page: where they went, Rescan these pages, and the monthly-log nudge when it is due. */
@@ -201,9 +194,9 @@
     return L.view.dayPage(date, ctx.entries, actions, state.today);
   }
 
-  /** The nodes above the page: the italic title header (with the Inbox button), and under it the "scan ready" row when a scan waits for review. */
+  /** The nodes above the page: the italic title header (with the Settings link), and under it the "scan ready" row when a scan waits for review. */
   function topNodes() {
-    return [L.view.header(L.paper.count.get(), openInbox, L.copy.horizon.titles[state.view]), L.scan.pending.current()].filter(Boolean);
+    return [L.view.header(L.copy.horizon.titles[state.view]), L.scan.pending.current()].filter(Boolean);
   }
 
   /** True when a page may turn: only once the days are loaded. */
@@ -286,9 +279,9 @@
 
   var nav = { turn: turnBy, pick: openPicker, home: turnHome };
 
-  /** The view switcher row. */
+  /** The view switcher row of the Journal: the host shows the pane that is picked. */
   function switcher() {
-    return L.horizon.switcher.build({ view: state.view, onPick: switchView });
+    return L.horizon.switcher.build({ view: state.view, onPick: function (view) { BujoJournal.main.pick(view); } });
   }
 
   /** The page of the notebook on screen: a day, a month or the six months, with the leaf that slides in after a turn. */
@@ -334,18 +327,6 @@
       })
       : L.horizon.screen.futureHead({ around: around, nav: nav });
     return L.pages.view.shell(ctx, horizonKey(), head);
-  }
-
-  /** Opens the Inbox. The log is read again after a change, so a row's mark goes with the entry. The Add tab opens it with the add field ready. */
-  function openInbox(focusAdd) {
-    L.inbox.sheet.open({
-      today: state.today, focusAdd: focusAdd === true, onCount: L.paper.count.set, onChanged: function () { load(true, 'plain'); }
-    });
-  }
-
-  /** Reads the number of entries not on paper again, after the log changed. */
-  function recount() {
-    L.paper.count.refresh(state.today);
   }
 
   /** Puts the address in step with the view on screen. Not while the page of a link is still being found. */
@@ -456,7 +437,7 @@
     state.version += 1;
     if (state.loadedKey !== sourceOf(view).key) state.status = 'loading';
     render();
-    if (state.status === 'loading') load(false, 'first').then(recount);
+    if (state.status === 'loading') load(false, 'first');
   }
 
   /** Reads the log again with the loading note. */
@@ -464,7 +445,7 @@
     state.version += 1; // in-flight reads must not hide a just-applied or just-reloaded list
     state.status = 'loading';
     render();
-    return load(false, 'plain').then(recount);
+    return load(false, 'plain');
   }
 
   /** True while some entry still waits for its push to Nextcloud. */
@@ -505,40 +486,22 @@
     return state.arrival;
   }
 
-  /** One-time setup of the page: the install banner, the first rows (from the cache when there is one), what's new. */
-  function boot(ctx) {
+  /** One-time setup of the log, at its first show: the first rows (from the cache when there is one) and the page turn. */
+  function boot() {
     booted = true;
-    AppKit.installPrompt.init({ appName: 'bujo', iconUrl: '/icons/icon-192.png' });
     L.pages.turn.init({ root: root, active: canTurn, onTurn: turnBy });
-    L.paper.count.init(root);
     L.scan.pending.init(root);
-    var linked = ctx.open ? (land(ctx.open), true) : (arriveAtView() || arriveAtDay());
+    arriveAtView() || arriveAtDay();
     render();
-    load(false, 'first').then(recount);
-    // The camera of a scan and the Inbox are not covered by the what's-new sheet: that waits for the next visit.
-    var reviewId = ctx.review || reviewFromLink();
-    if (ctx.scan || scanFromLink()) scanFor(ctx);
-    else if (reviewId) reviewScan(reviewId);
-    else if (ctx.add) addEntry();
-    else if (!linked) BujoWhatsNew.boot.showUnseen(remindFuture);
+    load(false, 'first');
   }
 
-  /** The router shows the log (the first time, or again from another tab): boots once, then reads the rows again quietly.
-   * ctx.open (from the notebook index) shows that place: a day, a month or the future log. */
-  function show(ctx) {
-    if (!booted) return boot(ctx);
-    if (ctx.open) { applied(ctx.open); return; }
+  /** The Journal shows the log pane: boots it once, else puts the address in step, asks the nudges of the enabled plugins and reads the rows again quietly. */
+  function show() {
+    if (!booted) { boot(); remindFuture(); return; }
     syncAddress();
-    if (ctx.scan) scanFor(ctx);
-    else if (ctx.review) reviewScan(ctx.review);
-    else if (ctx.add) addEntry();
-    else remindFuture();
-    load(true, 'cache').then(recount);
-  }
-
-  /** Reads the rows into the cache while another tab is on screen, so the first switch here can paint them at once. */
-  function warm() {
-    BujoNav.data.warm(BujoNav.data.KEYS.log, fetchWindow);
+    remindFuture();
+    load(true, 'cache');
   }
 
   /** The device lost its connection: say so above the days (the rows stay). */
@@ -549,7 +512,7 @@
 
   /** The device is back: read the log again quietly, which also takes the offline hint away. */
   function onOnline() {
-    if (booted) load(true, 'plain').then(recount);
+    if (booted) load(true, 'plain');
   }
 
   /** Follows the connection of the device from script load, so the offline hint is right when the log first draws. */
@@ -560,5 +523,5 @@
   }
 
   watchConnection();
-  BujoNav.router.start('log', { show: show, scan: startScan, review: reviewScan, add: addEntry, warm: warm });
+  L.main = { show: show, arm: arm, scan: scanFor, review: reviewScan, openPlace: openPlace, switchView: switchView, view: function () { return state.view; } };
 })();

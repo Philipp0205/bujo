@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { openIndexPage, openNotebook, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { openIndexPage, openNotebook, useBujo, WHATS_NEW_NEWEST, gotoNotes } from "./harness.ts";
 
 const app = useBujo();
 
@@ -35,7 +35,7 @@ async function scanDay(page: Page, date: string, title: string, number: number):
 }
 
 test("the start sheet refuses an empty name and a bad page count and starts nothing", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await expect(rows(page)).toHaveCount(1);
   await page.getByTestId("start-notebook").click();
   await expect(page.getByTestId("notebook-name-input")).toHaveValue("Notebook 2");
@@ -57,7 +57,7 @@ test("start a new notebook, see both in the list, open one and tap a scanned pag
   await scanDay(page, "2026-11-18", "Alpha", 3);
   await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Books", paperPage: 5 } });
 
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first().getByTestId("notebook-name")).toHaveText("Notebook 1");
   await expect(rows(page).first().getByTestId("notebook-active")).toBeVisible();
@@ -111,7 +111,7 @@ test("start a new notebook, see both in the list, open one and tap a scanned pag
 
 const listTitle = (page: Page) => page.getByTestId("notebooks-title");
 const detailTitle = (page: Page) => page.getByTestId("notebook-title");
-const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).locator(`[data-tab=${name.toLowerCase().replace("rapid log", "log")}]`);
+const pane = (page: Page, name: string) => page.getByTestId(`view-${name}`).locator("visible=true");
 const logMain = (page: Page) => page.getByRole("heading", { name: "Daily Log", level: 1 });
 
 /** Waits until no overlay entry is left on top of history (the kit steps back one entry after a layer closes on its own). */
@@ -119,69 +119,40 @@ async function layerGone(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => (history.state as { akOverlay?: number } | null)?.akOverlay)).toBeUndefined();
 }
 
-test("Back from a notebook shows the list and stays on Notes, the in-page button still works, and a second open behaves the same", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
+test("Back from a notebook shows the list and stays in the Journal, the in-page button still works, and a second open behaves the same", async ({ page }) => {
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await page.goBack();
   await expect(listTitle(page)).toBeVisible();
   await expect(detailTitle(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page).toHaveURL(/\/journal$/);
 
   await openNotebook(page);
   await page.locator("[data-action=notebook-back]").click();
   await expect(listTitle(page)).toBeVisible();
   await expect(detailTitle(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page).toHaveURL(/\/journal$/);
 
   await openNotebook(page);
   await page.goBack();
   await expect(listTitle(page)).toBeVisible();
   await expect(detailTitle(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page).toHaveURL(/\/journal$/);
 });
 
-test("Back after the in-page button leaves no stale entry: one more Back goes to the log, not a hidden notebook", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/`);
-  await tab(page, "Notes").click();
-  await expect(listTitle(page)).toBeVisible();
+test("leaving a notebook for the Daily view and coming back shows the list", async ({ page }) => {
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
-  await page.locator("[data-action=notebook-back]").click();
-  await expect(listTitle(page)).toBeVisible();
-  await layerGone(page);
-  await page.goBack();
+  await pane(page, "daily").click();
   await expect(logMain(page)).toBeVisible();
-  await expect(detailTitle(page)).toHaveCount(0);
-});
-
-test("tapping Notes on a notebook shows the list, and Back then goes to the log", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/`);
-  await tab(page, "Notes").click();
-  await openNotebook(page);
-  await tab(page, "Notes").click();
+  await pane(page, "notebook").click();
   await expect(listTitle(page)).toBeVisible();
   await expect(detailTitle(page)).toHaveCount(0);
   await layerGone(page);
-  await page.goBack();
-  await expect(logMain(page)).toBeVisible();
-  await expect(detailTitle(page)).toHaveCount(0);
-});
-
-test("leaving a notebook for the log by the tab bar keeps history short: Notes later opens the list", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/`);
-  await tab(page, "Notes").click();
-  await openNotebook(page);
-  await tab(page, "Rapid log").click();
-  await expect(logMain(page)).toBeVisible();
-  await tab(page, "Notes").click();
-  await expect(listTitle(page)).toBeVisible();
-  await expect(detailTitle(page)).toHaveCount(0);
-  await layerGone(page);
-  await page.goBack();
-  await expect(logMain(page)).toBeVisible();
 });
 
 test("a notebook lists the Index row, then Future, Monthly and Daily logs, then the collections, with no grid at the bottom", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   const order = await page.locator("#notes [data-testid^=section-]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-testid")));
   expect(order).toEqual(["section-index", "section-future", "section-month", "section-daily", "section-collections"]);
@@ -191,7 +162,7 @@ test("a notebook lists the Index row, then Future, Monthly and Daily logs, then 
 });
 
 test("the index subpage is a Back layer: Back shows the notebook, then the list; the on-screen link does the same", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await openIndexPage(page);
   await expect(detailTitle(page)).toHaveCount(0);
@@ -200,7 +171,7 @@ test("the index subpage is a Back layer: Back shows the notebook, then the list;
   await expect(page.getByTestId("index-grid")).toHaveCount(0);
   await page.goBack();
   await expect(listTitle(page)).toBeVisible();
-  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page).toHaveURL(/\/journal$/);
 
   await openNotebook(page);
   await openIndexPage(page);
@@ -213,7 +184,7 @@ test("the index subpage is a Back layer: Back shows the notebook, then the list;
 });
 
 test("the page list opened from the index subpage goes Back to the subpage", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await openIndexPage(page);
   await page.getByTestId("open-page-list").click();

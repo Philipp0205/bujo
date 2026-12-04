@@ -26,7 +26,7 @@ const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.ge
 
 /** Opens the log and waits until its view switcher is there. */
 async function openLog(page: Page): Promise<void> {
-  await page.goto(`${app.baseUrl}/`);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByTestId("view-daily")).toBeVisible();
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoNotebook, openNotebook, pinClock, pinnedDay, useBujo } from "./harness.ts";
+import { gotoNotebook, gotoNotes, openNotebook, pinClock, pinnedDay, useBujo } from "./harness.ts";
 
 const app = useBujo();
 
@@ -51,7 +51,7 @@ async function makeJpeg(page: Page): Promise<Buffer> {
 
 /** Creates the fake notes through the API with the page's session. Notes marked photo get a stored JPEG. */
 async function seedNotes(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   // Let the log's own background reads finish, so none of them lands in the cache after the notes are seeded.
   await page.waitForLoadState("networkidle");
   const jpeg = await makeJpeg(page);
@@ -65,8 +65,6 @@ async function seedNotes(page: Page): Promise<void> {
   }
 }
 
-const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
-const tab = (page: Page, id: string) => bar(page).locator(`[data-tab=${id}]`);
 const grid = (page: Page) => page.getByTestId("note-list");
 const rows = (page: Page) => grid(page).getByTestId("note-row");
 const card = (page: Page, title: string) => rows(page).filter({ hasText: title });
@@ -108,7 +106,7 @@ test("a note not on paper wears the dashed page mark; a written one, and one old
   await expect(markOf(page, "Zu alt")).toHaveCount(0);
 });
 
-test("the mark is drawn on a cold load of /notes: the icon has a size and the muted paper colour", async ({ page }) => {
+test("the mark is drawn on a cold load of the notebook: the icon has a size and the muted paper colour", async ({ page }) => {
   await seedDated(page, [{ title: "Frische Idee", date: day(0) }]);
   await gotoNotebook(page, app.baseUrl);
   const mark = markOf(page, "Frische Idee");
@@ -122,40 +120,6 @@ test("the mark is drawn on a cold load of /notes: the icon has a size and the mu
   expect(colors[0]).toBe(probe);
 });
 
-test("the mark also shows after switching from the log to Notes", async ({ page }) => {
-  await seedDated(page, [{ title: "Frische Idee", date: day(0) }]);
-  await page.goto(app.baseUrl);
-  await tab(page, "notes").click();
-  await openNotebook(page);
-  await expect(markOf(page, "Frische Idee")).toBeVisible();
-  expect(Math.round((await markOf(page, "Frische Idee").locator("svg").boundingBox())!.width)).toBe(16);
-});
-
-test("the log has the bar with Daily log active, and Notes leads to the notes screen", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await expect(bar(page).locator(".ak-tab")).toHaveText(["Daily log", "Notes", "Add", "Scan", "Account"]);
-  await expect(tab(page, "log")).toHaveAttribute("aria-current", "page");
-
-  await tab(page, "notes").click();
-  await expect(page).toHaveURL(`${app.baseUrl}/notes`);
-  await expect(page.getByRole("heading", { name: "Notes", level: 1 })).toBeVisible();
-  await expect(tab(page, "notes")).toHaveAttribute("aria-current", "page");
-  await expect(tab(page, "log")).not.toHaveAttribute("aria-current", "page");
-});
-
-test("there is no settings link in the log header, and Account opens settings with Account active", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(page.locator(".paper-head [data-nav=settings]")).toHaveCount(0);
-  await expect(page.locator(".paper-head a")).toHaveCount(0);
-  await expect(page.locator("[data-action=scan]")).toHaveCount(0);
-
-  await tab(page, "account").click();
-  await expect(page).toHaveURL(`${app.baseUrl}/settings`);
-  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  await expect(tab(page, "account")).toHaveAttribute("aria-current", "page");
-});
-
 test("the Notes tab lists the notes as title rows, newest first, with no photo grid and no photos", async ({ page }) => {
   await seedNotes(page);
   await gotoNotebook(page, app.baseUrl);
@@ -167,7 +131,7 @@ test("the Notes tab lists the notes as title rows, newest first, with no photo g
   await expect(page.getByRole("heading", { name: "Notes", level: 2, exact: true })).toHaveCount(0);
 });
 
-/** Opens /notes and waits until the three seeded rows are drawn and the fonts are in, so taps are stable. */
+/** Opens the Notebook pane and waits until the three seeded rows are drawn and the fonts are in, so taps are stable. */
 async function openNotes(page: Page): Promise<void> {
   await gotoNotebook(page, app.baseUrl);
   await expect(rows(page)).toHaveCount(3);
@@ -194,60 +158,20 @@ test("a tap on a card opens its note sheet", async ({ page }) => {
   await expect(noteSheet(page).locator('[data-field="title"]')).toHaveValue("Watering plan");
 });
 
-test("Back from the notes screen returns to the log", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await tab(page, "notes").click();
-  await expect(page).toHaveURL(`${app.baseUrl}/notes`);
-
-  await page.goBack();
-  await expect(page).toHaveURL(`${app.baseUrl}/`);
-  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-});
-
-test("with a note sheet open, Back closes the sheet, then the notebook, then returns to the log", async ({ page }) => {
+test("with a note sheet open, Back closes the sheet, then the notebook, and the Journal stays", async ({ page }) => {
   await seedNotes(page);
-  await page.goto(app.baseUrl);
-  await tab(page, "notes").click();
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await card(page, "Weekend notes").click();
   await expect(noteSheet(page)).toBeVisible();
 
   await page.goBack();
   await expect(noteSheet(page)).toHaveCount(0);
-  await expect(page).toHaveURL(`${app.baseUrl}/notes`);
+  await expect(page).toHaveURL(`${app.baseUrl}/journal`);
   await expect(grid(page)).toBeVisible();
 
   await page.goBack();
-  await expect(page).toHaveURL(`${app.baseUrl}/notes`);
+  await expect(page).toHaveURL(`${app.baseUrl}/journal`);
   await expect(page.getByTestId("notebook-row").first()).toBeVisible();
-
-  await page.goBack();
-  await expect(page).toHaveURL(`${app.baseUrl}/`);
-  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 });
 
-test("notes opened first sends Back to the log", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  // A popup has no earlier history entry, like the installed app started on this page.
-  const [first] = await Promise.all([
-    page.waitForEvent("popup"),
-    page.evaluate((url) => { window.open(url); }, `${app.baseUrl}/notes`),
-  ]);
-  await expect(first.getByRole("heading", { name: "Notes", level: 1 })).toBeVisible();
-  expect(await first.evaluate(() => history.length)).toBe(2);
-
-  await first.goBack();
-  await expect(first).toHaveURL(`${app.baseUrl}/`);
-  await expect(first.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-});
-
-test("switching between Notes and Account does not stack pages: Back from Account lands on the log", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await tab(page, "notes").click();
-  await expect(page).toHaveURL(`${app.baseUrl}/notes`);
-  await tab(page, "account").click();
-  await expect(page).toHaveURL(`${app.baseUrl}/settings`);
-
-  await page.goBack();
-  await expect(page).toHaveURL(`${app.baseUrl}/`);
-});

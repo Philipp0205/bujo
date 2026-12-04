@@ -69,11 +69,12 @@
   }
 
   /** Registers an open layer under a name, or updates how it closes when the name is already open. close() must end in release(name).
-   * The history entry is pushed at once, inside the tap that opened the layer, so the browser counts it as the person's own. */
-  function open(name, close) {
+   * The history entry is pushed at once, inside the tap that opened the layer, so the browser counts it as the person's own.
+   * A page layer (a notebook shown in the Journal) has a Back entry like the others but is not a sheet or dialog, so it never makes busy() true. */
+  function open(name, close, page) {
     var known = layers.filter(function (layer) { return layer.name === name; })[0];
     if (known) { known.close = close; return; }
-    layers.push({ name: name, close: close, closing: false });
+    layers.push({ name: name, close: close, closing: false, page: page === true });
     flush();
   }
 
@@ -106,9 +107,9 @@
     return sheet;
   }
 
-  /** True while any layer is open (a registered one, or a kit sheet still on screen; one sliding out does not count, the kit takes a new sheet then). Read only: others use it to wait instead of opening over it. */
+  /** True while any sheet or dialog layer is open (a registered one other than a page layer, or a kit sheet still on screen; one sliding out does not count, the kit takes a new sheet then). Read only: others use it to wait instead of opening over it. */
   function busy() {
-    return layers.length > 0 || !!document.querySelector('.ak-sheet-layer:not(.ak-closing)');
+    return layers.some(function (layer) { return !layer.page; }) || !!document.querySelector('.ak-sheet-layer:not(.ak-closing)');
   }
 
   N.overlays = { open: open, release: release, restore: restore, whenSettled: whenSettled, showSheet: showSheet, busy: busy };

@@ -37,7 +37,7 @@ const review = (page: Page) => page.getByTestId("scan-review");
 /** Scans a page of bullet lines through the Scan tab, ticks nothing by hand and applies. The log is up on the day after this. */
 async function scanAndApply(page: Page, bullets: string[]): Promise<void> {
   app.ocr.setLines([headerLine(), ...bullets.map((text) => line("•", text, 0.9))]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();
@@ -59,7 +59,7 @@ test("page 2 of a long day continues it: a quiet page break shows where it start
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: today(), type: "task", title: "Zeitung holen" } });
 
   app.ocr.setLines([headerLine(), line("•", "Charlie", 0.9), line("•", "Delta", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-picker")).toBeVisible();
@@ -89,7 +89,7 @@ test("a rescan of page 1 is the suggested page, does not wipe page 2 and files a
   await expect(titles(page)).toHaveText(["Alpha", "Bravo", "Charlie", "Delta"]);
 
   app.ocr.setLines([headerLine(), line("•", "Alpha", 0.9), line("•", "Zulu", 0.9), line("•", "Bravo", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await expect(pickStep(page, "target")).toHaveText("Page 1");

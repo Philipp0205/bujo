@@ -7,7 +7,7 @@ import { createPhotoStore } from "../log/photo-store.ts";
 import { collectionPhotos } from "../log/page-photos.ts";
 import { createEntryStore, EntryIdTaken, type EntryStore } from "../log/store.ts";
 import { createTraceStore } from "../log/trace.ts";
-import { checkEntryPatch, checkNewEntry, checkRange, isValidDate } from "../log/validation.ts";
+import { checkEntryPatch, checkNewEntry, checkRange } from "../log/validation.ts";
 import { ENTRY_HORIZONS, type Checked, type Entry, type NewEntry } from "../log/types.ts";
 import { looksLikeJpeg, readPhoto } from "../scan/photo.ts";
 import { touchesMapping } from "../sync/service.ts";
@@ -32,14 +32,11 @@ function methodNotAllowed(allow: string): never {
  *   GET   /api/entries?from=&to=   entries of a date range, by date then position. Not collection entries and not free notes (a body): those stand on their own pages, not on a day
  *   GET   /api/entries?from=&to=&onPaper=0   only the entries of the range that are not on paper yet, never a done one (any other onPaper value is a 400)
  *   GET   /api/entries?from=&to=&traces=1   also { traces } for the range: what moves left on the old pages ({ id, entryId, date, horizon, kind, title }), local notes that are never synced
- *   GET   /api/entries?openBefore=<day>  every open task of the daily log from a day before that day, any age, oldest first (no range cap; for the migration review)
  *   GET   /api/entries?kind=notes  every free note (a non-empty body) of any day, newest first
  *   GET   /api/entries?collection=<id>  { collection, entries, photos }: the entries filed on one collection, in page order (they are never in the day lists), and the kept scan photos of its pages: photos [{ id, page, createdAt }], page 1 first, newest first within a page (served by /api/page-photos/:id)
- *   GET   /api/tags                the tags of the log in use: [{ tag, count, lastUsed }], newest use first
  *   POST  /api/entries             a new entry, at the end of its day. An optional notebookId (a free note only, else 400; unknown is 404) files a note in that notebook instead of the active one. An optional client id (a UUID) makes it idempotent: a repeat answers 200 with the stored entry, an id of another user is a 409
  *   PATCH /api/entries/:id         change notebookId (moves a free note to that notebook, local only; 400 for a log line, 404 for an unknown notebook), date, horizon, type, title, tags (a list, empty when none), time, indent (0 or 1), body (the markdown of a free note, null when none) or collectionId (a collection id files the entry on that page, null puts it back on the daily log). Add trace ("migrated" or "scheduled") to leave a ">" or "<" trace on the old page when the edit moves the entry to another page, or files it on a collection (the old page keeps the trace): same id, same UID
  *   DELETE /api/entries/:id        remove the entry (a note with its photo too) from bujo (local only, nothing is deleted on Nextcloud), answers its day
- *   POST  /api/entries/:id/move    { direction: "up" | "down" } swap places with the neighbour in the day, answers the day
  *   POST  /api/entries/:id/sync    push again an entry whose sync failed
  *   POST  /api/entries/:id/written mark the entry as written on paper (stamps its current fields, not an edit), answers { entry } with onPaper true
  *   GET   /api/entries/:id/photo   the scan photo of a free note (JPEG), 404 when it has none
@@ -48,7 +45,6 @@ function methodNotAllowed(allow: string): never {
  */
 export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
   const { req, res, url, method, pathname, accounts, who } = ctx;
-  if (pathname === "/api/tags") return listTags(ctx);
   if (pathname !== "/api/entries" && !pathname.startsWith("/api/entries/")) return false;
   const session = requireSession(who);
   const store = createEntryStore(accounts.db);
@@ -58,7 +54,6 @@ export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
     if (isRead(method)) {
       if (url.searchParams.has("kind")) return listNotes(ctx, store, userId);
       if (url.searchParams.has("collection")) return listCollection(ctx, store, userId);
-      if (url.searchParams.has("openBefore")) return listOpenBefore(ctx, store, userId);
       const range = valid(checkRange(url.searchParams.get("from"), url.searchParams.get("to")));
       const entries = store.list(userId, range);
       const shown = onPaperFilter(url.searchParams.get("onPaper")) ? entries.filter(isNotOnPaperCandidate) : entries;
@@ -73,11 +68,10 @@ export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
     return createEntry(ctx, store, userId, input);
   }
 
-  const match = /^\/api\/entries\/([^/]+)(\/sync|\/photo|\/move|\/written)?$/.exec(pathname);
+  const match = /^\/api\/entries\/([^/]+)(\/sync|\/photo|\/written)?$/.exec(pathname);
   if (!match) throw new HttpError(404, "not found");
   const id = decodeId(match[1]);
   if (match[2] === "/photo") return handlePhoto(ctx, userId, id);
-  if (match[2] === "/move") return handleMove(ctx, store, userId, id);
   if (match[2] === "/written") return handleWritten(ctx, store, userId, id);
   if (match[2]) {
     if (method !== "POST") methodNotAllowed("POST");
@@ -122,26 +116,10 @@ function createEntry(ctx: RouteContext, store: EntryStore, userId: string, input
   return true;
 }
 
-/** GET /api/tags answers the tags the log uses, for the autocomplete. Rapid-log tags only, not the backlog's. */
-function listTags(ctx: RouteContext): boolean {
-  const session = requireSession(ctx.who);
-  if (!isRead(ctx.method)) methodNotAllowed("GET");
-  sendJson(ctx.res, 200, { tags: createEntryStore(ctx.accounts.db).listTags(session.user.id) });
-  return true;
-}
-
 /** GET ?kind=notes lists every free note of the user, newest first, for the Notes screen. Any other kind is a 400. */
 function listNotes(ctx: RouteContext, store: EntryStore, userId: string): boolean {
   if (ctx.url.searchParams.get("kind") !== "notes") throw new HttpError(400, "kind must be notes");
   sendJson(ctx.res, 200, { entries: store.listNotes(userId) });
-  return true;
-}
-
-/** GET ?openBefore=<day> lists every open task of the daily log from a day before that day, however old (the migration review). A bad day is a 400. */
-function listOpenBefore(ctx: RouteContext, store: EntryStore, userId: string): boolean {
-  const day = ctx.url.searchParams.get("openBefore");
-  if (!isValidDate(day)) throw new HttpError(400, "openBefore must be a date like 2026-11-20");
-  sendJson(ctx.res, 200, { entries: store.listOpenBefore(userId, day) });
   return true;
 }
 
@@ -164,17 +142,6 @@ function requireNotebook(ctx: RouteContext, userId: string, id: string | undefin
   if (id === undefined) return;
   if (!isNote) throw new HttpError(400, "only a free note belongs to a notebook");
   if (!createNotebookStore(ctx.accounts.db).get(userId, id)) throw new HttpError(404, "unknown notebook");
-}
-
-/** POST { direction } swaps the entry with its neighbour in the day and answers the day in its new order. Never starts a push. */
-async function handleMove(ctx: RouteContext, store: EntryStore, userId: string, id: string): Promise<boolean> {
-  if (ctx.method !== "POST") methodNotAllowed("POST");
-  const body = await readJson(ctx.req);
-  if (body.direction !== "up" && body.direction !== "down") throw new HttpError(400, "direction must be up or down");
-  const day = store.move(userId, id, body.direction);
-  if (!day) throw new HttpError(404, "unknown entry");
-  sendJson(ctx.res, 200, { entries: day });
-  return true;
 }
 
 /** ?onPaper=0 asks for the entries not on paper yet. Absent means all; any other value is a 400. */

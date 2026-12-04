@@ -41,11 +41,6 @@
     return BujoNav.data.fresh(BujoNav.data.KEYS.tokens, fetchTokens).then(accept);
   }
 
-  /** Reads the list into the cache while another tab is on screen. */
-  function warm() {
-    return BujoNav.data.warm(BujoNav.data.KEYS.tokens, fetchTokens);
-  }
-
   /** Makes a token and keeps it as the fresh one, shown once. */
   function create(name, scope) {
     return req('POST', '/api/tokens', { name: name, scope: scope }).then(function (result) {
@@ -72,7 +67,6 @@
   K.data = {
     state: state,
     loadCached: loadCached,
-    warm: warm,
     create: create,
     revoke: revoke,
     set: set,

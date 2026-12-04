@@ -130,7 +130,7 @@
     return 'screen|' + (name || at);
   }
 
-  /** Inks the cards of a plain page (Settings, sign-in, Backlog, Scan): every .bj-card under root. Call after each re-render. */
+  /** Inks the cards of a plain page (Settings, sign-in, Scan): every .bj-card under root. Call after each re-render. */
   function screen(root) {
     var cards = Array.prototype.slice.call(root.querySelectorAll('.bj-card'));
     cards.forEach(function (el, at) { wear(el, 'card', screenSeed(el, at)); });

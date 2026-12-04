@@ -31,15 +31,10 @@
     bullets: { name: 'Bullets', description: 'The bullet of every entry: dot, caret, dash, circle, x, and the two arrows.' },
     calendar: { name: 'Calendar events', description: 'Events go to your Nextcloud calendar.' },
     index: { name: 'Notebook page list', description: 'The page list row on a notebook, with every scanned page in order.' },
-    backlog: { name: 'Backlog', title: 'Backlog', description: 'The page of open tasks, reached from Settings.', hint: 'Every open task of your Nextcloud list, by list and priority.', open: 'Open the backlog' },
     notes: {
       name: 'Notes',
       description: 'Free notes in your notebooks and collection pages from a scan. Turned off, your notes stay saved and come back when you turn it on.',
       newNote: 'New note'
-    },
-    pageOff: {
-      text: function (title) { return title + ' is switched off. You can turn it on in Plugins.'; },
-      link: 'Open Plugins'
     }
   };
 })();

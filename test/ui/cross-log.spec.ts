@@ -71,7 +71,7 @@ const traceRows = (page: Page) => page.getByTestId("trace-row");
 
 /** Opens the log (or a link into it) and waits until its view switcher is there. */
 async function openLog(page: Page, query = ""): Promise<void> {
-  const url = `${app.baseUrl}/${query}`;
+  const url = `${app.baseUrl}/journal${query}`;
   for (let attempt = 0; ; attempt++) {
     try {
       await page.goto(url);
@@ -105,7 +105,7 @@ test("a task moved to the next monthly log: a month-task there (not a future ite
   expect(now.entries[0]).toMatchObject({ date: lastDay(1), horizon: "month-task", type: "task", onPaper: false });
   expect(now.traces).toMatchObject([{ entryId: id, date: day(0), horizon: "day", kind: "migrated", title: "Weiter in den Monat" }]);
 
-  await page.goto(`${app.baseUrl}/?view=month&month=${month(1)}`);
+  await page.goto(`${app.baseUrl}/journal?view=month&month=${month(1)}`);
   await expect(switcher(page)).toBeVisible();
   await toTasks(page);
   const tasks = page.getByTestId("month-tasks").locator(".paper-row:not(.paper-trace)", { hasText: "Weiter in den Monat" });
@@ -198,7 +198,7 @@ test("an entry scheduled to a day beyond the loaded days is on that day's log, a
   await page.locator(`[data-testid="picker-day"][data-date="${day(12)}"]`).click();
   await expect(page.getByTestId("page-body")).toHaveAttribute("data-date", day(12));
   await expect(live(page, "Weit weg")).toHaveCount(1);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(traceRows(page)).toHaveCount(1);
   expect(await entryOf(page, "Weit weg")).toMatchObject({ id, date: day(12), horizon: "day" });
 });

@@ -1,5 +1,5 @@
 /*
- * Pure model of the phone inbox: what a typed line becomes, and the state the sheet keeps. No DOM, no fetch, no words.
+ * Pure model of the phone inbox: what a typed line becomes, and how the list changes after an edit. No DOM, no fetch, no words.
  * The inbox holds the entries that are not on paper yet (paper/model.js groups them); a new line is a task for today.
  * Needs nothing.
  */

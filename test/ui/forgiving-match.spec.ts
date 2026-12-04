@@ -40,7 +40,7 @@ async function seed(page: Page, date: string, title: string): Promise<void> {
 /** Scans today's page with one reworded line; the review is up after this. */
 async function scanReworded(page: Page, written: string): Promise<void> {
   app.ocr.setLines([headerLine(pinnedDay(0)), line("•", written, 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();

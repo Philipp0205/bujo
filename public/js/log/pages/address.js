@@ -11,7 +11,7 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.pages = L.pages || {};
 
-  var LOG_PATHS = ['/', '/index.html'];
+  var LOG_PATHS = ['/journal'];
   var WAIT_MS = 40;
   var TRIES = 25;
 

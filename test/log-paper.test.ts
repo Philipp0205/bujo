@@ -149,7 +149,7 @@ test("store: every read carries onPaper and none carries the snapshot", () => {
   const b = store.create(USER, input({ title: "b", body: "# note", type: "note" }), 2);
   store.setScanProvenance(USER, a.id, snapshotOf(a, 5));
   const range = { from: DAY, to: DAY };
-  const everything = [...store.list(USER, range), ...store.listNotes(USER), store.get(USER, a.id)!, ...store.move(USER, b.id, "up")!, ...store.remove(USER, store.create(USER, input({ title: "gone" }), 9).id)!];
+  const everything = [...store.list(USER, range), ...store.listNotes(USER), store.get(USER, a.id)!, store.get(USER, b.id)!, ...store.remove(USER, store.create(USER, input({ title: "gone" }), 9).id)!];
   for (const entry of everything) {
     assert.equal(typeof entry.onPaper, "boolean");
     assert.equal("scan" in entry, false);

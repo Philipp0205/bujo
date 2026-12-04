@@ -79,9 +79,6 @@ test("entries on a collection stay out of the day lists and are ordered on their
     const page = await api(base, "GET", `/api/entries?collection=${id}`, { headers: signed.headers });
     assert.deepEqual(page.json.entries.map((entry: { title: string }) => entry.title), ["Dune", "Emma"]);
     assert.equal(page.json.collection.count, 2);
-
-    const swapped = await api(base, "POST", `/api/entries/${first.id}/move`, { headers: signed.headers, body: { direction: "down" } });
-    assert.deepEqual(swapped.json.entries.map((entry: { title: string }) => entry.title), ["Emma", "Dune"], "the swap works inside the page");
   });
 });
 

@@ -55,7 +55,7 @@ async function dayEntries(page: Page, date: string): Promise<Array<{ title: stri
 
 test("scanning from yesterday's page files on yesterday, not today", async ({ page }) => {
   await seedPage(page, day(-1), 1, ["Bravo"]);
-  await page.goto(`${app.baseUrl}/?day=${day(-1)}`);
+  await page.goto(`${app.baseUrl}/journal?day=${day(-1)}`);
   app.ocr.setLines(bullets(["Alpha"]));
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
@@ -69,7 +69,7 @@ test("scanning from yesterday's page files on yesterday, not today", async ({ pa
 
 test("a day picked on the camera screen beats the date on the page, and the review shows it as picked", async ({ page }) => {
   app.ocr.setLines([headerLine(day(-3)), ...bullets(["Alpha"])]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await expect(page.getByTestId("scan-pick-note")).toHaveText("a date on the page wins");
   await page.locator("[data-field=scan-day]").fill(day(-1));
@@ -85,7 +85,7 @@ test("a day picked on the camera screen beats the date on the page, and the revi
 
 test("the date read from the page is used when nothing is picked, and it can be edited in the review", async ({ page }) => {
   app.ocr.setLines([headerLine(day(-3)), ...bullets(["Alpha"])]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date-source")).toHaveText("Read from the page");
@@ -100,7 +100,7 @@ test("the date read from the page is used when nothing is picked, and it can be 
 test("a rescan with the lines in another order moves the matched entries, says so in the review, and the log shows C, A, B", async ({ page }) => {
   const date = day(-1);
   await seedPage(page, date, 1, ["Alpha", "Bravo", "Charlie"]);
-  await page.goto(`${app.baseUrl}/?day=${date}`);
+  await page.goto(`${app.baseUrl}/journal?day=${date}`);
   app.ocr.setLines(bullets(["Charlie", "Alpha", "Bravo"]));
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("rescan-page").click()]);
   await chooser.setFiles(photo);
@@ -119,7 +119,7 @@ test("a rescan of page 1 updates and reorders page 1 in the log and leaves page 
   const date = day(-1);
   await seedPage(page, date, 1, ["Call dentist", "Buy bread"]);
   await seedPage(page, date, 2, ["Pack bag"]);
-  await page.goto(`${app.baseUrl}/?day=${date}`);
+  await page.goto(`${app.baseUrl}/journal?day=${date}`);
   app.ocr.setLines(bullets(["Buy bread", "Call dentist", "Water plants"]));
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("rescan-page").click()]);
   await chooser.setFiles(photo);

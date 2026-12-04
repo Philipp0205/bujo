@@ -30,7 +30,7 @@ const rowAt = (page: Page, n: number) => rows(page).nth(n);
 /** Scans a photo from the given view and waits for the review. */
 async function scan(page: Page, lines: ReturnType<typeof line>[], path: string): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(`${app.baseUrl}${path}`);
+  await page.goto(`${app.baseUrl}${path === "/" ? "/journal" : path}`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();

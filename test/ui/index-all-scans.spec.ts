@@ -41,7 +41,7 @@ async function scan(page: Page, kind: Kind, bullet: "•" | "x"): Promise<void> 
   app.ocr.setPage(kind.llm[0], kind.llm[1]);
   app.ocr.setLines(kind.lines(bullet));
   app.ocr.setPageNumber(kind.number);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
 }

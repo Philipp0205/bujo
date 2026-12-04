@@ -33,7 +33,7 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 
 test("a row has no card, border, shadow or ink stroke, and a one-line row is two grid units tall", async ({ page }) => {
   await seed(page, [{ title: "Brot kaufen", tags: ["haushalt"], time: "09:00" }, { type: "note", title: "Idee" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Brot kaufen")).toBeVisible();
 
   await expect(page.locator(".entry-card > svg.ink-stroke, .card-child > svg.ink-stroke, .paper-meta svg.ink-stroke")).toHaveCount(0);
@@ -57,7 +57,7 @@ test("a row has no card, border, shadow or ink stroke, and a one-line row is two
 
 test("tags and time follow a short title on its own line, handwritten, each tag in its pen colour and time in ochre", async ({ page }) => {
   await seed(page, [{ title: "Brot kaufen", tags: ["haushalt", "einkauf"], time: "09:00" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const line = row(page, "Brot kaufen");
   await expect(line.locator(".pill")).toHaveText(["haushalt", "einkauf", "09:00"]);
 
@@ -82,7 +82,7 @@ test("tags and time follow a short title on its own line, handwritten, each tag 
 test("a long title wraps and its tags wrap with it, none cut off and none wider than the row", async ({ page }) => {
   const long = "Ein sehr langer Titel, der niemals auf eine Zeile passt und deshalb umbrechen muss ".repeat(2).trim();
   await seed(page, [{ type: "event", title: long, tags: ["arbeit", "besprechung", "vorbereitung"], time: "13:00" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const line = row(page, "Ein sehr langer");
   await expect(line.locator(".pill")).toHaveCount(4);
 
@@ -103,7 +103,7 @@ test("a nested row sits one step in under its parent, still without a box", asyn
   const list = await page.request.get(`${app.baseUrl}/api/entries?from=${day(0)}&to=${day(0)}`);
   const kid = ((await list.json()).entries as Array<{ id: string; title: string }>).find((entry) => entry.title === "Kind")!;
   expect((await page.request.patch(`${app.baseUrl}/api/entries/${kid.id}`, { data: { indent: 1 } })).status()).toBe(200);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Kind")).toBeVisible();
 
   const parent = (await row(page, "Eltern").locator(".paper-title").boundingBox())!;
@@ -114,7 +114,7 @@ test("a nested row sits one step in under its parent, still without a box", asyn
 
 test("the day picker opens centred under the date, inside the screen", async ({ page }) => {
   await seed(page, [{ title: "Heute" }, { date: day(-1), title: "Gestern" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Heute")).toBeVisible();
   await page.getByTestId("page-date").click();
 
@@ -129,10 +129,9 @@ test("the day picker opens centred under the date, inside the screen", async ({ 
   await expect(page.getByTestId("day-picker")).toHaveCount(0);
 });
 
-test("inbox: the sheet rows are plain too, with the tags after the title", async ({ page }) => {
+test("inbox: the rows are plain too, with the tags after the title", async ({ page }) => {
   await seed(page, [{ date: day(-1), title: "Zahnarzt", tags: ["gesundheit"], time: "14:30" }]);
   await page.goto(app.baseUrl);
-  await page.getByTestId("inbox-open").click();
   const listed = page.getByTestId("inbox-row").filter({ hasText: "Zahnarzt" });
   await expect(listed).toBeVisible();
   await expect(listed.locator(".pill")).toHaveText(["gesundheit", "14:30"]);
@@ -147,7 +146,7 @@ test("inbox: the sheet rows are plain too, with the tags after the title", async
 
 test("the not-on-paper mark and the sync dot flow in the same line as the title", async ({ page }) => {
   await seed(page, [{ title: "Unterwegs notiert" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const line = row(page, "Unterwegs notiert");
   await expect(line.getByTestId("not-on-paper-mark")).toHaveCount(1);
   const title = (await line.locator(".paper-title").boundingBox())!;

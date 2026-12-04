@@ -43,7 +43,7 @@ async function closeAndWaitForStore(page: Page): Promise<void> {
 /** Loads the daily log and waits until the what's-new boot has asked the account, so "no sheet" is a settled answer. */
 async function visit(page: Page, path: string): Promise<void> {
   const asked = page.waitForResponse((r) => r.url().endsWith(SEEN_API) && r.request().method() === "GET");
-  await page.goto(`${app.baseUrl}${path}`);
+  await page.goto(`${app.baseUrl}${path === "/" ? "/journal" : path}`);
   await asked;
 }
 

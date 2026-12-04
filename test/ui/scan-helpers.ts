@@ -19,7 +19,7 @@ export async function applyCarriedTask(page: Page, app: Harness, title: string, 
   app.ocr.failWith(0);
   app.ocr.delay(0);
   app.ocr.setLines([line("none", `${day}.${month}.${year}`, 0.9), line("\u2022", title, 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles({ name: "page.png", mimeType: "image/png", buffer: PNG });
   await page.getByTestId("scan-review").locator("[data-action=apply]").click();
@@ -29,11 +29,8 @@ export async function applyCarriedTask(page: Page, app: Harness, title: string, 
 /** The bottom tab bar. */
 export const mainBar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-/** The camera Scan tab of the bottom bar, right of Add (it starts a scan, it is never the current page). */
+/** The raised Scan button in the middle of the bottom bar (it starts a scan, it is never the current page). */
 export const scanTab = (page: Page) => mainBar(page).locator("[data-tab=scan]");
-
-/** The raised Add tab of the bottom bar (it opens the Inbox, never a scan). */
-export const addTab = (page: Page) => mainBar(page).locator("[data-tab=add]");
 
 /** The Done button of the camera screen's page tray. */
 export const doneButton = (page: Page) => page.locator("[data-action=scan-done]");

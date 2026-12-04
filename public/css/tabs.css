@@ -1,10 +1,10 @@
 /*
- * The bottom tab bar in the paper palette, on every page that has it (the log, Notes, Settings). The colours come from the
+ * The bottom tab bar in the paper palette, of the app. The colours come from the
  * paper tokens in paper.css, so the bar follows the OS scheme and a forced theme. The kit takes its colours from
  * --ak-* tokens, so they are set on the bar itself: the glass and the bar colour (ak-native paints the glass), the text and
  * muted colours of the tabs, the hairline on top and the accent of the focus ring. No kit blue is left on the bar.
- * The bar has five slots: Rapid log and Notes on the left, the raised Add button in the middle, Scan and Account on the right.
- * Scan is a plain camera tab like the others (an action, so it is never marked as the current page).
+ * The bar has four equal slots: Inbox, Open, the raised Scan button, Journal.
+ * Scan is an action, so it is never marked as the current page.
  */
 
 .ak-tabbar {
@@ -16,25 +16,26 @@
   --ak-hairline: var(--paper-dot);
   --ak-accent: var(--paper-ink);
   display: grid;
-  /* Two equal slots on each side of the Add column, so Add sits in the middle of the screen with Scan right next to it. */
+  /* Scan sits in the middle of the screen: two slots on its left (Inbox, Open), and Journal takes the two on its right. */
   grid-template-columns: 1fr 1fr auto 1fr 1fr;
   align-items: center;
   font-family: var(--font-ui);
 }
+
+.ak-tabbar .ak-tab[data-tab="journal"] { grid-column: 4 / 6; }
 
 .ak-tabbar .ak-tab:focus-visible {
   outline: 2px solid var(--paper-muted);
   outline-offset: -6px;
 }
 
-/* Add is an action, not a page: a raised round ink button with a paper-coloured plus, wider than the other slots. */
-.ak-tabbar .ak-tab[data-tab="add"] {
-  flex: none;
+/* Scan is an action, not a page: a raised round ink button with a paper-coloured camera, raised above the bar. */
+.ak-tabbar .ak-tab[data-tab="scan"] {
   min-width: 88px;
   color: var(--paper-ink);
   overflow: visible;
 }
-.ak-tabbar .ak-tab[data-tab="add"] .ak-tab-icon {
+.ak-tabbar .ak-tab[data-tab="scan"] .ak-tab-icon {
   box-sizing: border-box;
   width: 52px;
   height: 52px;
@@ -46,7 +47,7 @@
   box-shadow: 0 0 0 5px var(--paper-bg), 0 4px 14px rgba(0, 0, 0, 0.28);
   stroke-width: 1.75;
 }
-.ak-tabbar .ak-tab[data-tab="add"]:focus-visible { outline-offset: -2px; }
+.ak-tabbar .ak-tab[data-tab="scan"]:focus-visible { outline-offset: -2px; }
 
 /* The router keeps a tab page in the document while another tab is on screen. A page's own display rules must not show it. */
 main[hidden],

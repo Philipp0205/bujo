@@ -64,10 +64,3 @@ test("with bujo.notes off and no collections the notebook shows the empty line",
   await expect(page.getByTestId("section-collections")).toContainText("No collections or notes in this notebook yet.");
 });
 
-test("the backlog-off page has the Backlog heading above the note and the link", async ({ page }) => {
-  await switchOff(page, "bujo.backlog");
-  await page.goto(`${app.baseUrl}/backlog`);
-  await expect(page.getByRole("heading", { name: "Backlog", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("page-off")).toContainText("Backlog is switched off");
-  await expect(page.getByTestId("page-off").getByRole("link", { name: "Open Plugins" })).toHaveAttribute("href", "/plugins");
-});

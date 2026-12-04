@@ -32,7 +32,7 @@ async function seed(page: Page, entry: Record<string, unknown>): Promise<void> {
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 
@@ -135,7 +135,7 @@ test("a scanned entry and the page number carry the tilt, within the same row he
   app.ocr.setLines([line("none", `${dd}.${mm}.${yyyy}`, 0.9), line("•", "Milch holen", 0.9)]);
   app.ocr.setPageNumber(12);
   await seed(page, { title: "Brot kaufen" });
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles({ name: "page.png", mimeType: "image/png", buffer: PNG });
   await page.getByTestId("scan-review").locator("[data-action=apply]").click();
   await expect(page.getByTestId("scan-review")).toHaveCount(0);

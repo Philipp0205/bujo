@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { addTab, openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
+import { openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -43,7 +43,7 @@ async function seed(page: Page, entries: Array<{ date: string; type: string; tit
 /** Taps the Scan tab, sends the photo through the camera chooser the tap opened. The review sheet is up after this. */
 async function scanPage(page: Page, lines: ReturnType<typeof line>[]): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(page.getByTestId("scan-review")).toBeVisible();
@@ -54,73 +54,15 @@ const rows = (page: Page) => review(page).locator(".scan-row");
 const logRow = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-test("the header of the log has no camera and no settings icon, and the bar has Scan right of the raised, centred Add, neither ever the current page", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await expect(bar(page).locator(".ak-tab")).toHaveText(["Daily log", "Notes", "Add", "Scan", "Account"]);
-  await expect(page.locator("[data-action=scan]")).toHaveCount(0);
-  await expect(page.locator(".paper-head [data-nav=settings]")).toHaveCount(0);
-  await expect(page.locator(".paper-head").getByText("Scan a page")).toHaveCount(0);
-  // The only header button is the Inbox.
-  await expect(page.locator(".paper-head button")).toHaveCount(1);
-  await expect(page.locator(".paper-head [data-testid=inbox-open]")).toHaveCount(1);
-
-  for (const path of ["/", "/notes", "/settings"]) {
-    await page.goto(`${app.baseUrl}${path}`);
-    for (const [tab, name] of [[addTab(page), "Add"], [scanTab(page), "Scan"]] as const) {
-      await expect(tab).toBeVisible();
-      await expect(tab).toHaveAccessibleName(name);
-      await expect(tab).not.toHaveAttribute("aria-current", "page");
-    }
-  }
-
-  // Add sits in the middle, raised above the other tabs, with Scan immediately to its right.
-  await page.goto(app.baseUrl);
-  const ids = ["log", "notes", "add", "scan", "account"];
-  const boxes = await Promise.all(ids.map((id) => bar(page).locator(`[data-tab=${id}]`).boundingBox()));
-  const [log, notes, add, scan, account] = boxes.map((box) => box!);
-  expect(log.x).toBeLessThan(notes.x);
-  expect(notes.x + notes.width).toBeLessThanOrEqual(add.x + 1);
-  expect(add.x + add.width).toBeLessThanOrEqual(scan.x + 1);
-  expect(scan.x - (add.x + add.width)).toBeLessThan(2);
-  expect(scan.x + scan.width).toBeLessThanOrEqual(account.x + 1);
-  expect(Math.abs(add.x + add.width / 2 - 390 / 2)).toBeLessThan(24);
-  expect(scan.width).toBeGreaterThanOrEqual(44);
-  expect(scan.height).toBeGreaterThanOrEqual(44);
-  const circle = (await addTab(page).locator(".ak-tab-icon").boundingBox())!;
-  expect(circle.y).toBeLessThan(log.y);
-  // Scan is a plain tab, not a second raised button: its icon sits level with the other tabs.
-  const camera = (await scanTab(page).locator(".ak-tab-icon").boundingBox())!;
-  const rapid = (await bar(page).locator("[data-tab=log] .ak-tab-icon").boundingBox())!;
-  expect(Math.abs(camera.y - rapid.y)).toBeLessThan(1);
-});
-
-test("the Inbox button stays in the header, and the header still has no camera", async ({ page }) => {
-  await seed(page, [{ date: day(0), type: "task", title: "Noch nicht auf Papier" }]);
-  await page.goto(app.baseUrl);
-  const paper = page.getByTestId("inbox-open");
-  await expect(paper).toBeVisible();
-  await expect(page.locator(".paper-head [data-testid=inbox-open]")).toHaveCount(1);
-  await expect(page.locator("[data-action=scan]")).toHaveCount(0);
-  await expect(page.locator(".paper-head").getByText("Scan a page")).toHaveCount(0);
-  const [title, todo] = await Promise.all([page.locator(".paper-head h1").boundingBox(), paper.boundingBox()]);
-  expect(todo!.x + todo!.width).toBeLessThanOrEqual(390);
-  const mid = (box: { y: number; height: number }) => box.y + box.height / 2;
-  expect(Math.abs(mid(todo!) - mid(title!))).toBeLessThan(12);
-
-  await paper.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
-test("tapping the Scan tab opens the file chooser in the same tap, from Notes and Account too, and the camera screen, with the gallery still there", async ({ page }) => {
-  for (const path of ["/notes", "/settings"]) {
+test("tapping the Scan tab opens the file chooser in the same tap, from Inbox and Open too, and the camera screen, with the gallery still there", async ({ page }) => {
+  for (const path of ["/", "/open"]) {
     await page.goto(`${app.baseUrl}${path}`);
     const [from] = await Promise.all([page.waitForEvent("filechooser"), scanTab(page).click()]);
     expect(await from.element().getAttribute("id")).toBe("scan-file");
     await expect(page.getByTestId("scan-screen")).toBeVisible();
     await expect(scanTab(page)).not.toHaveAttribute("aria-current", "page");
   }
-  await page.goto(app.baseUrl);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   expect(chooser.isMultiple()).toBe(false);
   expect(await chooser.element().getAttribute("id")).toBe("scan-file");
@@ -129,8 +71,8 @@ test("tapping the Scan tab opens the file chooser in the same tap, from Notes an
   await expect(screen.getByRole("heading", { name: "Align the page" })).toBeVisible();
   await expect(screen.locator("#scan-file")).toHaveAttribute("capture", "environment");
   await expect(screen.locator("#scan-gallery")).not.toHaveAttribute("capture");
-  await expect(addTab(page)).not.toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveURL(`${app.baseUrl}/`);
+  await expect(scanTab(page)).not.toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(`${app.baseUrl}/journal`);
 
   // The person cancels the camera: the screen stays and the gallery sends the photo.
   app.ocr.setLines([headerLine(day(0)), line("•", "Nach dem Abbrechen", 0.9)]);
@@ -139,30 +81,29 @@ test("tapping the Scan tab opens the file chooser in the same tap, from Notes an
   await expect(page.getByTestId("scan-review")).toBeVisible();
 });
 
-test("the /?scan=1 link still opens the scan screen on the log, drops the query, and a reload does not reopen it", async ({ page }) => {
+test("the /?scan=1 link still opens the scan screen on the Journal, drops the query, and a reload does not reopen it", async ({ page }) => {
   await page.goto(`${app.baseUrl}/?scan=1`);
   await expect(page.getByTestId("scan-screen")).toHaveCount(1);
   await expect(page.getByTestId("scan-screen")).toBeVisible();
-  await expect(page).toHaveURL(`${app.baseUrl}/`);
+  await expect(page).toHaveURL(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(addTab(page)).not.toHaveAttribute("aria-current", "page");
+  await expect(scanTab(page)).not.toHaveAttribute("aria-current", "page");
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   await expect(page.getByTestId("scan-screen")).toHaveCount(0);
 });
 
-test("a programmatic router.scan() from Notes still goes to the log and opens the scan screen", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes`);
-  await expect(page.locator("#notes")).toBeVisible();
+test("a programmatic router.scan() from the Open tab opens the scan screen over it and stays there", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/open`);
+  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
   await page.evaluate(() => (window as unknown as { BujoNav: { router: { scan(): void } } }).BujoNav.router.scan());
   await expect(page.getByTestId("scan-screen")).toBeVisible();
-  await expect(page).toHaveURL(`${app.baseUrl}/`);
-  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(`${app.baseUrl}/open`);
 });
 
 test("the camera screen has the title, frame, shutter, and close, and no mode toggle", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
 
   const screen = page.getByTestId("scan-screen");
@@ -185,7 +126,7 @@ test("the camera screen has the title, frame, shutter, and close, and no mode to
 
 test("a photo picked through the gallery input reaches the review sheet", async ({ page }) => {
   app.ocr.setLines([headerLine(day(0)), line("•", "Aus der Galerie", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
   await page.locator("#scan-gallery").setInputFiles(photo);
   await reviewWhenReady(page);
@@ -469,7 +410,7 @@ test("a kept line needs a title, and dismissing the review writes nothing", asyn
 });
 
 test("a wrong file stays on the camera screen with its trouble, and the camera stays usable", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
   const screen = page.getByTestId("scan-screen");
 
@@ -485,7 +426,7 @@ test("a wrong file stays on the camera screen with its trouble, and the camera s
 
 test("a HEIC photo with no type is accepted, and the photo is never put in the page", async ({ page }) => {
   app.ocr.setLines([line("•", "Aus dem Foto", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles({ name: "IMG_0001.HEIC", mimeType: "", buffer: PNG });
   await expect(page.getByTestId("scan-review")).toBeVisible();
