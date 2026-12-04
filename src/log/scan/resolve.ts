@@ -32,7 +32,7 @@ function proposal(paper: Fields, current: Fields): Fields {
 export const NEW: Resolution = { status: "new", target: null, before: null, after: null, contested: false, protectedEdit: false };
 
 /** What a line bound to an entry means: unchanged, an app edit to leave alone, or an edit to propose. */
-function classify(line: Line, entry: ScanEntry): Resolution {
+export function classify(line: Line, entry: ScanEntry): Resolution {
   const paper = paperFields(line);
   const current = fieldsOf(entry);
   const unchanged: Resolution = { status: "unchanged", target: entry, before: null, after: null, contested: false, protectedEdit: false };

@@ -67,6 +67,8 @@ export type EntryStore = {
   listCollection(userId: string, collectionId: string): Entry[];
   /** Like list for one horizon (day unless told otherwise), with the scan provenance of each entry (plus onPaper, like every entry). For the scan routes only: the snapshot never reaches the public API. */
   listScan(userId: string, range: DateRange, horizon?: EntryHorizon): ScanEntry[];
+  /** Open daily tasks from a day before `before`, newest day first, at most `limit`, with the scan provenance. For the scan's suggested matches of old tasks. */
+  listOpenScanBefore(userId: string, before: string, limit: number): ScanEntry[];
   /**
    * Records the paper line a scan last applied to an entry. Not an edit: updated_at and sync stay as they are.
    * Does nothing for an unknown entry.
@@ -349,6 +351,15 @@ export function createEntryStore(db: Db): EntryStore {
       const rows = db
         .prepare(`SELECT ${COLUMNS} FROM entries WHERE user_id = ? AND ${ON_THE_LOG} AND horizon = ? AND date >= ? AND date <= ? ORDER BY date, ${IN_DAY_ORDER}`)
         .all(userId, horizon, range.from, range.to) as Row[];
+      return rows.map((row) => ({ ...toEntry(row), scan: toSnapshot(row) }));
+    },
+
+    listOpenScanBefore(userId, before, limit) {
+      const rows = db
+        .prepare(
+          `SELECT ${COLUMNS} FROM entries WHERE user_id = ? AND ${ON_THE_LOG} AND (horizon IS NULL OR horizon = 'day') AND type = 'task' AND date < ? ORDER BY date DESC, ${IN_DAY_ORDER} LIMIT ?`,
+        )
+        .all(userId, before, limit) as Row[];
       return rows.map((row) => ({ ...toEntry(row), scan: toSnapshot(row) }));
     },
 

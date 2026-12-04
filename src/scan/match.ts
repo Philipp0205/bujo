@@ -150,6 +150,70 @@ export function similarity(a: string, b: string): number {
   return numbersDiffer(wa, wb) ? score * 0.6 : score;
 }
 
+/** A suggestion (a weak match the person confirms) needs at least this score. Below MATCH_THRESHOLD: it never binds on its own. */
+export const SUGGEST_THRESHOLD = 0.45;
+/** The most a content-word overlap alone scores. Kept clearly under MATCH_THRESHOLD, so a weak hit is never mistaken for a strong one. */
+const FORGIVING_CAP = 0.65;
+/** Shortest word that counts as a prefix or compound part of another ("steuer" in "steuererklaerung"), so "an" and "bei" do not. */
+const MIN_PREFIX = 4;
+
+/** Words that carry no meaning of their own, German and English, in normalised spelling (umlauts as ae oe ue ss). */
+const STOPWORDS: ReadonlySet<string> = new Set(
+  ("und oder der die das den dem des ein eine einen einem einer ich mir mich es sie er wir ihr nicht noch auch " +
+    "fuer beim bei mit zur zum zu von vom im in an am auf aus nach vor um ueber unter bis als wie ob dass " +
+    "the a an and or for to of with at on in by from my is it").split(" "),
+);
+
+/** Verbs that say little about which task it is: sharing only one of these is no sign of the same item. Normalised spelling. */
+const GENERIC_VERBS: ReadonlySet<string> = new Set(
+  ("anrufen kaufen machen schreiben erledigen abgeben bringen vereinbaren fertigstellen einkaufen holen schicken " +
+    "senden besorgen pruefen planen buchen bezahlen abholen mitnehmen organisieren " +
+    "call buy make write do send get fix check finish pay book bring pick").split(" "),
+);
+
+/** The words of a normalised text that say what the item is about: no stopwords, no generic verbs, no bare numbers. */
+function contentWords(key: string): string[] {
+  return key.split(" ").filter((word) => word !== "" && !STOPWORDS.has(word) && !GENERIC_VERBS.has(word) && !isNumber(word));
+}
+
+/** True when two content words are the same word: equal, one a prefix of the other (a compound), or a typo apart. */
+function sameContentWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length >= MIN_PREFIX && long.startsWith(short)) return true;
+  return short.length >= MIN_PREFIX && levenshteinSimilarity(a, b) >= WORD_FUZZ;
+}
+
+/** How many content words of `a` have a counterpart among the content words of `b`. */
+function sharedCount(a: readonly string[], b: readonly string[]): number {
+  return a.filter((word) => b.some((other) => sameContentWord(word, other))).length;
+}
+
+/**
+ * The weak score of two normalised texts that share content words, or 0. A shared stopword or generic verb alone is not enough,
+ * and two different numbers rule it out. The score is higher the larger the share of content words, and stays under MATCH_THRESHOLD.
+ */
+export function forgivingScore(a: string, b: string): number {
+  if (a === "" || b === "" || numbersDiffer(a.split(" "), b.split(" "))) return 0;
+  const ca = contentWords(a);
+  const cb = contentWords(b);
+  const shared = Math.min(sharedCount(ca, cb), sharedCount(cb, ca));
+  if (shared === 0) return 0;
+  const share = shared / Math.max(ca.length, cb.length);
+  return Math.round(Math.min(FORGIVING_CAP, SUGGEST_THRESHOLD + 0.2 * share) * 1000) / 1000;
+}
+
+/**
+ * The one score a match may be suggested by, both directions: the strong similarity when it is at least MATCH_THRESHOLD, else the
+ * content-word overlap (which already forgives typos and compounds). 0 when it does not reach SUGGEST_THRESHOLD.
+ */
+export function suggestionScore(a: string, b: string): number {
+  const text = Math.max(similarity(a, b), similarity(b, a));
+  if (text >= MATCH_THRESHOLD) return text;
+  const score = forgivingScore(a, b);
+  return score >= SUGGEST_THRESHOLD ? score : 0;
+}
+
 /** Letter-level score (spaces ignored) from which a matched title reads as the same words misread, not as a reworded title. */
 export const SAME_WORDS = 0.8;
 

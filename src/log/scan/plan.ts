@@ -1,11 +1,13 @@
 import { MATCH_THRESHOLD, matchKey } from "../../scan/match.ts";
+import { addDays } from "../../app-kit/time.ts";
 import { isValidDate } from "../validation.ts";
 import { lastDayOfMonth } from "../horizon.ts";
 import type { Entry, ScanEntry, Trace } from "../types.ts";
 import { titleScore } from "./align.ts";
-import { canCarry, carriedFrom, openBefore } from "./carry.ts";
+import { canCarry, carriedFrom, CARRY_WINDOW_DAYS, openBefore } from "./carry.ts";
 import { NEW, resolveLines } from "./resolve.ts";
-import type { Line, PageKind, Resolution, Slot } from "./types.ts";
+import { suggestMatches } from "./suggest.ts";
+import type { Line, PageKind, Resolution, Slot, Suggested } from "./types.ts";
 
 /** What a page is filed under: its kind, the day of a daily page, the month of a calendar or month-task page. */
 export type Where = { kind: PageKind; date: string; month: string | null };
@@ -16,8 +18,18 @@ export type Position = { day?: number | null; month?: string | null };
 /** A line with the slot it files in. A null slot means the line cannot be placed (a calendar line with no real day). */
 export type Placed = { line: Line; slot: Slot | null };
 
-/** A resolution that may say a trace on the old page matched the line, or that the line is an open task of an earlier day written again (`movedFrom`). */
-export type Planned = Resolution & { traced?: boolean; movedFrom?: { id: string; date: string } };
+/**
+ * A resolution that may say a trace on the old page matched the line, that the line is an open task of an earlier day written again (`movedFrom`),
+ * or that a weak match is only suggested: `suggestion` is the clear best open task, `ambiguous` says two were about as close (none is preselected),
+ * `candidates` is a short list of open tasks, best first. A suggested line stays new until the person confirms it (`bindTo`).
+ */
+export type Planned = Resolution & {
+  traced?: boolean;
+  movedFrom?: { id: string; date: string };
+  suggestion?: Suggested;
+  candidates?: Suggested[];
+  ambiguous?: boolean;
+};
 
 /** Reads what is on a slot: its entries (with scan provenance) and the traces left on it. Reads are made once per slot. */
 export type SlotReader = {
@@ -25,6 +37,8 @@ export type SlotReader = {
   traces(slot: Slot): Trace[];
   /** The entries of the days in the paper window before `date` (see CARRY_WINDOW_DAYS), of any page. */
   earlier(date: string): ScanEntry[];
+  /** The open daily tasks older than that window, newest first and bounded. Only ever suggested, never bound without confirmation. */
+  older(date: string): ScanEntry[];
 };
 
 /** A slot's key, for grouping lines. */
@@ -117,11 +131,12 @@ function matchCarried(slot: Slot, lines: readonly Line[], resolved: Map<string, 
   }
 }
 
-/** Decides the lines of one slot against that slot's entries, then against its traces, then against open tasks of earlier days. */
+/** Decides the lines of one slot against that slot's entries, then against its traces, then against open tasks of earlier days, then suggests weak matches. */
 function resolveGroup(slot: Slot, lines: readonly Line[], reader: SlotReader): Map<string, Planned> {
   const resolved: Map<string, Planned> = resolveLines(lines, reader.entries(slot));
   matchTraces(lines, resolved, reader.traces(slot));
   matchCarried(slot, lines, resolved, reader);
+  suggestMatches(slot, lines, resolved, reader);
   return resolved;
 }
 
@@ -182,7 +197,7 @@ export function movesOf(placed: readonly Placed[], resolved: Map<string, Planned
  */
 export function pageReader(reader: SlotReader, page: number): SlotReader {
   const onPage = (entry: ScanEntry): boolean => entry.page === null || entry.page === page;
-  return { entries: (slot) => reader.entries(slot).filter(onPage), traces: (slot) => reader.traces(slot), earlier: (date) => reader.earlier(date) };
+  return { entries: (slot) => reader.entries(slot).filter(onPage), traces: (slot) => reader.traces(slot), earlier: (date) => reader.earlier(date), older: (date) => reader.older(date) };
 }
 
 /** A reader over fixed lists, for a pure test or a single-slot check. Entries and traces are filtered to the slot asked for. */
@@ -192,5 +207,6 @@ export function fixedReader(entries: readonly ScanEntry[], traces: readonly Trac
     entries: (slot) => entries.filter((entry) => same(entry, slot)),
     traces: (slot) => traces.filter((trace) => same(trace, slot)),
     earlier: (date) => entries.filter((entry) => entry.date < date),
+    older: (date) => entries.filter((entry) => entry.date < addDays(date, -CARRY_WINDOW_DAYS)),
   };
 }

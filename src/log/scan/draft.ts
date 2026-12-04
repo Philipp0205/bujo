@@ -9,7 +9,7 @@ import { movesOf, needsStamp, pageReader, resolveSlots, slotOf, type Placed, typ
 import { MAX_PAPER_PAGE } from "./request.ts";
 import { resolveLines } from "./resolve.ts";
 import { guessType, type TypeGuess } from "./type.ts";
-import type { Fields, Line, PageKind, ScanStatus, ViewHint } from "./types.ts";
+import type { Fields, Line, PageKind, ScanStatus, Suggested, ViewHint } from "./types.ts";
 
 /**
  * A log-page scan draft: the OCR lines of one photo (text and bullet, never the box or the photo), held in memory (the store in
@@ -57,6 +57,12 @@ export type LineCheck = {
   movedFrom?: { id: string; date: string };
   /** Only present (true) for an unchanged line whose entry is not on paper yet: applying it marks the entry on paper. */
   offPaper?: true;
+  /** Only present for a new line that may be an open task reworded or older than the carry window: the clear best one, to confirm. Applying never binds it unasked. */
+  suggestion?: Suggested;
+  /** Only present with a suggestion or an ambiguity: a short list of open tasks, best first, for "pick another". */
+  candidates?: Suggested[];
+  /** Only present (true) when two open tasks were about equally close: no suggestion is preselected, the person picks. */
+  ambiguous?: true;
 };
 
 /** A line as the review starts: the parsed line, its check and whether it starts ticked. */
@@ -124,6 +130,12 @@ export function buildLogDraft(input: DraftInput): LogDraft {
   };
 }
 
+/** The suggestion fields of a check: present only for a new line that may be an open task (see Planned). */
+function suggestionFields(resolved: Planned): Pick<LineCheck, "suggestion" | "candidates" | "ambiguous"> {
+  if (!resolved.candidates) return {};
+  return { candidates: resolved.candidates, ...(resolved.suggestion ? { suggestion: resolved.suggestion } : {}), ...(resolved.ambiguous ? { ambiguous: true as const } : {}) };
+}
+
 /** The check of one resolved line, in the shape the API answers. */
 function toCheck(id: string, resolved: Planned, moveTo: number | null = null): LineCheck {
   const { status, target, before, after, contested, traced, movedFrom } = resolved;
@@ -131,7 +143,8 @@ function toCheck(id: string, resolved: Planned, moveTo: number | null = null): L
   const moved = moveTo === null ? base : { ...base, moveTo };
   const check = needsStamp(resolved) ? { ...moved, offPaper: true as const } : moved;
   const carried = movedFrom ? { ...check, movedFrom } : check;
-  return traced ? { ...carried, traced: true } : carried;
+  const suggested = { ...carried, ...suggestionFields(resolved) };
+  return traced ? { ...suggested, traced: true } : suggested;
 }
 
 /**

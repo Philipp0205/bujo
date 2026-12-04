@@ -785,6 +785,57 @@ html[data-ak-scheme="dark"] { --mark-new: #7fa6d6; --mark-type: #b79ad6; }
 }
 .scan-hand-icon path { stroke: currentColor; vector-effect: non-scaling-stroke; }
 
+/*
+ * A suggested match (scan/suggest-view.js): a handwritten question under the title, three plain text actions with 44px tap
+ * targets, and a short list of open tasks. Ink and paper colours only, no accent.
+ */
+.scan-suggest { margin: 2px 0 6px; color: var(--paper-ink); }
+.scan-suggest[hidden] { display: none; }
+.scan-suggest-q { margin: 0; font: 500 20px/24px var(--font-hand); overflow-wrap: anywhere; }
+.scan-suggest-actions { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -10px; }
+.scan-suggest-action {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--paper-ink);
+  font: 500 15px/20px var(--font-ui);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+.scan-suggest-action[hidden] { display: none; }
+.scan-suggest-action:focus-visible,
+.scan-suggest-option:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: -4px; }
+.scan-suggest-list { margin: 0; padding: 0; list-style: none; }
+.scan-suggest-list[hidden] { display: none; }
+.scan-suggest-item { border-top: 1px dashed var(--paper-muted); }
+.scan-suggest-option {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: 500 16px/24px var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+.scan-suggest-title { min-width: 0; overflow-wrap: anywhere; }
+.scan-suggest-date { flex: none; color: var(--paper-muted); font: 13px/20px var(--font-ui); }
+
 
 /* ----- The free-note sheet ----- */
 

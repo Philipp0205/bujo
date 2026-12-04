@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-04-forgiving-match",
+    "date": "2026-12-04",
+    "title": "Reworded scan lines find their task",
+    "bullets": [
+      "A scanned line that is worded differently now suggests the open task it may be.",
+      "Confirm it, pick another task, or keep it as new, so one task is not migrated twice.",
+      "Older open tasks are suggested too, and nothing is matched until you confirm."
+    ]
+  },
+  {
     "id": "2026-12-03-scan-review-access",
     "date": "2026-12-03",
     "title": "Review a finished scan any time",

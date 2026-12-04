@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { correctWords, levenshtein, matchKey, matchLine, MATCH_THRESHOLD, normalise, sameWords, similarity } from "../src/scan/match.ts";
+import { correctWords, levenshtein, matchKey, matchLine, MATCH_THRESHOLD, normalise, sameWords, similarity, suggestionScore, SUGGEST_THRESHOLD } from "../src/scan/match.ts";
 import { CORRECTIONS } from "../src/scan/wordlist.ts";
 
 const task = (uid: string, summary: string, list = "Aufgaben") => ({ list, uid, summary });
@@ -146,4 +146,55 @@ test("sameWords: noise is the same words, a reworded or renumbered title is not"
   assert.equal(sameWords("Brot kaufen und Milch", "Brot kaufen"), false);
   assert.equal(sameWords("Task 1", "Task 2"), false);
   assert.equal(sameWords("", "Brot"), false);
+});
+
+const suggest = (a: string, b: string) => suggestionScore(matchKey(a), matchKey(b));
+
+test("suggestionScore: one or two shared content words suggest a match below the strong threshold", () => {
+  for (const [a, b] of [
+    ["Zahnarzt anrufen", "Zahnarzt Termin vereinbaren"],
+    ["Paket abgeben", "Paket zur Post bringen"],
+    ["Steuer machen", "Steuererklärung abgeben"],
+    ["Bericht fertigstellen", "Bericht für Chef schreiben"],
+  ]) {
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const score = suggest(x, y);
+      assert.ok(score >= SUGGEST_THRESHOLD, `${x} / ${y}: ${score}`);
+      assert.ok(score < MATCH_THRESHOLD, `${x} / ${y} stays weak: ${score}`);
+    }
+  }
+});
+
+test("suggestionScore: a generic verb alone, a stopword alone or unrelated words never suggest", () => {
+  for (const [a, b] of [
+    ["Einkaufen", "Milch und Brot kaufen"],
+    ["Mama anrufen", "Zahnarzt anrufen"],
+    ["Brief für Oma", "Auto für TÜV"],
+    ["Call Mum", "Call dentist"],
+    ["Buy milk", "Buy a lamp"],
+    ["Brot kaufen", "Milch trinken"],
+  ]) assert.ok(suggest(a, b) < SUGGEST_THRESHOLD, `${a} / ${b}: ${suggest(a, b)}`);
+});
+
+test("suggestionScore: a differing number still penalises, a typo in a shared word still counts, short prefixes do not", () => {
+  assert.ok(suggest("Task 1", "Task 2") < SUGGEST_THRESHOLD);
+  assert.ok(suggest("Zahnarst Termin", "Zahnarzt anrufen") >= SUGGEST_THRESHOLD);
+  assert.ok(suggest("Bei Oma", "Beitrag zahlen") < SUGGEST_THRESHOLD);
+  assert.ok(suggest("Anna schreiben", "Anmeldung schreiben") < SUGGEST_THRESHOLD);
+});
+
+test("suggestionScore: a strong match keeps its strong score, and nothing for an empty text", () => {
+  assert.equal(suggest("Post abholen", "Post abholen"), 1);
+  assert.ok(suggest("Gutachten lesen", "Gutachten lesen, kommentieren; abgeben") >= MATCH_THRESHOLD);
+  assert.equal(suggestionScore("", "brot"), 0);
+});
+
+test("suggestionScore: the more content words two titles share, the higher the score", () => {
+  assert.ok(suggest("Zahnarzt Termin", "Zahnarzt Termin vereinbaren") > suggest("Zahnarzt anrufen", "Zahnarzt Termin vereinbaren"));
+});
+
+test("suggestionScore: real-looking titles that are different tasks stay below the strong threshold and mostly unsuggested", () => {
+  for (const [a, b] of [["Dachboden aufräumen", "Zahnarzt anrufen"], ["Bericht schreiben", "Steuererklärung abgeben"], ["Task 1", "Task 2"]]) {
+    assert.ok(suggest(a, b) < SUGGEST_THRESHOLD, `${a} / ${b}: ${suggest(a, b)}`);
+  }
 });

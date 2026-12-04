@@ -98,6 +98,12 @@
       traced: line.traced === true,
       movedFrom: line.movedFrom || null,
       offPaper: line.offPaper === true,
+      suggestion: line.suggestion || null,
+      candidates: line.candidates || [],
+      ambiguous: line.ambiguous === true,
+      bindTo: null,
+      picking: false,
+      declined: false,
       unmatched: false,
       wasMatch: null,
       include: line.include,
@@ -228,6 +234,12 @@
     return day >= 1 && day <= 31 ? day : null;
   }
 
+  /** True when the server bound the line to the task the person confirmed (it moves here, or is the entry of its own day). */
+  function boundBy(item) {
+    if (item.movedFrom) return item.movedFrom.id === item.bindTo;
+    return !!item.target && item.status !== 'new' && item.target.id === item.bindTo;
+  }
+
   /** Takes the server's answer for a day. A line the person ticked or unticked by hand keeps their choice, except an unchanged one. The pages follow the day. */
   function mergeChecks(state, answer) {
     if (answer.pages) state.pages = answer.pages.slice();
@@ -243,6 +255,8 @@
       item.traced = check.traced === true;
       item.movedFrom = check.movedFrom || null;
       item.offPaper = check.offPaper === true;
+      Object.assign(item, L.scan.suggest.read(check));
+      if (item.bindTo && !boundBy(item)) item.bindTo = null;
       if (item.status === 'unchanged') {
         item.include = false;
         item.touched = false;
@@ -281,6 +295,8 @@
     item.traced = false;
     item.movedFrom = null;
     item.offPaper = false;
+    item.bindTo = null;
+    item.picking = false;
     item.touched = false;
     item.include = defaultInclude(item);
   }
@@ -373,6 +389,7 @@
     if (state.kind === 'future') body.month = item.month;
     if (state.kind === 'month-task' && item.section) body.section = item.section;
     if (item.unmatched) body.unmatched = true;
+    if (item.bindTo && !item.unmatched) body.bindTo = item.bindTo;
     if (indentOf(state, item) === 1) body.indent = 1;
     if (item.important) body.important = true;
     // Only a task line speaks for the flag: a ^ sets it, a plain bullet clears it. An x, > or < says nothing, so the entry keeps what it has.

@@ -8,6 +8,12 @@
   var L = window.BujoLog = window.BujoLog || {};
 
   var wasMark = { task: '\u2022', note: '\u2013', event: 'o', done: 'x', migrated: '>', scheduled: '<', dropped: '~' };
+  var SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /** A YYYY-MM-DD day as "20 Nov". */
+  function shortDate(date) {
+    return Number(date.slice(8, 10)) + ' ' + SHORT_MONTHS[Number(date.slice(5, 7)) - 1];
+  }
 
   L.copy.scan = {
     camera: {
@@ -157,8 +163,19 @@
       traceChange: 'already on paper',
       /** A task line that is an open task of an earlier day written again: applying moves that task here, no copy. date is YYYY-MM-DD. */
       movedFrom: function (date) {
-        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return 'moved from ' + Number(date.slice(8, 10)) + ' ' + months[Number(date.slice(5, 7)) - 1];
+        return 'moved from ' + shortDate(date);
+      },
+      /** A new line that may be an open task reworded: asks, and offers Confirm, Pick another and New. Nothing is matched until the person confirms. */
+      suggest: {
+        group: 'Possible match',
+        same: function (title) { return 'same as \u201c' + title + '\u201d?'; },
+        which: 'Which one?',
+        confirm: 'Confirm',
+        pick: 'Pick another',
+        keepNew: 'New',
+        list: 'Open tasks',
+        option: function (title, date) { return title + ', ' + shortDate(date); },
+        dated: shortDate
       },
       /** What applying does to the matched entry, by the kind of change the paper carries. */
       matchChange: {
