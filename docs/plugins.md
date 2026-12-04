@@ -12,11 +12,11 @@ That is already half true in the code. The router already asks a tab for `show`,
 
 Today's modules, mapped as plugins:
 
-- **Daily log** — `public/js/log/*` (except horizon and scan parsers), `src/log/store.ts`, `src/routes/entries.ts`. Route `/`, add/select/delete, day-row renderers, paper pages.
+- **Daily log** — `public/js/log/*` (except horizon and scan parsers), `src/log/store.ts`, `src/routes/entries.ts`. Route `/`, day-row renderers, paper pages, phone Inbox.
 - **Monthly and future log** — `public/js/log/horizon/`, `src/log/horizon.ts`. Month and Future views and their horizon slots.
 - **Collections** — `public/js/collections/`, `src/log/collections.ts`, `src/routes/collections.ts`.
 - **Backlog** — `public/js/backlog.js`, `public/backlog.html`, `/api/backlog`.
-- **Notes** — `public/js/notes/`, `src/log/into-note.ts`. Route `/notes`.
+- **Notes** — `public/js/notes/`. Route `/notes`.
 - **Calendar events** — `src/caldav/vevent.ts`, `src/log/scan/calendar.ts`, event sync. Event type, VEVENT push, calendar-page parser.
 - **Notebook index** — `public/js/index/`, `src/log/page-index.ts`.
 - **Scan parsers** — `src/log/scan/` (`kind.ts`, `parse.ts`, `header.ts`, `months.ts`, `calendar.ts`, `future.ts`, plan/apply). One parser per `PageKind`: `daily`, `future`, `calendar`, `month-task`.
