@@ -4,11 +4,24 @@
 
 A companion app for a paper bullet-journal rapid log. The notebook stays the daily writing surface. The app holds a digital copy of that log: you scan a page, review what was recognized, and keep the entries on the phone, grouped by day.
 
-The main view is the rapid log, under headings like `Wednesday 18.11`, in the paper design below. It is not a backlog-first task manager.
+It is not a backlog-first task manager, and it does not replace the notebook.
 
 ## Paper first
 
-Paper is where actions happen. The app shows the log, keeps the backlog, and has a small phone Inbox for things added during the day (copy them to paper later; they leave the Inbox when a scan matches them, or by hand with Written down). The app learns every change (done, moved, retyped, reworded, new) only through scan and review. There are no in-app entry actions: no tap to mark done, no type picker, no swipe migrate, no inline editing or deleting, no drag reorder, no migration sheet. The review shows how often a carried task was moved before, and after an apply that moved tasks a summary offers to rescan those pages.
+Paper is where actions happen. The app learns every change (done, moved, retyped, reworded, new) only through scan and review. You always review the parsed result before anything is applied.
+
+There are no in-app entry actions on the log: no tap to mark done, no type picker, no swipe migrate, no inline editing or deleting, no drag reorder, no migration sheet. A small phone Inbox holds things added during the day. Copy them to paper later. They leave the Inbox when a scan matches them, or by hand with Written down. The review shows how often a carried task was moved before, and after an apply that moved tasks a summary offers to rescan those pages.
+
+## Purpose
+
+During the day the app is opened to:
+
+- jot something into the Inbox
+- look up or search past pages
+- check the backlog
+- see what's still open
+
+Those were the answers on 4 December 2026. The fifth job is the evening scan of the paper page.
 
 ## Requirements
 
@@ -100,11 +113,39 @@ The stack stays an app-kit v0.7.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 - Multi-user or public access, a CLI, or third-party OCR as the first choice.
 - Deleting items or collections without a yes.
 
+## v2
+
+Narrow the app to four bottom tabs and a scan button in the middle. Inbox opens first, so you can type right away. The plugin system stays in v2.
+
+- **Inbox.** The default tab. Add, edit and delete items here until they are written down. Copy all is a writing aid.
+- **Open.** Read-only. Everything still open across your pages and the Inbox, grouped by age. A list you take to the evening review.
+- **Journal.** Read-only daily, monthly and future logs, collections and notes. Full-text search, and an index built from scanned page numbers.
+- **Backlog.** Nextcloud CalDAV lists, priorities and someday.
+- **Scan.** A button in the middle of the tab bar. Photograph a page, review, then apply.
+
+### Cut
+
+- The separate daily, monthly, future and collections navigation, merged into Journal.
+- Settings that only served editing.
+- Leftover routes with no UI (`/move`, `?openBefore`, `/api/tags`).
+- Leftover gesture or tag-suggestion code.
+- Composing on collection and note pages.
+
+### Known gaps (from #160)
+
+- Adding to the Inbox needs a connection. The offline queue went away with the editor.
+- "Rescan these pages" opens a normal scan, not one per page.
+- In review, the "scan ready" pill covers the bottom line a little.
+
+### Not in this scope
+
+A weekly or monthly overview (what got done, what moved again and again, what's been sitting in the backlog) is an idea for later, not v2.
+
 ## Open questions
 
 - **Event calendar.** Which calendar receives VEVENTs, and what conventions does the calendar bot need before bujo writes anything.
 - **Obsidian.** WebDAV folder vs Local REST API vs git, and which folder in the Obsi vault (the mock used `Inbox/`).
-- **Backlog view.** Whether, and how, the existing tag / priority / someday / scheduled backlog is migrated now that the rapid log is the main view.
+- **Backlog.** The Backlog tab is in v2. Still open whether, and how, you edit priority and someday in the app, since paper has no symbol for them.
 - **Notes.** Whether `–` notes ever sync, and to where, if a later idea appears.
 - **Umlaut OCR.** German umlauts and handwriting remain a weak point of the current recognizer; the review has to catch them, and the engine may need another pass with more real pages.
 
