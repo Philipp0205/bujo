@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoNotebook, openNoteEditor, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { gotoNotebook, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -18,7 +18,7 @@ const rowOf = (page: Page, title: string) => page.locator(".paper-row", { hasTex
 
 async function openNotes(page: Page): Promise<void> {
   await gotoNotebook(page, app.baseUrl);
-  await expect(page.getByTestId("new-note")).toBeVisible();
+  await expect(page.getByTestId("new-collection")).toBeVisible();
 }
 
 /** Makes a collection from the index with the name typed in the chooser, and waits for its page. */
@@ -29,22 +29,19 @@ async function createCollection(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId("collection-title")).toHaveText(name);
 }
 
-test("a free-form note is written on the Notes screen without a scan: several lines, saved, on the list", async ({ page }) => {
+test("a free-form note is listed on the Notes screen and opens read-only; there is no way to write one by hand", async ({ page }) => {
+  const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: today(), type: "note", title: "Trip ideas", body: "# Trip\n\n- the coast\n- the hills" } });
+  expect(made.status()).toBe(201);
   await openNotes(page);
-  await page.getByTestId("new-note").click();
-  const sheet = page.getByTestId("note-sheet");
-  await expect(sheet).toHaveAttribute("data-mode", "new");
-  await sheet.locator("[data-field=title]").fill("Trip ideas");
-  await sheet.locator("[data-field=body]").fill("# Trip\n\n- the coast\n- the hills");
-  await sheet.locator("[data-action=save-note]").click();
-  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId("new-note")).toHaveCount(0);
 
   const card = page.getByTestId("note-row").filter({ hasText: "Trip ideas" });
   await expect(card).toBeVisible();
   await expect(page.getByTestId("note-placeholder")).toHaveCount(0);
   await card.click();
-  await openNoteEditor(page.getByTestId("note-sheet"));
-  await expect(page.getByTestId("note-sheet").locator("[data-field=body]")).toHaveValue("# Trip\n\n- the coast\n- the hills");
+  const sheet = page.getByTestId("note-sheet");
+  await expect(sheet.getByTestId("note-preview")).toContainText("the coast");
+  await expect(sheet.locator("input, textarea")).toHaveCount(0);
 
   const listed = await page.request.get(`${app.baseUrl}/api/entries?kind=notes`);
   const notes = (await listed.json()).entries as Array<{ title: string; type: string; body: string; hasPhoto: boolean }>;

@@ -131,7 +131,7 @@ Done in the "Four tabs" change:
 - Open, with its age groups and the page, date or Inbox mark on each row.
 - Journal with one switcher row (Daily, Month, Future, Notebook, Search). Collections, notes and the page index live in the Notebook pane. Search is `GET /api/search`.
 - Backlog tab, priority and someday removed from the app. The CalDAV code behind the agent API, the MCP server and the scan match stays, since scan and the agent API still read and write tasks.
-- The cuts below, except composing on collection and note pages.
+- All the cuts below.
 
 ### Cut
 
@@ -140,7 +140,7 @@ Done in the "Four tabs" change:
 - Settings that only served editing. (Done: the Settings link and page stay, the Account tab went.)
 - Leftover routes with no UI (`/move`, `?openBefore`, `/api/tags`). (Done.)
 - Leftover gesture or tag-suggestion code. (Done where nothing used it any more.)
-- Composing on collection and note pages. (Not done: the note sheet still edits.)
+- Composing on collection and note pages. (Done: collection pages list read-only rows, and the note sheet is read-only. A saved note shows its title, rendered markdown and photo, with Copy, Scan again, Move and Delete. Notes come in and change only through a scan and its review, where Update applies to the same note.)
 
 ### Known gaps (from #160)
 

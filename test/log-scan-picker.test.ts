@@ -29,7 +29,7 @@ function load(off: string[] = []): Model {
     dates: { todayIso: () => "2026-11-28" },
   };
   const manifests: Array<{ id: string; contributes: Record<string, Array<Record<string, unknown>>> }> = [];
-  const text = { name: "n", description: "d", newNote: "n" };
+  const text = { name: "n", description: "d" };
   const registry = {
     register: (plugin: { manifest: (typeof manifests)[number] }) => manifests.push(plugin.manifest),
     contributions: (kind: string) => manifests.filter((m) => !off.includes(m.id)).flatMap((m) => (m.contributes[kind] || []).map((item) => ({ ...item }))),

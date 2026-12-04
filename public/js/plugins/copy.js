@@ -33,8 +33,7 @@
     index: { name: 'Notebook page list', description: 'The page list row on a notebook, with every scanned page in order.' },
     notes: {
       name: 'Notes',
-      description: 'Free notes in your notebooks and collection pages from a scan. Turned off, your notes stay saved and come back when you turn it on.',
-      newNote: 'New note'
+      description: 'Free notes in your notebooks and collection pages from a scan. Turned off, your notes stay saved and come back when you turn it on.'
     }
   };
 })();

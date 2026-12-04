@@ -155,7 +155,7 @@ test("a tap on a card opens its note sheet", async ({ page }) => {
   await openNotes(page);
   await card(page, "Watering plan").click();
   await expect(noteSheet(page)).toBeVisible();
-  await expect(noteSheet(page).locator('[data-field="title"]')).toHaveValue("Watering plan");
+  await expect(noteSheet(page).getByTestId("note-title")).toHaveText("Watering plan");
 });
 
 test("with a note sheet open, Back closes the sheet, then the notebook, and the Journal stays", async ({ page }) => {

@@ -26,7 +26,7 @@
   /** Opens what a result stands for: a note on its sheet, a collection on its page, else a day or month in the log pane. */
   function open(result) {
     var target = J.searchModel.targetOf(result);
-    if (target.note) L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(target.note), onSaved: ask });
+    if (target.note) L.note.read.open({ values: L.note.model.fromEntry(target.note), onSaved: ask });
     else if (target.collection) J.main.showCollection(target.collection);
     else J.main.openPlace(target);
   }

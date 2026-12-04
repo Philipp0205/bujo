@@ -119,7 +119,7 @@
   }
 
   function openNote(entry) {
-    L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(entry), onSaved: reload, onRescan: rescanNote });
+    L.note.read.open({ values: L.note.model.fromEntry(entry), onSaved: reload, onRescan: rescanNote });
   }
 
   /** An entry list read from the server (the day window, or the span of Month and Future), with its traces apart. */

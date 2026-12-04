@@ -2,7 +2,7 @@
   "name": "bujo",
   "version": "0.1.0",
   "private": true,
-  "description": "Hybrid paper + digital bullet journal. Backlog in Nextcloud Tasks (CalDAV VTODO).",
+  "description": "Digital companion to your paper bullet journal: scan pages, inbox, open items, journal",
   "type": "module",
   "engines": {
     "node": ">=22.13.0"

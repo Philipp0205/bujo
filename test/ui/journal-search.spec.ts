@@ -75,6 +75,7 @@ test("search finds a note by its text and opens it", async ({ page }) => {
   await expect(result.getByTestId("search-where")).toHaveText("Note");
   await result.click();
   await expect(page.getByTestId("note-sheet")).toBeVisible();
+  await expect(page.getByTestId("note-sheet").locator("input, textarea")).toHaveCount(0);
 });
 
 test("search says so when nothing is found and goes back to the hint when emptied", async ({ page }) => {

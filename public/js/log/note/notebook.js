@@ -1,6 +1,6 @@
 /*
- * The Move to notebook controls of the free-note sheet. A saved note moves at once (local only, PATCH notebookId) and the sheet closes;
- * the host reads its list again, so the note leaves the old notebook and shows in the new one. A scan review only remembers the pick in
+ * The Move to notebook controls of the note sheets. A saved note (note/read.js) moves at once (local only, PATCH notebookId) and the sheet closes;
+ * the host reads its list again, so the note leaves the old notebook and shows in the new one. A scan review (note/review.js) only remembers the pick in
  * options.values.notebookId, which the save sends, and says where the note will land. Both stay hidden when there is only one notebook.
  * Needs ak-dom.js, copy.js, api.js and notebook/chooser.js.
  */
@@ -75,11 +75,5 @@
     return [line, node];
   }
 
-  /** The nodes for a sheet mode: the saved note's link, the review's link and line, nothing for a note typed by hand. */
-  function controls(options, close) {
-    if (options.mode === 'saved' && options.values.id !== null) return saved(options, close);
-    return options.mode === 'review' ? review(options) : [];
-  }
-
-  L.note.notebook = { controls: controls };
+  L.note.notebook = { saved: saved, review: review };
 })();
