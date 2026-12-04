@@ -28,7 +28,7 @@ function methodNotAllowed(allow: string): never {
 }
 
 /**
- * /api/entries, the rapid log. Browser sessions only, like /api/backlog.
+ * /api/entries, the rapid log. Browser sessions only.
  *   GET   /api/entries?from=&to=   entries of a date range, by date then position. Not collection entries and not free notes (a body): those stand on their own pages, not on a day
  *   GET   /api/entries?from=&to=&onPaper=0   only the entries of the range that are not on paper yet, never a done one (any other onPaper value is a 400)
  *   GET   /api/entries?from=&to=&traces=1   also { traces } for the range: what moves left on the old pages ({ id, entryId, date, horizon, kind, title }), local notes that are never synced
