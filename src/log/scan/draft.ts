@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { OcrResult } from "../../scan/ocr-client.ts";
 import { asPageNumber } from "../paper-pages.ts";
 import type { ScanEntry } from "../types.ts";
+import type { MovedFrom } from "./carry.ts";
 import { continuedDay } from "./continue.ts";
 import { detectKind, type Detected } from "./kind.ts";
 import { parsePage, type PageLine, type ParsedLine } from "./parse.ts";
@@ -54,7 +55,7 @@ export type LineCheck = {
   moveTo?: number;
   traced?: true;
   /** Only present when the line is an open task of an earlier day written again on this page: applying moves that entry here (status stays "new") instead of adding a copy. */
-  movedFrom?: { id: string; date: string };
+  movedFrom?: MovedFrom;
   /** Only present (true) for an unchanged line whose entry is not on paper yet: applying it marks the entry on paper. */
   offPaper?: true;
   /** Only present for a new line that may be an open task reworded or older than the carry window: the clear best one, to confirm. Applying never binds it unasked. */

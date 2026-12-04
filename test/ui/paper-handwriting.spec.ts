@@ -118,7 +118,6 @@ test("a day swipe turns the page with the curl animation, and not with reduced m
   await addAppEntry(page, "Heute");
   await page.goto(app.baseUrl);
   await expect(row(page, "Heute")).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
   await swipeRight(page);
   const turned = page.locator(".paper-page[data-turn='prev']");
   await expect(turned).toHaveCount(1);
@@ -128,7 +127,6 @@ test("a day swipe turns the page with the curl animation, and not with reduced m
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(app.baseUrl);
   await expect(row(page, "Heute")).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
   await swipeRight(page);
   await expect(row(page, "Gestern")).toBeVisible();
   const still = page.locator(".paper-page[data-turn='prev']");

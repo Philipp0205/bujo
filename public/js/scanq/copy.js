@@ -30,8 +30,6 @@
       expired: 'This scan is too old to review. Read the photo again.',
       generic: 'The page could not be read.'
     },
-    /** The task scan page after a photo was queued. */
-    taskQueued: 'Reading the page in the background. You can leave this page: the scan indicator opens the review when it is ready.',
     /** Why a scan was not queued. */
     refused: {
       jobs: 'You already have ' + Q.model.MAX_JOBS + ' scans waiting. Review or discard one first.',

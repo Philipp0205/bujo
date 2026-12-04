@@ -38,14 +38,15 @@
     show(session);
   }
 
-  /** Ends the session once: closes what is open and lands where the last applied or saved page went (nothing when none was).
-   * options.onFinished runs last, whatever happened: the scan is reviewed, so its stored photos can go. */
+  /** Ends the session once: closes what is open and lands where the last applied or saved page went (nothing when none was), telling
+   * which pages took tasks carried from earlier days (result.moved, for the summary). options.onFinished runs last, whatever happened:
+   * the scan is reviewed, so its stored photos can go. */
   function finish(session) {
     if (session.ended) return;
     session.ended = true;
     session.token = null;
     if (session.sheet) session.sheet.close();
-    if (session.landing) session.options.onApplied(L.scan.batch.landing(session.landing, session.pages));
+    if (session.landing) session.options.onApplied(Object.assign(L.scan.batch.landing(session.landing, session.pages), { moved: L.scan.moved.destinations(session.pages) }));
     if (session.options.onFinished) session.options.onFinished();
   }
 

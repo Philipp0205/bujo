@@ -46,21 +46,21 @@ test("with bujo.index off a notebook has no page list row, and with it on again 
   await expect(page.getByTestId("notebook-index-title")).toBeVisible();
 });
 
-test("with bujo.backlog off /backlog shows the switched-off note, and the scan page has no backlog link", async ({ page }) => {
+test("with bujo.backlog off /backlog shows the switched-off note, and Settings has no backlog section", async ({ page }) => {
   await switchOff(page, "bujo.backlog");
   await page.goto(`${app.baseUrl}/backlog`);
   await expect(page.getByTestId("page-off")).toContainText("Backlog is switched off");
   await expect(page.getByTestId("page-off").getByRole("link", { name: "Open Plugins" })).toHaveAttribute("href", "/plugins");
   await expect(page.locator("li.ak-row")).toHaveCount(0);
-  await page.goto(`${app.baseUrl}/scan`);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator("[data-nav=backlog]")).toHaveCount(0);
+  await page.goto(`${app.baseUrl}/settings`);
+  await expect(page.locator("[data-action=open-whats-new]")).toBeVisible();
+  await expect(page.locator("[data-section=backlog]")).toHaveCount(0);
 });
 
-test("with bujo.backlog on the scan page links to the backlog and the backlog page loads", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/scan`);
-  await expect(page.locator("[data-nav=backlog]")).toHaveAttribute("href", "/backlog");
-  await page.goto(`${app.baseUrl}/backlog`);
+test("with bujo.backlog on Settings links to the backlog and the backlog page loads", async ({ page }) => {
+  await page.goto(`${app.baseUrl}/settings`);
+  await page.locator("[data-section=backlog] [data-action=open-backlog]").click();
+  await expect(page).toHaveURL(`${app.baseUrl}/backlog`);
   await expect(page.getByRole("heading", { name: "Backlog", level: 1 })).toBeVisible();
   await expect(page.getByTestId("page-off")).toHaveCount(0);
 });

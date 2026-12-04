@@ -2,8 +2,7 @@ import { dateOf, monthOf } from "./date-token.ts";
 import { TAG_MAX } from "./validation.ts";
 
 /**
- * Written tags, dates and times in an entry line. The canonical parser: public/js/log/markup.js is its browser twin and
- * must behave the same (test/log-markup.test.ts runs both over one corpus).
+ * Written tags, dates and times in an entry line (the scan reads them from the paper line).
  *
  * A token is a whitespace separated word.
  *   "#tag"            adds a tag. Every tag is kept, in the order written; a repeat that differs only in case is dropped.

@@ -4,11 +4,11 @@ import test from "node:test";
 import vm from "node:vm";
 
 type Pill = { kind: string; text: string; hue?: string };
-type Entry = { tags?: string[]; time?: string; queued?: boolean; sync?: string; type?: string };
+type Entry = { tags?: string[]; time?: string; sync?: string; type?: string };
 
 type Log = {
   tags: { HUES: string[]; hueOf: (tag: string) => string };
-  days: { entryPills: (entry: Entry) => Pill[]; editPills: (line: { date: string; home: string; tags: string[]; time?: string }) => Pill[] };
+  days: { entryPills: (entry: Entry) => Pill[] };
 };
 
 /** The browser modules, loaded the way a page loads them: scripts that hang themselves on one window.BujoLog. */
@@ -48,19 +48,7 @@ test("entryPills: tags carry their hue, the time is ochre, the quiet words carry
     { kind: "tag", text: "einkauf", hue: L.tags.hueOf("einkauf") },
     { kind: "time", text: "09:00", hue: "ochre" },
   ]);
-  const queued = L.days.entryPills({ queued: true, type: "task" });
-  assert.equal(queued.length, 1);
-  assert.equal(queued[0].kind, "queued");
-  assert.equal(queued[0].hue, undefined);
   const local = L.days.entryPills({ type: "task", sync: "local" });
   assert.equal(local[0].kind, "local");
   assert.equal(local[0].hue, undefined);
-});
-
-test("editPills: the chips of a line being edited get the same hues", () => {
-  const pills = L.days.editPills({ date: "2026-11-22", home: "2026-11-22", tags: ["Büro"], time: "14:30" });
-  assert.deepEqual(JSON.parse(JSON.stringify(pills)), [
-    { kind: "tag", text: "Büro", hue: L.tags.hueOf("büro") },
-    { kind: "time", text: "14:30", hue: "ochre" },
-  ]);
 });

@@ -50,6 +50,8 @@ function register(api) {
 
 First contribution types, in this order: views/routes, commands, entry renderers, and scan block parsers. Settings sections can use the same registry. Server-side plugins come last. Lifecycle: manifest loaded → `register` → `activate` on the first matching trigger → optional `deactivate` when its route is left (nice later, not required at first). The first implementation PR is the plugin registry, in the client. The server can grow the same registry later for parsers and MCP tools.
 
+> Paper-first update: the in-app entry actions (select mode, bulk delete, drag reorder, move and migrate, type picker rows, tag and date suggestions) were removed, so the `selectActions`, `entryActions`, `entryGestures` and `suggestions` contribution types and the plugins `bujo.bulk-delete`, `bujo.reorder`, `bujo.tag-suggest` and `bujo.date-suggest` no longer exist. Stored on/off settings that name them are ignored. The rows below that mention them are history.
+
 ## Migration, in small PRs
 
 Do not rewrite the app. Each step ships on its own and leaves behavior unchanged.

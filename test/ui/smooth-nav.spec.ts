@@ -82,15 +82,15 @@ test("the tabs swap in place: Notes, Account and back to the log, with the bar k
   expect(await barNode!.evaluate((node) => node.isConnected)).toBe(true);
 });
 
-test("Add from Notes goes to the log in place, opens the edit sheet with the title focused, and a reload leaves no sheet open", async ({ page }) => {
+test("Add from Notes goes to the log in place and opens the Inbox with the add field focused, and a reload leaves no sheet open", async ({ page }) => {
   await page.goto(`${app.baseUrl}/notes`);
   await markDocument(page);
   // The log is added in the background once the page is quiet; Add is tapped when it is there.
   await page.waitForFunction(() => !!document.querySelector("#log") && !!document.querySelector('script[src="/js/log/main.js"]'));
   await page.waitForTimeout(500);
   await tab(page, "add").click();
-  await expect(page.getByTestId("edit-sheet")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Entry title" })).toBeFocused();
+  await expect(page.getByTestId("inbox-sheet")).toBeVisible();
+  await expect(page.getByTestId("inbox-add-input")).toBeFocused();
   await expect(page).toHaveURL(`${app.baseUrl}/`);
   await expect(heading(page, "Daily Log")).toBeVisible();
   await expect(page.locator(".ak-tabbar [data-tab=add]")).not.toHaveAttribute("aria-current", "page");
@@ -98,7 +98,7 @@ test("Add from Notes goes to the log in place, opens the edit sheet with the tit
 
   await page.reload();
   await expect(heading(page, "Daily Log")).toBeVisible();
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
+  await expect(page.getByTestId("inbox-sheet")).toBeHidden();
 });
 
 test("Back from Notes lands on the log and stays in the app, in the same document", async ({ page }) => {

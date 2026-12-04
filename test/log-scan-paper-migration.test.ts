@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import vm from "node:vm";
 import { demoSource } from "../src/caldav/source.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr, type FakeOcr } from "./fake-ocr.ts";
@@ -21,14 +19,8 @@ type Ctx = { base: string; ocr: FakeOcr; signed: Signed };
 type Item = { id: string; type: string; title: string; tags: string[]; time: string | null; status: string; include: boolean; traced?: boolean; offPaper?: boolean; migratedFrom?: unknown };
 type Entry = { id: string; date: string; horizon: string; type: string; title: string; onPaper: boolean; isTrace?: boolean };
 
-/** The pure model of the migration review, loaded the way the page loads it. */
-function reviewModel() {
-  const window: { BujoLog?: any } = {};
-  const context = vm.createContext({ window, Object, Array, Math, JSON, String, Number });
-  for (const file of ["dates", "days", "migrate/model"]) vm.runInContext(readFileSync(new URL(`../public/js/log/${file}.js`, import.meta.url), "utf8"), context);
-  return window.BujoLog.migrate.model as { open: (entries: Entry[], today: string) => Entry[] };
-}
-const MODEL = reviewModel();
+/** The open daily tasks of earlier days: what an earlier day still carries on paper that the person has not dealt with. */
+const openBefore = (list: Entry[], today: string): Entry[] => list.filter((e) => !e.isTrace && e.type === "task" && e.horizon === "day" && e.date < today);
 
 async function withLogScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
@@ -55,7 +47,7 @@ function apply(ctx: Ctx, draft: { id: string; items: Item[] }, date: string, inc
 
 const entries = async (ctx: Ctx) =>
   (await api(ctx.base, "GET", "/api/entries?from=2026-11-01&to=2026-12-31&traces=1", { headers: ctx.signed.headers })).json.entries as Entry[];
-const candidates = async (ctx: Ctx, today = TODAY) => MODEL.open(await entries(ctx), today).map((e) => `${e.date} ${e.title}`);
+const candidates = async (ctx: Ctx, today = TODAY) => openBefore(await entries(ctx), today).map((e) => `${e.date} ${e.title}`);
 const seed = (ctx: Ctx, date: string, title: string) => api(ctx.base, "POST", "/api/entries", { body: { date, type: "task", title }, headers: ctx.signed.headers });
 
 async function firstPage(ctx: Ctx, date: string, titles: string[]) {

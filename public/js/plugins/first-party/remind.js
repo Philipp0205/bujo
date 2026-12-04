@@ -1,6 +1,6 @@
 /*
  * First-party built-in plugin "bujo.remind": contributes the monthly future-log nudge as a logNudges item that runs when the log
- * opens. Switched off, that nudge never shows. The monthly-log nudge inside the migration review is not part of this plugin.
+ * opens. Switched off, that nudge never shows. The monthly-log nudge after a scan moved tasks is not part of this plugin.
  * The nudge code is looked up when the hook runs, so a page without log/remind/future.js can load this file.
  * Needs plugins/registry.js.
  */

@@ -1,7 +1,9 @@
 /*
- * Boots the log: loads the days, renders the page of the view on screen, and wires the inline editor and the sheets. Needs every
- * other log file and core.js. The state lives here and nowhere else. The Scan tab (and ?scan=1) starts the scan flow from here, the scan
- * indicator (scanq/) opens the review of a finished scan from here (and ?review=), the Add tab opens the new-entry sheet from here. The log is a notebook with three views (Future, Month, Daily, js/log/horizon).
+ * Boots the log: loads the days, renders the page of the view on screen, and wires the sheets. Needs every other log file and core.js.
+ * The state lives here and nowhere else. The log is read-only: the paper is where entries change, and a scan with its review is how the app
+ * learns of it. The Scan tab (and ?scan=1) starts the scan flow from here, the scan indicator (scanq/) opens the review of a finished scan from
+ * here (and ?review=), the Add tab opens the Inbox (the phone's own list of things to write down) from here. The log is a notebook with three
+ * views (Future, Month, Daily, js/log/horizon).
  * Daily is a page per day (js/log/pages), turned by swipe, arrows, the date picker or a ?day= link; state.page is the day on screen,
  * or null to follow today. Month shows one month (state.month, null follows this month) and Future the next six months. Month and
  * Future read one span of days, Daily its window around today, so a switch reads again (state.loadedKey says which read is held).
@@ -17,69 +19,28 @@
   var L = window.BujoLog = window.BujoLog || {};
   var root = document.getElementById('log');
   var state = {
-    status: 'loading', entries: [], overdue: [], server: [], serverTraces: [], traces: [], offline: false, today: L.dates.todayIso(), focus: null, version: 0, drawnToday: null,
+    status: 'loading', entries: [], traces: [], offline: false, today: L.dates.todayIso(), focus: null, version: 0, drawnToday: null,
     page: null, turn: null, arrival: false, view: 'daily', month: null, part: 'calendar', futurePage: 0, loadedKey: null
   };
   var booted = false;
   var POLL_MS = 800;
   var pollTimer = null;
-  var BARE = ['paper', 'paper-page', 'page-leaf', 'page-body', 'paper-day-group', 'horizon-section'];
 
-  /** The things a card or the add row can do. A note with a body opens the note sheet, any other entry opens the edit sheet. select is select mode. */
+  /** What a row can open: a note its sheet, an entry whose sync failed the retry sheet. rescan scans the page of a day again. */
   var actions = {
-    open: function (entry) {
-      if (L.note.model.isNote(entry)) L.inline.editor.settle(function () { openNote(entry); });
-      else L.inline.editor.editEntry(entry);
-    },
-    add: function () { L.inline.editor.addLine(); },
-    toggleDone: function (entry) { L.done.toggle.toggle(entry.id); },
-    migrate: function () { L.inline.editor.settle(openMigrate); },
-    rescan: function (date) { L.inline.editor.settle(function () { rescanDay(date); }); },
-    select: L.select.mode
+    openNote: function (entry) { openNote(entry); },
+    openSync: function (entry) { L.sync.sheet.open({ entry: entry, onRetried: function () { load(true, 'plain'); } }); },
+    rescan: function (date) { rescanDay(date); }
   };
-
-  /** Opens the migration review of the open tasks from earlier days. Its monthly-log nudge opens the Month view once the sheet is closed. */
-  function openMigrate() {
-    L.migrate.sheet.open({ entries: reviewEntries, today: host.today, onOpenMonth: function () { switchView('month'); } });
-  }
 
   /** What a nudge may ask of the log: today's date and a switch to a view. */
   function nudgeContext() {
     return { today: function () { return state.today; }, openView: switchView };
   }
 
-  /** The log nudges of the enabled plugins (the future-log reminder), asked for after the what's-new sheet (a timer lets that sheet finish closing). Not while typing. */
+  /** The log nudges of the enabled plugins (the future-log reminder), asked for after the what's-new sheet (a timer lets that sheet finish closing). */
   function remindFuture() {
-    window.setTimeout(function () {
-      if (L.inline.editor.line()) return;
-      L.nudges.open(nudgeContext());
-    }, 0);
-  }
-
-  /** The entries the review and its prompt read: the days on screen, plus the open tasks of older days the store reported (any age). */
-  function reviewEntries() {
-    var known = {};
-    state.entries.forEach(function (entry) { known[entry.id] = true; });
-    return state.entries.concat(state.overdue.filter(function (entry) { return !known[entry.id]; }));
-  }
-
-  /** Reads the open daily tasks from before today (no day cap, unlike the window) and redraws when the prompt count may have changed. */
-  function refreshOverdue() {
-    var seen = state.version;
-    var today = state.today;
-    return L.api.listOpenBefore(today).then(function (entries) {
-      if (seen !== state.version || state.view !== 'daily') return;
-      var same = JSON.stringify(entries) === JSON.stringify(state.overdue);
-      state.overdue = entries;
-      if (!same && state.status === 'ready') render();
-    }, function () {});
-  }
-
-  /** An entry left the older open tasks (it was saved or removed); returns it, or null when it was not one of them. */
-  function takeOverdue(id) {
-    var old = state.overdue.filter(function (entry) { return entry.id === id; })[0] || null;
-    if (old) state.overdue = state.overdue.filter(function (entry) { return entry.id !== id; });
-    return old;
+    window.setTimeout(function () { L.nudges.open(nudgeContext()); }, 0);
   }
 
   /** What the pages draw: the live entries and, after them, the traces that moves left (a day with only a trace is still a page). */
@@ -104,32 +65,9 @@
     return state.month || L.pages.model.monthOf(state.today);
   }
 
-  /** Where a new line goes: the day of the Daily page, or the month on screen (a month-task or a future item). */
-  function slot() {
-    if (state.view === 'daily') return { date: shownPage().date, horizon: 'day' };
-    return L.horizon.model.slotOf(state.view, shownMonth(), state.today, state.futurePage);
-  }
-
-  /** A new line is never typed on the calendar page (its days are written by date): it opens the month's tasks page, where a month task goes. */
-  function openTasksToAdd() {
-    if (state.view !== 'month' || state.part !== 'calendar') return;
-    state.part = 'tasks';
-    state.turn = 'next';
-  }
-
-  /** The Add tab: a new line in the view on screen. Not while selecting (the select bar owns the page then). */
+  /** The Add tab: the Inbox opens with its add field ready. */
   function addEntry() {
-    if (L.select.mode.on()) return;
-    openTasksToAdd();
-    L.inline.editor.addLine();
-  }
-
-  /** The Add tab from another tab: the Daily log opens on today, the other views stay as they are. The new line goes there. */
-  function addFromTab() {
-    if (L.select.mode.on()) return;
-    if (state.view === 'daily') state.page = null;
-    openTasksToAdd();
-    L.inline.editor.addLine();
+    openInbox(true);
   }
 
   /** The day a scanned page falls back to when it names none: the day on screen in the Daily log, else today or the first of the month on screen. */
@@ -148,6 +86,12 @@
   /** Scans the page of one day again: the day is named on purpose (picked), so a photo files on it and matches its entries, whatever date the page header shows. */
   function rescanDay(date) {
     L.scan.flow.start({ day: date, view: 'daily', pinned: true, picked: true, onApplied: applied, autoCapture: true });
+  }
+
+  /** Scans the pages the summary named again: one page on its own day, several as a plain scan (each photo names its own day). */
+  function rescanPages(places) {
+    if (places.length === 1) rescanDay(places[0].date);
+    else L.scan.flow.start({ day: places[0].date, view: 'daily', onApplied: applied, autoCapture: true });
   }
 
   /** Scans a saved note again: the camera opens in note mode and the review offers to update that note. */
@@ -182,11 +126,9 @@
 
   /** Opens the review of a finished background scan (from the scan indicator). The queue hands the scan over once, so a second tap opens nothing. */
   function reviewScan(id) {
-    L.inline.editor.settle(function () {
-      BujoScanq.queue.init().then(function () {
-        var job = BujoScanq.queue.beginReview(id);
-        if (job) L.scan.flow.review(job, applied);
-      });
+    BujoScanq.queue.init().then(function () {
+      var job = BujoScanq.queue.beginReview(id);
+      if (job) L.scan.flow.review(job, applied);
     });
   }
 
@@ -194,107 +136,27 @@
     L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(entry), onSaved: reload, onRescan: rescanNote });
   }
 
-  /** What the inline editor needs from the page: the slot for a new line, the entries, a redraw, saved entries and the details sheet. */
-  var host = {
-    today: function () { return state.today; },
-    slot: slot,
-    draw: draw,
-    upsert: upsert,
-    replaceGroup: replaceGroup,
-    entries: function () { return state.entries; },
-    group: function (horizon, date) { return L.days.groupEntries(state.entries, horizon, date); },
-    forget: forget,
-    openSheet: function (entry) { L.sheet.open({ entry: entry, today: state.today, onSaved: reload }); }
-  };
-
-  /** The log the person sees: the server's list with the queued entries and changes laid over it, and the traces that goes with them. */
-  function rebuild() {
-    var items = L.outbox.queue.items();
-    state.entries = L.outbox.model.merge(state.server, items);
-    state.traces = L.move.traces.derive(state.serverTraces, state.server, items);
-  }
-
-  /** An entry was deleted: the traces it left on other pages went with it on the server, so they leave the page too. */
-  function forget(id) {
-    state.serverTraces = L.move.traces.forget(state.serverTraces, id);
-    rebuild();
-  }
-
-  /** An entry left the log for good (filed into a note): it goes from the server list and its traces with it.
-   * A note that took it as a line, if on screen, is swapped for its saved version so a later edit starts from the new body. */
-  function leave(id, note) {
-    takeOverdue(id);
-    state.server = state.server.filter(function (entry) { return entry.id !== id; }).map(function (entry) { return note && entry.id === note.id ? note : entry; });
-    forget(id);
-    state.status = 'ready';
-    state.version += 1;
-    recount();
-  }
-
-  /** Swaps every entry of one group (a day, or the items of one month) for the list of that group (after a delete or a move). */
-  function replaceGroup(horizon, date, entries) {
-    state.server = state.server.filter(function (entry) { return !(entry.date === date && L.days.horizonOf(entry) === horizon); }).concat(entries);
-    rebuild();
-    state.status = 'ready';
-    state.version += 1;
-    recount();
-  }
-
-  /** Puts a saved entry in the server list, and settles its traces: a move to another page leaves the one asked for (kind) on the old page.
-   * An entry filed on a collection is no longer on any day: it leaves the list. */
-  function takeSaved(entry, kind, old) {
-    var at = state.server.findIndex(function (item) { return item.id === entry.id; });
-    if (entry.collectionId) {
-      var from = at >= 0 ? state.server[at] : old;
-      if (from) state.serverTraces = L.move.traces.afterFiled(state.serverTraces, from, kind);
-      if (at >= 0) state.server.splice(at, 1);
-      return;
-    }
-    if (at < 0 && old) { takeFromOlder(entry, kind, old); return; }
-    if (at >= 0) {
-      state.serverTraces = L.move.traces.afterMove(state.serverTraces, state.server[at], entry, kind);
-      state.server[at] = entry;
-    } else {
-      state.server.push(entry);
-    }
-  }
-
-  /** A saved entry that was an older open task, held outside the loaded days: it joins the days only when it landed in them, and its
-   * trace shows only when its old day is loaded (the server holds the trace either way). */
-  function takeFromOlder(entry, kind, old) {
-    var range = L.dates.windowWith(state.today, state.focus);
-    if (L.pages.model.within(range, old.date)) state.serverTraces = L.move.traces.afterMove(state.serverTraces, old, entry, kind);
-    if (L.pages.model.within(range, entry.date)) state.server.push(entry);
-  }
-
-  /** A saved entry on a day beyond the usual window stretches the window to that day, so a later read still holds it (its page stays reachable). */
-  function keepInWindow(entry) {
-    if (L.days.horizonOf(entry) !== 'day') return;
-    if (!L.pages.model.within(L.dates.windowAround(state.today), entry.date)) state.focus = entry.date;
-  }
-
-  /** Keeps the entries in step with an entry the editor just saved: replaced in place, or added at the end. An entry that is
-   * still queued (a new one, or one with queued changes) is not the server's, so it stays out of the server list: the merge shows it.
-   * kind is the trace the save asked for, if any. The version bump makes a read that was already in flight start over, so it cannot hide the saved entry. */
-  function upsert(entry, kind) {
-    if (kind) keepInWindow(entry);
-    var old = takeOverdue(entry.id);
-    if (!entry.queued) takeSaved(entry, kind, old);
-    rebuild();
-    state.status = 'ready';
-    state.version += 1;
-    watchPending();
-    recount();
+  /** An entry list read from the server (the day window, or the span of Month and Future), with its traces apart. */
+  function take(list) {
+    var parts = L.move.traces.split(list);
+    state.entries = parts.entries;
+    state.traces = parts.traces;
   }
 
   /** After a scan is applied or a note saved: show where it landed. A saved note is not on any day, so the Notes tab opens. Month tasks and a calendar open the Month view on their month, a
    * future page the Future view, a day the Daily view even when it is outside the usual window. A month the views do not reach
-   * opens the Daily view on its first day instead. */
+   * opens the Daily view on its first day instead. When the scan moved open tasks onto a page, the summary follows. */
   function applied(result) {
     if (result.view === 'notes') { BujoNav.router.go('notes', result.collection ? { collection: result.collection } : undefined); return; }
     land(result);
     reload();
     L.nudges.applied(result, nudgeContext());
+    if (result.moved && result.moved.length) summarize(result.moved);
+  }
+
+  /** The sheet after tasks were moved onto a page: where they went, Rescan these pages, and the monthly-log nudge when it is due. */
+  function summarize(places) {
+    L.scan.summary.open({ moved: places, today: state.today, onRescan: rescanPages, onOpenMonth: function () { switchView('month'); } });
   }
 
   /** Points the log at the place a result or a request names, without reading anything. */
@@ -336,31 +198,20 @@
     var ctx = { entries: drawn(), today: state.today, actions: actions, month: shownMonth(), part: state.part, page: state.futurePage };
     var plugged = window.BujoPlugins.views.log().filter(function (item) { return item.view === state.view; })[0];
     if (plugged) return plugged.body(ctx);
-    return L.view.dayPage(date, ctx.entries, actions, state.today, reviewEntries());
+    return L.view.dayPage(date, ctx.entries, actions, state.today);
   }
 
-  /** The top of the page: the select bar while selecting, otherwise the italic title header (with "Not on paper" when entries wait). */
-  function top() {
-    if (L.select.mode.on()) return L.select.mode.bar();
-    return L.view.header(L.paper.count.get(), openPaperList, L.copy.horizon.titles[state.view]);
-  }
-
-  /** The nodes above the page: the top, and under the header the "scan ready" row when a scan waits for review (not while selecting). */
+  /** The nodes above the page: the italic title header (with the Inbox button), and under it the "scan ready" row when a scan waits for review. */
   function topNodes() {
-    return [top(), L.select.mode.on() ? null : L.scan.pending.current()].filter(Boolean);
+    return [L.view.header(L.paper.count.get(), openInbox, L.copy.horizon.titles[state.view]), L.scan.pending.current()].filter(Boolean);
   }
 
-  /** True when a page may turn: not while selecting, not while a line is typed, and only once the days are loaded. */
+  /** True when a page may turn: only once the days are loaded. */
   function canTurn() {
-    return state.status === 'ready' && !L.select.mode.on() && !L.inline.editor.line();
+    return state.status === 'ready';
   }
 
-  /** True while selecting or typing: the switcher and the arrows are off then. */
-  function locked() {
-    return L.select.mode.on() || !!L.inline.editor.line();
-  }
-
-  /** Shows another day of the notebook. direction ('next' or 'prev') only picks the way the leaf slides in. Not while selecting or typing. */
+  /** Shows another day of the notebook. direction ('next' or 'prev') only picks the way the leaf slides in. */
   function turnTo(date, direction) {
     if (!canTurn()) return;
     var shown = shownPage().date;
@@ -435,9 +286,9 @@
 
   var nav = { turn: turnBy, pick: openPicker, home: turnHome };
 
-  /** The view switcher row, off while selecting or typing. */
+  /** The view switcher row. */
   function switcher() {
-    return L.horizon.switcher.build({ view: state.view, locked: locked(), onPick: switchView });
+    return L.horizon.switcher.build({ view: state.view, onPick: switchView });
   }
 
   /** The page of the notebook on screen: a day, a month or the six months, with the leaf that slides in after a turn. */
@@ -449,7 +300,7 @@
       date: shown.date, ready: ready, isToday: shown.date === state.today, number: ready ? L.pages.model.numberOf(shown.days, shown.date) : 0,
       notebookNumber: ready ? L.pages.number.forDay(shown.date) : 0,
       around: ready ? L.pages.model.neighbours(shown.days, shown.date) : { prev: null, next: null },
-      locked: locked(), turn: turn, body: body(shown.date), nav: nav, view: 'daily', switcher: switcher()
+      turn: turn, body: body(shown.date), nav: nav, view: 'daily', switcher: switcher()
     });
   }
 
@@ -473,22 +324,22 @@
   function horizonNode(turn) {
     var around = horizonAround(state.status === 'ready');
     var ctx = {
-      ready: state.status === 'ready', locked: locked(), turn: turn, body: body(null), nav: nav, view: state.view, switcher: switcher(),
+      ready: state.status === 'ready', turn: turn, body: body(null), nav: nav, view: state.view, switcher: switcher(),
       around: around, number: 0
     };
     var month = shownMonth();
     var head = state.view === 'month'
       ? L.horizon.screen.monthHead({
-        month: month, atHome: month === L.pages.model.monthOf(state.today) && state.part === 'calendar', locked: ctx.locked, around: around, nav: nav
+        month: month, atHome: month === L.pages.model.monthOf(state.today) && state.part === 'calendar', around: around, nav: nav
       })
-      : L.horizon.screen.futureHead({ locked: ctx.locked, around: around, nav: nav });
+      : L.horizon.screen.futureHead({ around: around, nav: nav });
     return L.pages.view.shell(ctx, horizonKey(), head);
   }
 
-  /** Opens the "not on paper" list. Marking an entry as written reads the log again, so its row mark goes. */
-  function openPaperList() {
-    L.inline.editor.settle(function () {
-      L.paper.sheet.open({ today: state.today, onCount: L.paper.count.set, onScan: startScan, onChanged: function () { load(true, 'plain'); }, onMigrate: openMigrate });
+  /** Opens the Inbox. The log is read again after a change, so a row's mark goes with the entry. The Add tab opens it with the add field ready. */
+  function openInbox(focusAdd) {
+    L.inbox.sheet.open({
+      today: state.today, focusAdd: focusAdd === true, onCount: L.paper.count.set, onChanged: function () { load(true, 'plain'); }
     });
   }
 
@@ -504,8 +355,7 @@
   }
 
   /** Draws the whole page from the state, then inks its cards. The page is small, so nothing is patched in place. A redraw keeps the scroll of the sheet, a turn starts at the top. */
-  function draw() {
-    if (L.gesture.drag.defer(draw)) return;
+  function render() {
     var seen = L.pages.scroll.capture(root);
     var turn = state.turn;
     state.turn = null;
@@ -514,19 +364,6 @@
     L.pages.scroll.restore(root, seen, !!turn);
     L.ink.decorate.list(root);
     syncAddress();
-  }
-
-  /** Redraws through the editor, which puts the line being typed back with its draft and focus. */
-  function render() {
-    L.inline.editor.paint();
-  }
-
-  /** A tap on the paper itself (not on a row, heading, arrow or edge strip) starts a line, like a text document. Not while selecting. */
-  function onPaperTap(event) {
-    var target = event.target;
-    var bare = target === root || BARE.some(function (name) { return target.classList.contains(name); });
-    var calendar = state.view === 'month' && state.part === 'calendar';
-    if (bare && !calendar && state.status === 'ready' && !L.select.mode.on()) L.inline.editor.addLine();
   }
 
   /** Reads the window around today, stretched to the day of the last applied scan or picked day. */
@@ -563,31 +400,24 @@
    * server (final) also ends the arrival on a ?day= page. */
   function accept(list, seen, final, key) {
     if (seen !== state.version) return false;
-    var parts = L.move.traces.split(list);
-    var items = L.outbox.queue.items();
-    var shown = L.outbox.model.merge(parts.entries, items);
-    var traces = L.move.traces.derive(parts.traces, parts.entries, items);
-    var same = state.status === 'ready' && state.drawnToday === state.today && state.loadedKey === key
-      && JSON.stringify(shown) === JSON.stringify(state.entries) && JSON.stringify(traces) === JSON.stringify(state.traces);
-    state.server = parts.entries;
-    state.serverTraces = parts.traces;
-    state.entries = shown;
-    state.traces = traces;
+    var before = JSON.stringify([state.entries, state.traces]);
+    take(list);
+    var same = state.status === 'ready' && state.drawnToday === state.today && state.loadedKey === key && JSON.stringify([state.entries, state.traces]) === before;
     state.status = 'ready';
     state.loadedKey = key;
     var moved = final && settleArrival();
     return !same || moved;
   }
 
-  /** A read that failed because the device is offline: the rows stay (or the queued entries stand alone), with the offline hint. */
+  /** A read that failed because the device is offline: the rows stay, with the offline hint. */
   function showOffline() {
     state.offline = true;
-    if (state.status !== 'ready') { state.status = 'ready'; rebuild(); }
+    if (state.status !== 'ready') state.status = 'ready';
     settleArrival();
     render();
   }
 
-  /** Loads what the view on screen reads and draws it. via says where the list comes from: 'plain' is the server alone (after a save, and the pending
+  /** Loads what the view on screen reads and draws it. via says where the list comes from: 'plain' is the server alone (after a change, and the pending
    * poll: a read must not join an older one), 'cache' goes through AppKit.swr, and 'first' also paints the last cached rows at
    * once, so a visit starts with rows instead of a loading note. A failed quiet refresh, or a failure behind rows that are
    * already shown, keeps those rows on screen. A read that fails for lack of a connection says "offline" instead of failing.
@@ -596,15 +426,14 @@
   function load(quiet, via) {
     var seen = state.version;
     var source = sourceOf(state.view);
-    var take = function (entries) { if (accept(entries, seen, false, source.key)) render(); };
+    var show = function (entries) { if (accept(entries, seen, false, source.key)) render(); };
     var fresh = function (entries) {
       var was = state.offline;
       state.offline = false;
       if (accept(entries, seen, true, source.key) || was) render();
-      if (state.view === 'daily') refreshOverdue();
     };
     var failed = function (error) {
-      if (L.outbox.model.isNetworkMiss(error, navigator.onLine)) { showOffline(); return; }
+      if (L.offline.isNetworkMiss(error, navigator.onLine)) { showOffline(); return; }
       if (quiet || state.status === 'ready') return;
       state.status = 'error';
       state.arrival = false;
@@ -615,24 +444,22 @@
       if (seen !== state.version) load(true, 'plain');
     };
     if (via === 'plain') return BujoNav.data.fresh(source.key, source.fetch).then(fresh, failed).then(done);
-    var stale = function (entries) { if (via === 'first' && state.status !== 'ready' && !state.arrival) take(entries); };
+    var stale = function (entries) { if (via === 'first' && state.status !== 'ready' && !state.arrival) show(entries); };
     return BujoNav.data.load(source.key, source.fetch, { stale: stale, fresh: fresh, fail: failed }).then(done);
   }
 
   /** The switcher: shows another view. The entries on screen belong to the view's own read, so a view whose read is not the one held starts loading. */
   function switchView(view) {
-    if (view === state.view || locked()) return;
-    L.inline.editor.settle(function () {
-      state.view = view;
-      state.turn = null;
-      state.version += 1;
-      if (state.loadedKey !== sourceOf(view).key) state.status = 'loading';
-      render();
-      if (state.status === 'loading') load(false, 'first').then(recount);
-    });
+    if (view === state.view) return;
+    state.view = view;
+    state.turn = null;
+    state.version += 1;
+    if (state.loadedKey !== sourceOf(view).key) state.status = 'loading';
+    render();
+    if (state.status === 'loading') load(false, 'first').then(recount);
   }
 
-  /** Reads the log again with the loading note. Never used while a line is being typed. */
+  /** Reads the log again with the loading note. */
   function reload() {
     state.version += 1; // in-flight reads must not hide a just-applied or just-reloaded list
     state.status = 'loading';
@@ -678,81 +505,21 @@
     return state.arrival;
   }
 
-  /** True when a row may be picked up to drag: the Daily log is on screen and ready, and nothing is being selected or typed. */
-  function canDrag() {
-    return state.view === 'daily' && state.status === 'ready' && !L.select.mode.on() && !L.inline.editor.line() && L.gesture.gestures.drag() !== null;
-  }
-
-  /** A drag was dropped: the day shows the new order at once, and it is saved (sent now, or queued while offline). A refusal reads the log again, so the old order returns. */
-  function reorder(slot, ids) {
-    state.server = L.outbox.model.reposition(state.server, slot, ids);
-    rebuild();
-    state.status = 'ready';
-    state.version += 1;
-    render();
-    L.outbox.save.reorder(slot, ids).then(function (day) {
-      if (day) { replaceGroup(slot.horizon, slot.date, day); render(); }
-    }, function () {
-      L.toast.show(L.copy.gesture.reorderFailed, 'fail');
-      load(true, 'plain');
-    });
-  }
-
-  /** Gives the plugin's drag its page (a no-op when the plugin is off). Run again at each press, so a switch-on takes effect without a reload. */
-  function initDrag() {
-    var drag = L.gesture.gestures.drag();
-    if (drag) drag.init({ root: root, onDrop: reorder });
-    return drag;
-  }
-
-  /** The drag hold.js drives: each call goes to the plugin's drag of that moment, and does nothing when there is none. */
-  function dragNow() {
-    function call(name, first) {
-      return function () {
-        var drag = first ? initDrag() : L.gesture.gestures.drag();
-        return drag ? drag[name].apply(drag, arguments) : false;
-      };
-    }
-    return { start: call('start', true), move: call('move'), end: call('end'), cancel: call('cancel') };
-  }
-
-  /** The rows' gestures: a press on a row is told apart (scroll, swipe, drag, held still) by gesture/hold.js, and a drag reorders the day. */
-  function initGestures() {
-    initDrag();
-    L.gesture.hold.init({ root: root, skip: L.type.hold.owns, canDrag: canDrag, drag: dragNow() });
-  }
-
-  /** One-time setup of the page: the install banner, the inline editor, the first rows (from the cache when there is one), what's new. */
+  /** One-time setup of the page: the install banner, the first rows (from the cache when there is one), what's new. */
   function boot(ctx) {
     booted = true;
     AppKit.installPrompt.init({ appName: 'bujo', iconUrl: '/icons/icon-192.png' });
-    L.inline.editor.init(host);
-    L.select.mode.init({ host: host, root: root });
-    initGestures();
-    L.done.toggle.init({
-      root: root,
-      select: L.select.mode,
-      host: { entries: host.entries, today: host.today, upsert: upsert, paint: render }
-    });
-    L.move.pick.init({
-      root: root,
-      select: L.select.mode,
-      host: { entries: reviewEntries, today: host.today, upsert: upsert, remove: leave, paint: render }
-    });
-    L.type.picker.init({ root: root, select: L.select.mode });
     L.pages.turn.init({ root: root, active: canTurn, onTurn: turnBy });
-    L.pages.scroll.init(root);
-    root.addEventListener('click', onPaperTap);
-    L.paper.count.init(root, openPaperList);
+    L.paper.count.init(root);
     L.scan.pending.init(root);
     var linked = ctx.open ? (land(ctx.open), true) : (arriveAtView() || arriveAtDay());
     render();
-    L.outbox.queue.load().then(function () { return load(false, 'first'); }).then(recount);
-    // The camera of a scan and the sheet of a new entry are not covered by the what's-new sheet: that waits for the next visit.
+    load(false, 'first').then(recount);
+    // The camera of a scan and the Inbox are not covered by the what's-new sheet: that waits for the next visit.
     var reviewId = ctx.review || reviewFromLink();
     if (ctx.scan || scanFromLink()) scanFor(ctx);
     else if (reviewId) reviewScan(reviewId);
-    else if (ctx.add) addFromTab();
+    else if (ctx.add) addEntry();
     else if (!linked) BujoWhatsNew.boot.showUnseen(remindFuture);
   }
 
@@ -760,12 +527,11 @@
    * ctx.open (from the notebook index) shows that place: a day, a month or the future log. */
   function show(ctx) {
     if (!booted) return boot(ctx);
-    L.outbox.replay.flush();
     if (ctx.open) { applied(ctx.open); return; }
     syncAddress();
     if (ctx.scan) scanFor(ctx);
     else if (ctx.review) reviewScan(ctx.review);
-    else if (ctx.add) addFromTab();
+    else if (ctx.add) addEntry();
     else remindFuture();
     load(true, 'cache').then(recount);
   }
@@ -775,46 +541,24 @@
     BujoNav.data.warm(BujoNav.data.KEYS.log, fetchWindow);
   }
 
-  /** The queue sent an entry: the page takes the saved entry in place of the queued one, with the trace the sent change asked for.
-   * A sent order brings the day as the server holds it. */
-  function onSent(entry, item) {
-    if (!booted) return;
-    if (item && item.kind === 'order') { replaceGroup(item.body.horizon, item.body.date, entry); render(); return; }
-    upsert(entry, item && item.kind === 'update' ? item.body.trace : null);
-    render();
-  }
-
-  /** The server refused a queued item for good: it is gone from the queue, so the page shows the log without it and says so. */
-  function onDropped(item) {
-    if (booted) { rebuild(); render(); }
-    if (booted && item.kind === 'order') load(true, 'plain');
-    L.toast.show(item.kind === 'create' ? L.copy.offline.dropped(item.body.title) : L.copy.offline.droppedChange, 'fail');
-  }
-
-  /** A flush that sent something: read the log again quietly, so every sync dot and the count are the server's own. */
-  function onFlushed() {
-    if (booted) load(true, 'plain').then(recount);
-  }
-
   /** The device lost its connection: say so above the days (the rows stay). */
   function onOffline() {
     state.offline = true;
     if (booted && state.status === 'ready') render();
   }
 
-  /** The device is back: read the log again quietly, which also takes the offline hint away. The queue sends itself. */
+  /** The device is back: read the log again quietly, which also takes the offline hint away. */
   function onOnline() {
     if (booted) load(true, 'plain').then(recount);
   }
 
-  /** Starts the outbox at script load, so entries queued earlier are sent even while another tab is on screen. */
-  function startOutbox() {
+  /** Follows the connection of the device from script load, so the offline hint is right when the log first draws. */
+  function watchConnection() {
     window.addEventListener('offline', onOffline);
     window.addEventListener('online', onOnline);
     state.offline = navigator.onLine === false;
-    L.outbox.replay.init({ sent: onSent, dropped: onDropped, finished: onFlushed });
   }
 
-  startOutbox();
+  watchConnection();
   BujoNav.router.start('log', { show: show, scan: startScan, review: reviewScan, add: addEntry, warm: warm });
 })();

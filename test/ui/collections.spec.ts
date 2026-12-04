@@ -29,15 +29,6 @@ async function createCollection(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId("collection-title")).toHaveText(name);
 }
 
-/** A long press with the mouse on a locator: press, hold past the hold time, release. */
-async function hold(page: Page, target: ReturnType<typeof rowOf>): Promise<void> {
-  const box = (await target.locator(".paper-sym").boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(650);
-  await page.mouse.up();
-}
-
 test("a free-form note is written on the Notes screen without a scan: several lines, saved, on the list", async ({ page }) => {
   await openNotes(page);
   await page.getByTestId("new-note").click();
@@ -63,49 +54,29 @@ test("a free-form note is written on the Notes screen without a scan: several li
   expect(saved.hasPhoto).toBe(false);
 });
 
-test("a collection is created, listed in the index, opened, filled and ticked like the log", async ({ page }) => {
+test("a collection is created, listed in the index and opened; its entries are read-only rows", async ({ page }) => {
   await openNotes(page);
   await createCollection(page, "books to read");
-
   await expect(page.getByTestId("collection-page")).toBeVisible();
-  await page.getByTestId("collection-add-input").fill("Dune");
-  await page.locator("[data-action=collection-add]").click();
-  await expect(rowOf(page, "Dune")).toBeVisible();
-  await page.getByTestId("collection-add-input").fill("Emma");
-  await page.keyboard.press("Enter");
-  await expect(rowOf(page, "Emma")).toBeVisible();
+  await expect(page.locator("[data-testid=collection-add-input], [data-action=collection-add]")).toHaveCount(0);
 
-  await rowOf(page, "Dune").getByTestId("toggle-done").click();
-  await expect(rowOf(page, "Dune")).toHaveAttribute("data-type", "done");
-  await expect(rowOf(page, "Emma")).toHaveAttribute("data-type", "task");
+  const collections = await page.request.get(`${app.baseUrl}/api/collections`);
+  const collection = ((await collections.json()).collections as Array<{ id: string; name: string }>).find((item) => item.name === "books to read")!;
+  const ids: string[] = [];
+  for (const title of ["Dune", "Emma"]) {
+    const created = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: today(), type: "task", title, collectionId: collection.id } });
+    expect(created.status()).toBe(201);
+    ids.push((await created.json()).entry.id);
+  }
+  expect((await page.request.patch(`${app.baseUrl}/api/entries/${ids[0]}`, { data: { type: "done" } })).status()).toBe(200);
 
   await page.locator("[data-action=collection-back]").click();
   const index = page.getByTestId("collection-index");
   await expect(index.getByTestId("collection-row").filter({ hasText: "books to read" })).toContainText("2 entries");
   await index.getByTestId("collection-row").filter({ hasText: "books to read" }).click();
   await expect(rowOf(page, "Dune")).toHaveAttribute("data-type", "done");
-});
-
-test("a task of the log is filed on a collection from its type picker, and leaves the day", async ({ page }) => {
-  const made = await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "garden jobs" } });
-  const collection = (await made.json()).collection as { id: string };
-  const task = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: today(), type: "task", title: "Prune roses" } });
-  expect(task.status()).toBe(201);
-
-  await page.goto(app.baseUrl);
-  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(rowOf(page, "Prune roses")).toBeVisible();
-  await hold(page, rowOf(page, "Prune roses"));
-  await page.getByTestId("collection-toggle").click();
-  await page.getByTestId("collection-choice").filter({ hasText: "garden jobs" }).click();
-  await expect(rowOf(page, "Prune roses")).toHaveCount(0);
-
-  const filed = await page.request.get(`${app.baseUrl}/api/entries?collection=${collection.id}`);
-  expect(((await filed.json()).entries as Array<{ title: string }>).map((entry) => entry.title)).toEqual(["Prune roses"]);
-
-  await openNotes(page);
-  await page.getByTestId("collection-row").filter({ hasText: "garden jobs" }).click();
-  await expect(rowOf(page, "Prune roses")).toBeVisible();
+  await expect(rowOf(page, "Emma")).toHaveAttribute("data-type", "task");
+  await expect(page.locator(".paper-row button")).toHaveCount(0);
 });
 
 test("a collection is renamed from its page: the title and the index row change, a clash is refused", async ({ page }) => {

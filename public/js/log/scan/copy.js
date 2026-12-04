@@ -82,6 +82,15 @@
       retrying: 'Reading\u2026',
       reviewAgain: 'Review this page'
     },
+    /** The sheet after an apply that moved open tasks onto a page: where they went, and the way to scan those pages again. */
+    summary: {
+      title: 'Tasks moved',
+      sub: function (count) { return count === 1 ? '1 task moved' : count + ' tasks moved'; },
+      pages: function (numbers) { return 'Pages: ' + numbers.join(', '); },
+      days: function (days) { return 'Pages of ' + days.join(', '); },
+      rescan: 'Rescan these pages',
+      close: 'Done'
+    },
     /** The type picker on top of the review: Log or Collection, then Daily, Monthly or Future (or a collection kind), then the target. */
     picker: {
       group: 'Type of page',
@@ -165,6 +174,9 @@
       movedFrom: function (date) {
         return 'moved from ' + shortDate(date);
       },
+      /** Under a carried task: how often it was migrated before, and from the third time a hint. */
+      movedBefore: function (count) { return count === 1 ? 'Moved 1 time before' : 'Moved ' + count + ' times before'; },
+      movedHint: 'Still worth doing? Monthly, Future or Drop may fit better.',
       /** A new line that may be an open task reworded: asks, and offers Confirm, Pick another and New. Nothing is matched until the person confirms. */
       suggest: {
         group: 'Possible match',

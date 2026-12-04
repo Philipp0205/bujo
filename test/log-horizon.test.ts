@@ -9,17 +9,12 @@ const PUBLIC_DIR = path.join(import.meta.dirname, "..", "public");
 const TODAY = "2026-11-22";
 
 type Entry = { id?: string; date: string; horizon?: string; type?: string; position?: number; createdAt?: number; indent?: number };
-type Line = {
-  isNew: boolean; home: string; homeHorizon: string; date: string; horizon: string; type: string; title: string; tags: string[]; time: string | null;
-  indent: number; original: Entry | null; edited: boolean;
-};
 type Loaded = {
   horizon: {
     futureMonths(today: string): string[];
     span(today: string): { from: string; to: string };
     lastDay(month: string): string;
     readMonth(text: unknown, today: string): string | null;
-    slotOf(view: string, month: string, today: string, page?: number): { date: string; horizon: string };
     monthDays(entries: Entry[], month: string): Array<{ date: string; entries: Entry[] }>;
     monthPages(today: string): Array<{ month: string; part: string }>;
     monthStep(page: { month: string; part: string }, n: number, today: string): { month: string; part: string } | null;
@@ -27,27 +22,19 @@ type Loaded = {
     futurePages(entries: Entry[], today: string): Array<Array<{ month: string }>>;
     futureStep(page: number, n: number): { page: number } | null;
   };
-  inline: {
-    blank(slot: { date: string; horizon: string }): Line;
-    fromEntry(entry: Entry & { type: string; title: string }): Line;
-    absorb(line: Line, text: string, opts: { final: boolean; today: string; known?: unknown[] }): boolean;
-    moved(line: Line): boolean;
-    changes(line: Line): Record<string, unknown>;
-  };
-  days: { editPills(line: Line): Array<{ kind: string; text: string }> };
 };
 
 /** The browser modules, loaded the way a page loads them: scripts that hang themselves on one window.BujoLog. */
 function load(): Loaded {
   const window: Record<string, any> = {};
   const files = [
-    "copy.js", "dates.js", "date-token.js", "markup.js", "tags.js", "days.js", "pages/model.js", "horizon/model.js", "inline/model.js"
+    "copy.js", "dates.js", "tags.js", "days.js", "pages/model.js", "horizon/model.js"
   ];
   for (const file of files) {
     vm.runInNewContext(fs.readFileSync(path.join(PUBLIC_DIR, "js", "log", file), "utf8"), { window });
   }
   const log = window.BujoLog;
-  return { horizon: log.horizon.model, inline: log.inline.model, days: log.days };
+  return { horizon: log.horizon.model };
 }
 
 /** Results come out of another realm, so compare them as JSON. */
@@ -93,16 +80,6 @@ test("horizon: the month pages turn calendar, tasks, next month's calendar, and 
   assert.equal(step("2027-04", "tasks", 1), null);
 });
 
-test("horizon: a new line goes in a month-task on Month this month, and a future item on Future or a later month", () => {
-  assert.deepEqual(plain(M.horizon.slotOf("month", "2026-11", TODAY)), { date: "2026-11-30", horizon: "month-task" });
-  assert.deepEqual(plain(M.horizon.slotOf("month", "2027-01", TODAY)), { date: "2027-01-31", horizon: "future" });
-  assert.deepEqual(plain(M.horizon.slotOf("future", "2026-11", TODAY)), { date: "2026-12-31", horizon: "future" });
-});
-
-test("horizon: a new line on the second Future page goes under the first month of that page", () => {
-  assert.deepEqual(plain(M.horizon.slotOf("future", "2026-11", TODAY, 1)), { date: "2027-02-28", horizon: "future" });
-});
-
 test("horizon: the month lists every day, empty ones too, only its own calendar entries, never a daily or month item", () => {
   const entries: Entry[] = [
     { id: "a", date: "2026-11-24", horizon: "month-calendar", position: 1 },
@@ -134,7 +111,6 @@ test("horizon: the Future Log is two pages of three months, and its pages stop a
   assert.equal(M.horizon.futureStep(1, 1), null);
 });
 
-
 test("horizon: six buckets, month-tasks before future items, an upcoming month with nothing stays", () => {
   const entries: Entry[] = [
     { id: "f", date: "2026-11-30", horizon: "future", position: 0 },
@@ -147,62 +123,4 @@ test("horizon: six buckets, month-tasks before future items, an upcoming month w
   assert.deepEqual(buckets[0].cards.map((card) => card.entry.id), ["m", "f"]);
   assert.deepEqual(buckets[1].cards, []);
   assert.deepEqual(buckets[3].cards.map((card) => card.entry.id), ["x"]);
-});
-
-test("line: a month word files a new line under that month, and the token leaves the title", () => {
-  const line = M.inline.blank({ date: "2026-11-22", horizon: "day" });
-  M.inline.absorb(line, "Jahresplan @dezember", { final: true, today: TODAY });
-  assert.deepEqual([line.title, line.date, line.horizon], ["Jahresplan", "2026-12-31", "future"]);
-  assert.equal(M.inline.moved(line), true);
-});
-
-test("line: the current month files as a month-task, a month already past as next year's future item", () => {
-  const now = M.inline.blank({ date: "2026-11-22", horizon: "day" });
-  M.inline.absorb(now, "Aufräumen @nov", { final: true, today: TODAY });
-  assert.deepEqual([now.date, now.horizon], ["2026-11-30", "month-task"]);
-  const past = M.inline.blank({ date: "2026-11-22", horizon: "day" });
-  M.inline.absorb(past, "Steuer @jan", { final: true, today: TODAY });
-  assert.deepEqual([past.date, past.horizon], ["2027-01-31", "future"]);
-});
-
-test("line: a day token wins back a month line, @mo stays Monday and a bare @12 stays text", () => {
-  const line = M.inline.blank({ date: "2026-12-31", horizon: "future" });
-  M.inline.absorb(line, "Termin @23.11.", { final: true, today: TODAY });
-  assert.deepEqual([line.date, line.horizon], ["2026-11-23", "day"]);
-  const monday = M.inline.blank({ date: TODAY, horizon: "day" });
-  M.inline.absorb(monday, "Team @mo", { final: true, today: TODAY });
-  assert.deepEqual([monday.date, monday.horizon], ["2026-11-23", "day"]);
-  const bare = M.inline.blank({ date: TODAY, horizon: "day" });
-  M.inline.absorb(bare, "Raum @12", { final: true, today: TODAY });
-  assert.deepEqual([bare.title, bare.date, bare.horizon], ["Raum @12", TODAY, "day"]);
-});
-
-test("line: a saved day entry that is untouched sends no horizon, a moved one sends its new group", () => {
-  const entry = { id: "e", date: TODAY, type: "task", title: "Milch", position: 0, createdAt: 0, indent: 0, tags: [], time: null };
-  const line = M.inline.fromEntry(entry);
-  assert.deepEqual(plain(M.inline.changes(line)), {});
-  line.date = "2026-12-31";
-  line.horizon = "future";
-  assert.deepEqual(plain(M.inline.changes(line)), { date: "2026-12-31", horizon: "future" });
-});
-
-test("line: a month line is always a task, so an event picked for it is sent as a task", () => {
-  const line = M.inline.blank({ date: "2026-12-31", horizon: "future" });
-  line.type = "event";
-  line.title = "Konferenz";
-  assert.equal(plain(M.inline.changes(line)).type, "task");
-  line.horizon = "day";
-  assert.equal(plain(M.inline.changes(line)).type, "event");
-});
-
-test("line: the date chip of a moved line shows dd.mm for a day and a month name for a month", () => {
-  const line = M.inline.blank({ date: TODAY, horizon: "day" });
-  assert.deepEqual(plain(M.days.editPills(line)), []);
-  line.date = "2026-11-25";
-  assert.deepEqual(plain(M.days.editPills(line)).map((pill) => pill.text), ["25.11"]);
-  line.date = "2026-12-31";
-  line.horizon = "future";
-  assert.deepEqual(plain(M.days.editPills(line)).map((pill) => pill.text), ["December"]);
-  line.date = "2027-01-31";
-  assert.deepEqual(plain(M.days.editPills(line)).map((pill) => pill.text), ["January 2027"]);
 });

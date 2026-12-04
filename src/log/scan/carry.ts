@@ -15,6 +15,14 @@ export function canCarry(line: Line): boolean {
   return !line.unmatched && CARRY_TYPES.has(line.type) && matchKey(line.title) !== "";
 }
 
+/** What the review is told about the task a line carries over: its id, its day, and (when above zero) how often it was migrated before. */
+export type MovedFrom = { id: string; date: string; migrations?: number };
+
+/** The `movedFrom` of a carried task. */
+export function movedFromOf(entry: ScanEntry): MovedFrom {
+  return { id: entry.id, date: entry.date, ...(entry.migrations ? { migrations: entry.migrations } : {}) };
+}
+
 /** The open daily tasks of the days in the paper window before `date`: not on a collection, not a month or future item. */
 export function openBefore(entries: readonly ScanEntry[], date: string): ScanEntry[] {
   const from = addDays(date, -CARRY_WINDOW_DAYS);

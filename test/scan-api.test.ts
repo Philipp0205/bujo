@@ -409,11 +409,11 @@ test("German text with umlauts roundtrips from OCR through the draft to CalDAV a
   }
 });
 
-test("the scan page needs a session", async () => {
+test("the old CalDAV scan page is gone: /scan and /scan.html are not pages any more", async () => {
   await withScan(async ({ base, signed }) => {
-    const anon = await fetch(`${base}/scan`, { redirect: "manual" });
-    assert.equal(anon.status, 302);
-    const page = await fetch(`${base}/scan`, { headers: signed.headers });
-    assert.equal(page.status, 200);
+    for (const path of ["/scan", "/scan.html", "/js/scan.js"]) {
+      const page = await fetch(`${base}${path}`, { headers: signed.headers, redirect: "manual" });
+      assert.equal(page.status, 404, path);
+    }
   });
 });

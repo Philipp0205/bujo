@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PINNED_NOW, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -30,12 +30,6 @@ async function seed(page: Page, entries: Seed[]): Promise<void> {
   }
 }
 
-/** The titles the API holds on one day. */
-async function storedTitles(page: Page, offset: number): Promise<string[]> {
-  const response = await page.request.get(`${app.baseUrl}/api/entries?from=${day(offset)}&to=${day(offset)}`);
-  return ((await response.json()).entries as Array<{ title: string }>).map((entry) => entry.title);
-}
-
 const body = (page: Page) => page.getByTestId("page-body");
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 
@@ -43,12 +37,6 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 async function openLog(page: Page, offset?: number): Promise<void> {
   await page.goto(offset === undefined ? app.baseUrl : `${app.baseUrl}/?day=${day(offset)}`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
-}
-
-/** The day of the page on screen. */
-async function shown(page: Page): Promise<string | null> {
-  return body(page).getAttribute("data-date");
 }
 
 /** Opens the day picker on a page shown at the given day offset and taps today (steps to the next month first when today lies in it). */
@@ -75,22 +63,7 @@ async function swipeOnPaper(page: Page, dx: number, dy = 0): Promise<void> {
   await page.mouse.up();
 }
 
-/** A swipe to the right with the mouse that starts on a row. The page's timers are frozen first: a slow machine must not let the 500 ms row hold fire between press and move. */
-async function swipeRowRight(page: Page, title: string): Promise<void> {
-  await page.waitForLoadState("networkidle");
-  const box = (await row(page, title).boundingBox())!;
-  const x = box.x + 60;
-  const y = box.y + box.height / 2;
-  await page.clock.install({ time: PINNED_NOW });
-  await page.clock.pauseAt(new Date(PINNED_NOW.getTime() + 60_000));
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 70, y, { steps: 4 });
-  await page.mouse.move(x + 140, y, { steps: 4 });
-  await page.mouse.up();
-}
-
-test("today opens by default, with its heading, the Today mark, the page number and the add row", async ({ page }) => {
+test("today opens by default, with its heading, the Today mark and the page number", async ({ page }) => {
   await seed(page, [{ offset: -3, title: "Vor Tagen" }, { offset: 2, title: "Bald" }]);
   await openLog(page);
 
@@ -100,7 +73,6 @@ test("today opens by default, with its heading, the Today mark, the page number 
   await expect(page.getByTestId("today-mark")).toHaveText("Today");
   // Today is an empty page between two days with entries, so it is page 2.
   await expect(page.getByTestId("page-folio")).toHaveText("2");
-  await expect(page.locator("[data-action=add-entry]")).toHaveText("+ Add entry");
   await expect(page.getByTestId("today-jump")).toHaveCount(0);
   expect(addressDay(page)).toBeNull();
 });
@@ -259,41 +231,6 @@ test("only today's page head shows the Today mark: yesterday and a future day sh
   }
 });
 
-test("+ Add entry on another page writes to that day and the entry is still there after a reload", async ({ page }) => {
-  await seed(page, [{ offset: 2, title: "Schon da" }]);
-  await openLog(page, 2);
-
-  await page.locator("[data-action=add-entry]").click();
-  await page.keyboard.type("Neue Zeile");
-  await page.keyboard.press("Enter");
-  await expect(row(page, "Neue Zeile")).toBeVisible();
-
-  await expect.poll(() => storedTitles(page, 2)).toEqual(["Schon da", "Neue Zeile"]);
-  expect(await storedTitles(page, 0)).toEqual([]);
-
-  // The kit drops the sheet's history entry with history.go(-1). Wait until that has landed, so the reload is not cut short by it.
-  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
-  await page.reload();
-  await expect(body(page)).toHaveAttribute("data-date", day(2));
-  await expect(row(page, "Neue Zeile")).toBeVisible();
-  await expect(row(page, "Schon da")).toBeVisible();
-});
-
-test("a tap on a bullet marks a task done, and a swipe right on a row opens the migrate chooser and does not turn the page", async ({ page }) => {
-  await seed(page, [{ offset: 0, title: "Erste Aufgabe" }, { offset: 0, title: "Zweite Aufgabe" }, { offset: 2, title: "Spaeter" }]);
-  await openLog(page);
-
-  await row(page, "Erste Aufgabe").getByTestId("toggle-done").click();
-  await expect(row(page, "Erste Aufgabe")).toHaveAttribute("data-type", "done");
-  await expect(body(page)).toHaveAttribute("data-date", day(0));
-
-  await swipeRowRight(page, "Zweite Aufgabe");
-  await expect(page.getByTestId("move-chooser")).toHaveAttribute("data-kind", "migrate");
-  await expect(row(page, "Zweite Aufgabe")).toHaveAttribute("data-type", "task");
-  await expect(body(page)).toHaveAttribute("data-date", day(0));
-  await expect(page.getByTestId("page-next")).toBeEnabled();
-});
-
 test("a swipe from the empty paper turns the page and marks nothing done", async ({ page }) => {
   await seed(page, [{ offset: 0, title: "Bleibt offen" }, { offset: 2, title: "Spaeter" }]);
   await openLog(page);
@@ -358,10 +295,8 @@ test("a long page scrolls as one sheet: its last row sits clear of the tab bar a
 
   await scrollSheet(page, "end");
   const last = (await row(page, "Zeile 24").boundingBox())!;
-  const add = (await page.locator("[data-action=add-entry]").boundingBox())!;
   const bar = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
-  expect(add.y + add.height).toBeLessThanOrEqual(bar.y);
   // The window itself does not scroll: the sheet inside it does, and the header is gone with the rows.
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await offScreenTop(page.getByTestId("view-switcher"))).toBe(true);
@@ -390,17 +325,12 @@ test("a mid-page scroll moves the switcher and the date row off the screen with 
   await expect(page.getByTestId("page-date")).toBeInViewport();
 });
 
-test("a page turn from mid-page starts the new page at the top with its header visible, a redraw of the same day keeps the scroll", async ({ page }) => {
+test("a page turn from mid-page starts the new page at the top with its header visible", async ({ page }) => {
   const titles = Array.from({ length: 24 }, (_, index) => `Zeile ${String(index + 1).padStart(2, "0")}`);
   await seed(page, [...titles.map((title) => ({ offset: 0, title })), { offset: 1, title: "Morgen" }]);
   await openLog(page);
 
   await scrollSheet(page, 300);
-  // A redraw of the same day (the editor opens and closes) keeps the place.
-  await row(page, "Zeile 10").click();
-  await expect(page.getByTestId("edit-sheet")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
   expect(await sheet(page).evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
 
   // The edge strip is on screen though the arrows are not: one tap turns the page.

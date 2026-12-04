@@ -274,26 +274,3 @@ test("a page with no lines fails the scan in the pill instead of opening an empt
   await expect(review(page)).toHaveCount(0);
   expect(await stored(page)).toBe(1);
 });
-
-test("the task scan page queues its photo too: it survives leaving the page, and Review brings the cards back", async ({ page }) => {
-  app.ocr.delay(1200);
-  await page.goto(`${app.baseUrl}/scan`);
-  await page.locator("#photo-pick").setInputFiles(photo);
-  await page.locator("[data-action=upload]").click();
-  await expect(page.getByTestId("scan-queued")).toBeVisible();
-  await expect(scanPill(page)).toHaveAttribute("data-state", "running");
-
-  // A full page load kills the request in flight; the stored photo is read again on the next page.
-  await page.goto(`${app.baseUrl}/settings`);
-  await expect(scanPill(page)).toBeVisible();
-  await expect(scanPill(page)).toHaveAttribute("data-state", "ready", { timeout: 15000 });
-  await reviewButton(page).click();
-  await expect(page).toHaveURL(`${app.baseUrl}/scan`);
-  await expect(page.locator("#app")).toHaveAttribute("data-stage", "review");
-  await expect(page.getByTestId("ocr-text").first()).toBeVisible();
-  await expect(scanPill(page)).toHaveCount(0);
-  await expect.poll(() => stored(page)).toBe(1);
-
-  await page.locator("[data-action=discard]").click();
-  await expect.poll(() => stored(page)).toBe(0);
-});

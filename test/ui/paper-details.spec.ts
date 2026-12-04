@@ -11,12 +11,6 @@ test.beforeEach(async ({ page }) => {
   await app.signIn(page);
   await page.addInitScript(() => sessionStorage.setItem("ak-install-prompt-dismissed", "1"));
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
-  // Counts every vibrate call. The stub stands in for the device.
-  await page.addInitScript(() => {
-    const calls: number[] = [];
-    (window as unknown as { __vib: number[] }).__vib = calls;
-    navigator.vibrate = (ms) => (calls.push(Number(ms)), true);
-  });
 });
 
 const made: string[] = [];
@@ -36,12 +30,10 @@ async function seed(page: Page, entry: Record<string, unknown>): Promise<void> {
 }
 
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
-const vibrations = (page: Page) => page.evaluate(() => (window as unknown as { __vib: number[] }).__vib.length);
 
 async function openLog(page: Page): Promise<void> {
   await page.goto(app.baseUrl);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
 }
 
 const toggle = (page: Page) => page.getByTestId("feel-switch");
@@ -66,30 +58,6 @@ test("the settings switch is a real switch, 44px tall, that toggles and persists
   await expect(toggle(page)).toHaveAttribute("aria-checked", "false");
   await page.keyboard.press("Enter");
   await expect(toggle(page)).toHaveAttribute("aria-checked", "true");
-});
-
-test("with the switch off, checking a task off never vibrates", async ({ page }) => {
-  await seed(page, { title: "Leise" });
-  await openLog(page);
-  await row(page, "Leise").getByTestId("toggle-done").click();
-  await expect(row(page, "Leise").locator(".ink-bullet")).toHaveAttribute("data-glyph", "done");
-  expect(await vibrations(page)).toBe(0);
-});
-
-test("with the switch on, each check-off vibrates once, briefly", async ({ page }) => {
-  await page.addInitScript((key) => localStorage.setItem(key, "on"), KEY);
-  await seed(page, { title: "Eins" });
-  await seed(page, { title: "Zwei" });
-  await openLog(page);
-  await row(page, "Eins").getByTestId("toggle-done").click();
-  await expect(row(page, "Eins").locator(".ink-bullet")).toHaveAttribute("data-glyph", "done");
-  expect(await vibrations(page)).toBe(1);
-  await row(page, "Zwei").getByTestId("toggle-done").click();
-  await expect(row(page, "Zwei").locator(".ink-bullet")).toHaveAttribute("data-glyph", "done");
-  expect(await vibrations(page)).toBe(2);
-  const first = await page.evaluate(() => (window as unknown as { __vib: number[] }).__vib[0]);
-  expect(first).toBeGreaterThanOrEqual(8);
-  expect(first).toBeLessThanOrEqual(12);
 });
 
 /** Parses "rgb(r, g, b)" into numbers. */

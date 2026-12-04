@@ -6,6 +6,10 @@ A companion app for a paper bullet-journal rapid log. The notebook stays the dai
 
 The main view is the rapid log, under headings like `Wednesday 18.11`, in the paper design below. It is not a backlog-first task manager.
 
+## Paper first
+
+Paper is where actions happen. The app shows the log, keeps the backlog, and has a small phone Inbox for things added during the day (copy them to paper later; they leave the Inbox when a scan matches them, or by hand with Written down). The app learns every change (done, moved, retyped, reworded, new) only through scan and review. There are no in-app entry actions: no tap to mark done, no type picker, no swipe migrate, no inline editing or deleting, no drag reorder, no migration sheet. The review shows how often a carried task was moved before, and after an apply that moved tasks a summary offers to rescan those pages.
+
 ## Requirements
 
 From the pages he marked up:

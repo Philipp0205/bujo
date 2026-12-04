@@ -146,69 +146,7 @@
 
 /* ----- Select mode ----- */
 
-/* The select bar takes the place of the page header (same 96px, so the page does not jump): ink on paper, and it stays on top while the list scrolls. */
-.select-bar {
-  position: sticky;
-  top: var(--ak-safe-top, 0px);
-  z-index: 5;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 96px;
-  padding: 32px 8px 0 12px;
-  background: var(--paper-bg);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--paper-ink) 14%, transparent);
-  color: var(--paper-ink);
-  font-family: var(--font-ui);
-}
-
-.select-count {
-  flex: 1;
-  min-width: 0;
-  padding: 0 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-text);
-  font-style: italic;
-  font-size: 20px;
-  line-height: 28px;
-  font-variation-settings: "opsz" 20, "wght" var(--text-weight);
-  font-synthesis: none;
-}
-
-.select-btn {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--paper-ink);
-  font: 500 14px/20px var(--font-ui);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.select-btn[data-action="select-day"] { color: var(--paper-muted); font-weight: 400; }
-.select-btn.select-copy { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.select-btn:disabled { opacity: 0.35; cursor: default; text-decoration: none; }
-html.ak-base .select-bar :focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -3px; }
-
 /* The ring in front of a row: a fine pen circle in ink, empty when off, with a tick when on. The card outline is untouched. */
-.select-check {
-  position: relative;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  color: var(--pen);
-}
-.select-check svg { position: absolute; inset: 0; display: block; width: 24px; height: 24px; }
 .paper-row[aria-selected="true"] .paper-title { font-variation-settings: "opsz" 18, "wght" calc(var(--text-weight) + 100); }
 
 /* ----- The paper toast ----- */
@@ -246,8 +184,7 @@ html.ak-base .select-bar :focus-visible { outline: 1px solid var(--paper-muted);
   height: var(--text-leading);
   color: var(--paper-ink);
 }
-.paper-sym svg,
-.type-btn svg {
+.paper-sym svg {
   display: block;
   width: 16px;
   height: 16px;
@@ -255,25 +192,8 @@ html.ak-base .select-bar :focus-visible { outline: 1px solid var(--paper-muted);
   fill: none;
 }
 
-/* The bullet of a task or done row is the one-tap done toggle. Its hit area reaches past the glyph to a 44px target, never into the title. */
-.paper-sym-btn {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.paper-sym-btn::after { content: ""; position: absolute; inset: -14px -6px -14px -18px; }
-html.ak-base .paper-sym-btn:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
-
 /* A press on a marker (a tap, or the hold that opens the type picker) washes it with a little ink, so it answers at once. */
 .paper-row .paper-sym { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.paper-row .paper-sym.is-holding { background: color-mix(in srgb, var(--paper-ink) 12%, transparent); border-radius: 6px; }
 @media (prefers-reduced-motion: no-preference) { .paper-row .paper-sym { transition: background-color 0.15s ease-out; } }
 
 /* The ink of a flip: the glyph and the title settle in like a pen stroke drying (a short fade and nudge, in the paper colours). */
@@ -281,13 +201,6 @@ html.ak-base .paper-sym-btn:focus-visible { outline: 1px solid var(--paper-muted
   from { opacity: 0.2; transform: translateX(-3px) scale(0.9); }
   to { opacity: 1; transform: none; }
 }
-.paper-sym.is-inking,
-.paper-title.is-inking { animation: ink-settle 240ms ease-out both; }
-@media (prefers-reduced-motion: reduce) {
-  .paper-sym.is-inking,
-  .paper-title.is-inking { animation: none; }
-}
-
 .paper-body {
   flex: 1;
   display: block;
@@ -373,28 +286,7 @@ html.ak-base .paper-sym-btn:focus-visible { outline: 1px solid var(--paper-muted
 /* The last word and the small marks after it are one piece: they wrap to the next line together and never split. */
 .paper-tail { display: inline; white-space: nowrap; }
 
-/* A mark in the edit sheet's chip row keeps the small pen-outlined chip: no fill, its outline is an ink stroke in its own colour. */
-.sheet-chips .pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: 20px;
-  padding: 0 8px;
-  background: transparent;
-  color: var(--paper-muted);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 20px;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-.sheet-chips .pill-tag { color: var(--ink-sage); }
-.sheet-chips .pill-time { color: var(--ink-ochre); }
-.sheet-chips .pill-date { color: var(--paper-ink); }
-
 /* The quiet "+ Add entry" line: its text starts in the text column. The wash hugs the words, not the full width. */
-.paper-add,
 .paper-migrate {
   appearance: none;
   -webkit-appearance: none;
@@ -411,7 +303,6 @@ html.ak-base .paper-sym-btn:focus-visible { outline: 1px solid var(--paper-muted
   text-align: left;
   cursor: pointer;
 }
-.paper-add-text,
 .paper-migrate-text {
   background: var(--paper-bg);
   box-shadow: var(--paper-wash);
@@ -419,232 +310,14 @@ html.ak-base .paper-sym-btn:focus-visible { outline: 1px solid var(--paper-muted
   -webkit-box-decoration-break: clone;
 }
 html.ak-base .paper-open:focus-visible,
-html.ak-base .paper-add:focus-visible,
 html.ak-base .paper-migrate:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
 
 /* The quiet migrate prompt keeps the add row's look, a touch darker, with its action underlined like a pen rule.
    Unlike the Add row it hugs its words, so the empty paper beside it still starts a line. */
 .paper-migrate { width: auto; max-width: 100%; }
-.paper-migrate-prompt { color: var(--paper-ink); }
-.paper-migrate-go { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-
 /* ----- The edit sheet ----- */
 
-/* The list behind the sheet is dimmed, never blocked: taps still land (a tap outside ends the edit). */
-html.is-editing::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 24;
-  background: var(--edit-dim);
-  pointer-events: none;
-}
-
-.edit-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 25;
-  box-sizing: border-box;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 0 0 var(--sheet-safe, 0px);
-  /* The radius only clips the solid fill under the ink outline of the sheet's top. */
-  border-radius: 22px 22px 0 0;
-  background: var(--sheet-bg);
-  box-shadow: var(--sheet-shadow);
-  color: var(--paper-ink);
-  font-family: var(--font-text);
-}
-.edit-sheet[hidden] { display: none; }
-.edit-sheet > :not(.ink-stroke) { position: relative; z-index: 1; }
-
-/* The handle is a short ink stroke, drawn by js/log/ink. */
-.edit-handle {
-  position: relative;
-  width: 40px;
-  height: 8px;
-  margin: 10px auto 0;
-}
-
-/* While a line is typed, the page ends high enough that the last card can scroll above the sheet. The daily page scrolls inside (pages.css). */
-html.is-editing .paper-page:not(.daily-page) { padding-bottom: 320px; }
-
-/* ----- The line being typed ----- */
-
-.paper-line { padding: 8px 18px 4px; cursor: text; }
-.paper-edit {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  cursor: text;
-}
-.paper-edit .paper-body { display: flex; align-items: flex-start; }
-
-/* The type marker: the glyph in a small ink-ringed chip with a caret, so it reads as a control. Its 44px hit area grows to the left,
-   up and down, and stops at the chip's right edge, so it never covers the title. The list's done toggle (.paper-sym-btn) is not touched. */
-.type-marker {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  flex: none;
-  box-sizing: border-box;
-  display: block;
-  width: 38px;
-  height: 32px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--paper-ink);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.type-marker::after { content: ""; position: absolute; inset: -6px 0 -6px -12px; }
-.type-marker-chip {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  height: 100%;
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 38%, transparent);
-  border-radius: 10px;
-  transition: background-color 120ms ease-out, border-color 120ms ease-out;
-}
-.type-marker svg { display: block; width: 16px; height: 16px; stroke: currentColor; fill: none; }
-.type-marker-caret {
-  display: block;
-  flex: none;
-  width: 5px;
-  height: 5px;
-  margin-top: -3px;
-  border-right: 1.5px solid var(--paper-muted);
-  border-bottom: 1.5px solid var(--paper-muted);
-  transform: rotate(45deg);
-}
-.type-marker:active .type-marker-chip,
-.type-marker[aria-expanded="true"] .type-marker-chip {
-  border-color: var(--paper-ink);
-  background: color-mix(in srgb, var(--paper-ink) 10%, transparent);
-}
-.type-marker[aria-expanded="true"] .type-marker-caret { margin-top: 3px; transform: rotate(-135deg); }
-html.ak-base .type-marker:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .type-marker-chip { transition: none; } }
-
-/* The chooser: a compact paper card above the sheet, three columns of glyph and label. It sits over the list, never over the line or the bar. */
-.edit-sheet > .type-chooser {
-  position: absolute;
-  left: 12px;
-  bottom: calc(100% + 8px);
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  width: min(366px, calc(100% - 24px));
-  padding: 6px;
-  background: var(--paper-bg);
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(20, 14, 10, 0.28);
-}
-.type-option {
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 44px;
-  margin: 0;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--paper-ink);
-  font: var(--text-weight) 16px/20px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.type-option svg { display: block; flex: none; width: 16px; height: 16px; stroke: currentColor; fill: none; }
-.type-option-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.type-option[aria-pressed="true"] { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-bg); }
-html.ak-base .type-chooser :focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -3px; }
-
 /* The move chooser: the same paper card as the type chooser, above the sheet. A quick row, then the later months as chips; it scrolls when short of room. */
-.edit-sheet > .move-chooser {
-  position: absolute;
-  left: 12px;
-  bottom: calc(100% + 8px);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(366px, calc(100% - 24px));
-  max-height: min(320px, 46vh);
-  padding: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--paper-bg);
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(20, 14, 10, 0.28);
-}
-.move-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 4px;
-  color: var(--paper-muted);
-  font: italic var(--text-weight) 15px/24px var(--font-text);
-}
-.move-heading svg { display: block; flex: none; width: 16px; height: 16px; stroke: currentColor; fill: none; }
-.move-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.move-quick-one { grid-template-columns: minmax(0, 1fr); }
-.move-hint { margin: 0; padding: 0 4px; color: var(--paper-muted); font: italic var(--text-weight) 14px/20px var(--font-text); }
-.move-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.move-option,
-.move-chip {
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: 44px;
-  margin: 0;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--paper-ink);
-  font: var(--text-weight) 16px/20px var(--font-text);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.move-chip { justify-content: center; padding: 0 4px; text-align: center; }
-.move-option[aria-pressed="true"],
-.move-chip[aria-pressed="true"] { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-bg); }
-.move-day { gap: 6px; }
-.move-day-label { flex: none; }
-.move-date {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: 14px/20px var(--font-ui);
-}
 html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -3px; }
 
 /* The move chooser of a row swipe sits on a paper veil over the log, centred, with no sheet under it. A tap on the veil closes it. */
@@ -673,47 +346,6 @@ html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted
   box-shadow: 0 6px 24px rgba(20, 14, 10, 0.28);
 }
 
-/* The type picker of a closed row (js/log/type/picker.js): the chooser card above, on the same paper veil as the move chooser. */
-.move-overlay > .type-chooser {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  width: min(366px, calc(100% - 24px));
-  padding: 6px;
-  background: var(--paper-bg);
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(20, 14, 10, 0.28);
-}
-
-/* The important switch of the picker: a full-width row under the types, a pen star then the word. Pressed is the same inked fill as a chosen type. */
-.important-toggle {
-  appearance: none;
-  -webkit-appearance: none;
-  grid-column: 1 / -1;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  margin: 0;
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--paper-ink);
-  font: var(--text-weight) 16px/20px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.important-toggle-star { flex: none; width: 16px; padding-top: 8px; font-size: 24px; line-height: 20px; text-align: center; }
-.important-toggle-hint { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--paper-muted); font-size: 13px; }
-.important-toggle[aria-pressed="true"] { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-bg); }
-.important-toggle[aria-pressed="true"] .important-toggle-hint { color: var(--paper-bg); opacity: 0.72; }
-.detail-form .important-toggle { margin-bottom: 16px; }
-
 /* The handwritten * in the margin of an important row, just before the bullet. It takes no touches (the bullet keeps its tap, the swipe and the hold)
    and starts at 24px from the screen edge, which stays free for the phone's Back. */
 .paper-star {
@@ -733,72 +365,16 @@ html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted
 .paper-row[data-type="done"] .paper-star { color: var(--paper-done); }
 .paper-row[data-type="dropped"] .paper-star { color: var(--paper-muted); }
 
-/* A swiped row follows the finger and the > or < shows in the gap it leaves (js/log/move/swipe.js). The mark is muted until the threshold is passed. */
-.paper-row.is-snapping { transition: width 0.18s ease-out, margin-left 0.18s ease-out; }
-.swipe-ink {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  color: var(--paper-muted);
-  opacity: 0.6;
-  pointer-events: none;
-}
-.swipe-ink svg { display: block; width: 20px; height: 20px; stroke: currentColor; fill: none; }
-.swipe-ink-migrate { right: 100%; }
-.swipe-ink-schedule { left: 100%; }
-.swipe-ink.is-ready { color: var(--paper-ink); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .paper-row.is-snapping { transition: none; } }
-
 /* ----- Drag to reorder (js/log/gesture/drag.js) ----- */
-
-/* A row held for a drag shows a faint wash, so the person knows the next move picks it up. */
-.paper-row.is-grabbed { background: color-mix(in srgb, var(--paper-ink) 7%, transparent); }
-/* While dragging the sheet is not scrolled or selected by the browser. */
-.is-dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; }
-/* The lifted row: a slip of paper with a soft shadow, a slightly wobbly pen outline (an inset ring, so the row keeps its size) and a small tilt (set inline). */
-.drag-sibling { transition: transform 0.16s ease-out; }
-.is-lifted {
-  position: relative;
-  z-index: 6;
-  pointer-events: none;
-  background: var(--paper-bg);
-  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--paper-ink) 55%, transparent),
-    0 6px 14px color-mix(in srgb, var(--paper-ink) 20%, transparent),
-    0 1px 3px color-mix(in srgb, var(--paper-ink) 25%, transparent);
-  transition: box-shadow 0.12s ease-out;
-}
-.is-lifted .paper-row.is-grabbed { background: transparent; }
-/* Where the row will land: a dashed pen outline with a light hatching, behind the rows. */
-.drag-slot {
-  position: absolute;
-  z-index: 0;
-  box-sizing: border-box;
-  pointer-events: none;
-  border: 1.5px dashed color-mix(in srgb, var(--paper-muted) 85%, transparent);
-  border-radius: 14px 255px 14px 225px / 225px 14px 255px 14px;
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--paper-muted) 14%, transparent) 0 1.5px, transparent 1.5px 7px);
-}
-@media (prefers-reduced-motion: reduce) { .drag-sibling, .is-lifted { transition: none; } }
 
 /* ----- The migration review sheet (sheet.css gives the paper shell) ----- */
 
-.migrate-day,
-.migrate-title,
-.migrate-empty,
-.remind-text,
-.migrate-tally { margin: 0; padding: 0 16px 0 var(--text-col); }
+.remind-text { margin: 0; padding: 0 16px 0 var(--text-col); }
 .remind-text { margin-top: 24px; color: var(--paper-ink); font: italic var(--text-weight) 18px/24px var(--font-text); }
 .sheet-remind .remind-text { margin-top: 0; }
 /* The snooze choice: a date field with the bounds message under it; the confirm button sits in the dock. */
 .remind-pick { margin: 16px 16px 0 var(--text-col); }
 .remind-pick[hidden], .remind-error[hidden] { display: none; }
-.sheet-migrate .ak-sheet-dock .ak-btn[hidden] { display: none; }
 .remind-date {
   appearance: none;
   -webkit-appearance: none;
@@ -815,300 +391,7 @@ html.ak-base .move-chooser :focus-visible { outline: 1px solid var(--paper-muted
 }
 html.ak-base .remind-date:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
 .remind-error { margin: 8px 0 0; color: var(--paper-ink); font: italic var(--text-weight) 15px/20px var(--font-text); }
-.migrate-day { color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
-.migrate-title {
-  margin-bottom: 24px;
-  font-size: 22px;
-  line-height: 24px;
-  overflow-wrap: anywhere;
-  font-variation-settings: "opsz" 22, "wght" var(--text-weight);
-  font-synthesis: none;
-}
-.migrate-empty { color: var(--paper-muted); font: italic var(--text-weight) 18px/24px var(--font-text); }
-.migrate-title .paper-off { display: inline-flex; vertical-align: middle; height: 24px; }
-.migrate-tally { list-style: none; font-size: 20px; line-height: 48px; }
-.migrate-choices { display: flex; flex-direction: column; gap: 8px; padding: 0 0 0 var(--text-col); }
-.migrate-choice {
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  margin: 0;
-  padding: 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 8px;
-  background: var(--paper-bg);
-  color: var(--paper-ink);
-  font: var(--text-weight) 17px/22px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.migrate-choice:disabled { opacity: 0.5; cursor: default; }
-.migrate-choice svg { display: block; flex: none; width: 16px; height: 16px; stroke: currentColor; fill: none; }
-.migrate-choice-text { display: flex; flex-direction: column; min-width: 0; }
-.migrate-choice-hint { color: var(--paper-muted); font: italic var(--text-weight) 14px/18px var(--font-text); }
-.sheet-migrate .ak-sheet-dock { display: flex; flex-direction: column; gap: 8px; }
-.sheet-migrate .ak-sheet-dock .ak-btn.ak-btn-quiet {
-  background: transparent;
-  color: var(--paper-ink);
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-}
-
-.sheet-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0 0 44px;
-}
-.sheet-chips:empty { display: none; }
-.sheet-chips .pill-tag::before { content: "#"; }
-
-/* A wrapping textarea of one line that grows with its text (js/log/inline/row.js sets the height) up to about 5 lines. */
-.paper-edit-input {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: 1 1 auto;
-  display: block;
-  box-sizing: border-box;
-  width: 0;
-  min-width: 0;
-  height: 32px;
-  min-height: 32px;
-  max-height: min(160px, 25vh);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  resize: none;
-  overflow-y: hidden;
-  overflow-wrap: anywhere;
-  background: transparent;
-  color: var(--paper-ink);
-  caret-color: var(--paper-ink);
-  font-family: var(--font-text);
-  font-size: 22px;
-  line-height: 32px;
-  letter-spacing: -0.01em;
-  font-variation-settings: "opsz" 22, "wght" var(--text-weight);
-  font-synthesis: none;
-}
-.paper-edit-input:read-only { opacity: 0.7; }
-/* The caret is the focus mark of a line being typed, so the kit's focus ring is switched off here and in the popovers. */
-html.ak-base .paper-edit-input:focus-visible,
-html.ak-base .inline-bar .pop-input:focus-visible { outline: none; }
-/* The kit sets every input to 16px. The typed line is 22px, the popover field 17px. */
-html.ak-base .paper-edit-input { font-size: 22px; }
-html.ak-base .pop-input { font-size: 17px; }
-.paper-edit[data-type="done"] .paper-edit-input { color: var(--paper-done); text-decoration: line-through; }
-.paper-edit[data-type="done"] .type-marker { color: var(--paper-done); }
-
-.paper-line-error {
-  margin: 6px 0 0 44px;
-  padding: 0;
-  color: var(--paper-today);
-  font: italic var(--text-weight) 14px/20px var(--font-text);
-  font-variation-settings: "opsz" 14, "wght" var(--text-weight);
-  font-synthesis: none;
-}
-
-/* ----- The accessory bar (the foot of the edit sheet) ----- */
-
-.inline-bar {
-  position: relative;
-  box-sizing: border-box;
-  margin-top: 4px;
-  padding: 0;
-  color: var(--paper-ink);
-  font-family: var(--font-ui);
-}
-.inline-bar[hidden],
-.inline-bar [hidden] { display: none; }
-/* Paper focus mark: a thin muted ring, never the kit accent. */
-html.ak-base .inline-bar :focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -3px; }
-
-/* One row of icon keys. It scrolls sideways when the phone is too narrow for all of them; the scrollbar stays hidden. */
-.bar-keys {
-  display: flex;
-  align-items: center;
-  height: 51px;
-  padding: 0 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.bar-keys::-webkit-scrollbar { display: none; }
-
-.bar-key {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--paper-ink);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.bar-key svg { display: block; width: 22px; height: 22px; stroke: currentColor; fill: none; }
-/* The key whose popover is open gets an ink underline, not a filled box. */
-.bar-key[aria-expanded="true"] { box-shadow: inset 0 -2px 0 var(--paper-ink); }
-.bar-key[aria-disabled="true"] { opacity: 0.3; cursor: default; }
-.bar-key[data-key="details"] { color: var(--paper-muted); }
-/* The two word keys, written in the pen hand like the tags: "Done" in ink with a solid underline, "Next line" quieter with a dashed one.
-   They start 24px in from the edge, so the grid margin stays clear. */
-.bar-word {
-  position: relative;
-  width: auto;
-  padding: 0 10px;
-  font-family: var(--font-hand);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  font-synthesis: none;
-}
-.bar-word-done { margin-left: 20px; }
-.bar-word-next { margin-right: 4px; color: var(--paper-muted); }
-.bar-word::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 9px;
-  border-bottom: 1.5px solid currentColor;
-}
-.bar-word-next::after { border-bottom-style: dashed; border-bottom-width: 1px; }
-
-/* ----- The popovers of the bar ----- */
-
-.inline-pop {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  box-sizing: border-box;
-  max-width: calc(100vw - 24px);
-  padding: 8px;
-  background: var(--paper-bg);
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent);
-  border-radius: 10px;
-  box-shadow: 0 6px 24px rgba(20, 14, 10, 0.28);
-}
-
-.pop-row { display: flex; align-items: center; gap: 12px; }
-
-.pop-input {
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  width: 160px;
-  min-height: 40px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  background: transparent;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--paper-ink) 30%, transparent);
-  color: var(--paper-ink);
-  caret-color: var(--paper-ink);
-  font: var(--text-weight) 17px/24px var(--font-text);
-}
-.pop-input:focus { box-shadow: inset 0 -1.5px 0 var(--paper-ink); }
-/* The active hour, minute or day segment of a native time or date field: ink on paper, not the browser's blue.
-   Chrome matches :focus-within on these segments, not :focus. */
-.pop-input::-webkit-datetime-edit-fields-wrapper { color: var(--paper-ink); }
-.pop-input::-webkit-datetime-edit-hour-field:focus-within,
-.pop-input::-webkit-datetime-edit-minute-field:focus-within,
-.pop-input::-webkit-datetime-edit-ampm-field:focus-within,
-.pop-input::-webkit-datetime-edit-day-field:focus-within,
-.pop-input::-webkit-datetime-edit-month-field:focus-within,
-.pop-input::-webkit-datetime-edit-year-field:focus-within {
-  background: color-mix(in srgb, var(--paper-ink) 14%, transparent);
-  color: var(--paper-ink);
-  outline: none;
-}
-
-.pop-clear {
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: 40px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--paper-muted);
-  font: italic var(--text-weight) 16px/24px var(--font-text);
-  text-decoration: underline;
-  text-decoration-thickness: 0.75px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* The tag popover: a search field over a short list that scrolls after about six rows. */
-.pop-tagpop { display: flex; flex-direction: column; width: min(300px, calc(100vw - 40px)); }
-.pop-tagpop .pop-input { flex: 1 1 auto; width: 0; min-width: 0; }
-.pop-tags {
-  max-height: 264px;
-  margin-top: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-.pop-tag {
-  appearance: none;
-  -webkit-appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 10%, transparent);
-  background: transparent;
-  color: var(--paper-ink);
-  font: var(--text-weight) 17px/24px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-}
-.pop-tag:last-child { border-bottom: 0; }
-.pop-tag-mark { flex: none; width: 18px; color: var(--ink-sage); font-size: 16px; text-align: center; }
-.pop-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pop-tag[aria-selected="true"] .pop-tag-name { color: var(--ink-sage); }
-.pop-tag-new { color: var(--paper-muted); font-style: italic; }
-.pop-tag-new .pop-tag-name { padding-left: 28px; }
-.pop-tag-empty { margin: 0; padding: 10px 4px; color: var(--paper-muted); font: italic var(--text-weight) 15px/22px var(--font-text); }
-
 /* ----- The suggestion strip (between the typed line and the bar) ----- */
-
-.suggest-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  margin: 6px 0 0;
-  padding: 0 18px;
-  border-top: 1px solid color-mix(in srgb, var(--paper-ink) 12%, transparent);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.suggest-strip::-webkit-scrollbar { display: none; }
-.suggest-strip[hidden] { display: none; }
 
 .suggest-opt {
   appearance: none;
@@ -1135,7 +418,6 @@ html.ak-base .inline-bar :focus-visible { outline: 1px solid var(--paper-muted);
 .suggest-opt[data-kind="month"] { color: var(--ink-ochre); }
 .suggest-opt[data-kind="new"] { color: var(--paper-muted); font-style: italic; }
 .suggest-opt[aria-selected="true"] { border-bottom-color: currentColor; }
-.suggest-hint { color: var(--paper-muted); font: italic var(--text-weight) 13px/36px var(--font-text); }
 html.ak-base .suggest-opt:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
 
 /* The ink dot: sage is synced, ochre pending, brick failed, gray not synced. */
@@ -1214,39 +496,3 @@ html.ak-base .suggest-opt:focus-visible { outline: 1px solid var(--paper-muted);
 }
 .detail-form .sync-failure .paper-link { margin-left: 0; }
 
-.type-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 0 0 24px;
-}
-
-.type-btn {
-  appearance: none;
-  -webkit-appearance: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 64px;
-  padding: 8px 4px;
-  border: 1px solid color-mix(in srgb, var(--paper-ink) 18%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--paper-ink);
-  font-family: var(--font-ui);
-  cursor: pointer;
-}
-.type-btn small {
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.01em;
-  color: var(--paper-muted);
-}
-.type-btn[aria-pressed="true"] {
-  background: var(--paper-ink);
-  border-color: var(--paper-ink);
-  color: var(--paper-bg);
-}
-.type-btn[aria-pressed="true"] small { color: var(--paper-bg); opacity: 0.72; }

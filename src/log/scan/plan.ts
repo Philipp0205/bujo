@@ -4,7 +4,7 @@ import { isValidDate } from "../validation.ts";
 import { lastDayOfMonth } from "../horizon.ts";
 import type { Entry, ScanEntry, Trace } from "../types.ts";
 import { titleScore } from "./align.ts";
-import { canCarry, carriedFrom, CARRY_WINDOW_DAYS, openBefore } from "./carry.ts";
+import { canCarry, carriedFrom, CARRY_WINDOW_DAYS, movedFromOf, openBefore, type MovedFrom } from "./carry.ts";
 import { NEW, resolveLines } from "./resolve.ts";
 import { suggestMatches } from "./suggest.ts";
 import type { Line, PageKind, Resolution, Slot, Suggested } from "./types.ts";
@@ -25,7 +25,7 @@ export type Placed = { line: Line; slot: Slot | null };
  */
 export type Planned = Resolution & {
   traced?: boolean;
-  movedFrom?: { id: string; date: string };
+  movedFrom?: MovedFrom;
   suggestion?: Suggested;
   candidates?: Suggested[];
   ambiguous?: boolean;
@@ -127,7 +127,7 @@ function matchCarried(slot: Slot, lines: readonly Line[], resolved: Map<string, 
     const entry = carriedFrom(line, open, claimed);
     if (!entry) continue;
     claimed.add(entry.id);
-    resolved.set(line.id, { ...NEW, movedFrom: { id: entry.id, date: entry.date } });
+    resolved.set(line.id, { ...NEW, movedFrom: movedFromOf(entry) });
   }
 }
 

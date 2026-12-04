@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openDetails, pinClock, pinnedDay, useBujo } from "./harness.ts";
+import { pinClock, pinnedDay, useBujo } from "./harness.ts";
 
 const app = useBujo();
 
@@ -38,7 +38,7 @@ test("without a session the daily log sends you to sign in", async ({ browser })
   await context.close();
 });
 
-test("an empty log shows today with its mark and the add row, the tab bar with Scan (and no header camera), and no settings link, and no error", async ({ page }) => {
+test("an empty log shows today with its mark, the tab bar with Scan (and no header camera), and no settings link, and no error", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(app.baseUrl);
@@ -48,7 +48,6 @@ test("an empty log shows today with its mark and the add row, the tab bar with S
   await expect(today).toContainText(heading(day(0)));
   await expect(today.locator("[data-testid=today-mark]")).toHaveText("Today");
   await expect(page.locator("[data-testid=today-mark]")).toHaveCount(1);
-  await expect(page.locator("[data-action=add-entry]")).toHaveText("+ Add entry");
 
   await expect(page.locator("[data-action=scan]")).toHaveCount(0);
   await expect(page.locator(".paper-head [data-nav=settings]")).toHaveCount(0);
@@ -149,52 +148,6 @@ test("a note shows no sync label and no dot, a task and an event next to it stil
   await expect(page.locator('.paper-row[data-type="note"]', { hasText: /not synced/i })).toHaveCount(0);
 });
 
-test("the details sheet of a short note has no sync line, and it follows the chosen type", async ({ page }) => {
-  await seed(page, [{ date: day(0), type: "note", title: "Kurze Notiz" }]);
-  await page.goto(app.baseUrl);
-  await openDetails(page, "Kurze Notiz");
-
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("heading", { name: "Edit entry" })).toBeVisible();
-  await expect(sheet.getByTestId("sync-line")).toHaveCount(0);
-  await expect(sheet.locator(".sync-mark")).toHaveCount(0);
-  await expect(sheet).not.toContainText(/not synced/i);
-
-  await sheet.locator(".type-btn", { hasText: "Task" }).click();
-  await expect(sheet.getByTestId("sync-line")).toContainText("Not synced");
-  await expect(sheet.locator(".sync-mark")).toHaveCount(1);
-
-  await sheet.locator(".type-btn", { hasText: "Note" }).click();
-  await expect(sheet.getByTestId("sync-line")).toHaveCount(0);
-  await expect(sheet.locator(".sync-mark")).toHaveCount(0);
-});
-
-test("tapping Add entry opens no dialog: an edit sheet with a focused task line and the bar at its foot, at the screen bottom", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await expect(page.locator(".inline-bar")).toBeHidden();
-  await page.locator("[data-action=add-entry]").click();
-
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  const sheet = page.getByRole("group", { name: "Entry editor" });
-  await expect(sheet).toBeVisible();
-  const line = sheet.locator(".paper-line[data-new=true]");
-  await expect(line.locator(".type-marker use")).toHaveAttribute("href", "#g-task");
-  await expect(line.locator(".paper-edit-input")).toBeFocused();
-  const bar = sheet.locator(".inline-bar");
-  await expect(bar).toBeVisible();
-  const keys = bar.locator(".bar-key:visible");
-  expect(await keys.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-key")))).toEqual(
-    ["done", "next", "tag", "date", "time", "remove", "up", "down", "indent", "outdent"],
-  );
-  const icons = bar.locator(".bar-key:visible:not(.bar-word)");
-  expect((await icons.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label") ?? ""))).every(Boolean)).toBe(true);
-  expect((await icons.evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim() ?? ""))).join("")).toBe("");
-  const box = (await sheet.boundingBox())!;
-  expect(Math.round(box.y + box.height)).toBe(844);
-  const barBox = (await bar.boundingBox())!;
-  expect(Math.round(barBox.y + barBox.height)).toBe(844);
-});
-
 test("the paper is the page colour, never white, and its dot grid is on the scrolling sheet", async ({ page }, testInfo) => {
   await page.goto(app.baseUrl);
   await expect(page.locator("[data-testid=today-mark]")).toBeVisible();
@@ -256,96 +209,6 @@ test("each entry is a borderless row: the symbol shares the title's line, the ta
     expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
   }
   await expect(wide.locator(".pill")).toHaveText(["Arbeit", "13:00"]);
-});
-
-test("a server error keeps the new line in edit mode with its draft and an error", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  let posts = 0;
-  await page.route("**/api/entries", (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    posts += 1;
-    return route.fulfill({ status: 400, json: { error: "title is too long (at most 200 characters)" } });
-  });
-  await page.locator("[data-action=add-entry]").click();
-  await page.keyboard.type("Zu lang");
-  await page.keyboard.press("Enter");
-
-  const line = page.locator(".paper-line[data-new=true]");
-  await expect(line.getByRole("alert")).toContainText("title is too long");
-  await expect(line.locator(".paper-edit-input")).toHaveValue("Zu lang");
-  await expect(line.locator(".paper-edit-input")).toBeFocused();
-  await expect(page.locator(".inline-bar")).toBeVisible();
-  expect(posts).toBe(1);
-  await expect(page.locator('.paper-row[data-id]', { hasText: "Zu lang" })).toHaveCount(0);
-});
-
-test("a request that never reaches the server queues the line instead of failing it", async ({ page }) => {
-  await page.goto(app.baseUrl);
-  await page.route("**/api/entries", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await page.locator("[data-action=add-entry]").click();
-  await page.keyboard.type("Offline Zeile");
-  await page.keyboard.press("Enter");
-  // A network miss is not an error to show: the entry waits on the phone, marked, and the line moves on.
-  const queued = page.locator(".paper-row", { hasText: "Offline Zeile" });
-  await expect(queued).toHaveAttribute("data-queued", "create");
-  await expect(queued.getByTestId("waiting-to-send")).toHaveText("waiting to send");
-  await expect(page.locator(".paper-line .paper-line-error")).toHaveCount(0);
-});
-
-test("tap a row to type in its title; type (marker), tag and day change and save", async ({ page }) => {
-  await seed(page, [{ date: day(0), type: "task", title: "Kaffeebohnen bestellen", tags: ["Haushalt"] }]);
-  await page.goto(app.baseUrl);
-  await row(page, "Kaffeebohnen").click();
-
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  const input = page.locator(".paper-line .paper-edit-input");
-  await expect(input).toHaveValue("Kaffeebohnen bestellen");
-  await expect(input).toBeFocused();
-  await expect(page.locator(".sheet-chips .pill")).toHaveText(["Haushalt"]);
-
-  await page.getByTestId("type-marker").click();
-  await page.locator('[data-testid=type-chooser] .type-option[data-type="done"]').click();
-  await page.locator(".bar-key[data-key=tag]").click();
-  await page.locator(".inline-pop .pop-clear").click();
-  await page.keyboard.press("Escape");
-  await page.locator(".bar-key[data-key=date]").click();
-  await page.locator('.inline-pop input[name="date"]').fill(day(1));
-  await expect(page.locator(".inline-pop")).toHaveCount(0);
-
-  await input.fill("Kaffeebohnen bestellt");
-  await page.keyboard.press("Escape");
-
-  // The entry now belongs to tomorrow: it leaves today's page, and tomorrow is a page with it.
-  await expect(page.locator(".inline-bar")).toBeHidden();
-  await expect(row(page, "Kaffeebohnen")).toHaveCount(0);
-  await page.getByTestId("page-next").click();
-  const moved = page.locator(`.paper-day-group[data-date="${day(1)}"] .paper-row`, { hasText: "Kaffeebohnen bestellt" });
-  await expect(moved).toHaveAttribute("data-type", "done");
-  await expect(moved.locator(".pill")).toHaveText(["not synced"]);
-});
-
-test("the details sheet of a saved entry saves its fields, Escape and the scrim close it without saving", async ({ page }) => {
-  await seed(page, [{ date: day(0), type: "note", title: "Bleibt wie es ist" }]);
-  await page.goto(app.baseUrl);
-
-  await openDetails(page, "Bleibt wie es ist");
-  await page.getByRole("dialog").locator('input[name="title"]').fill("Nicht gespeichert");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(row(page, "Bleibt wie es ist")).toBeVisible();
-
-  await openDetails(page, "Bleibt wie es ist");
-  await page.locator(".ak-scrim").click({ position: { x: 195, y: 20 } });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(row(page, "Nicht gespeichert")).toHaveCount(0);
-
-  await openDetails(page, "Bleibt wie es ist");
-  const sheet = page.getByRole("dialog");
-  await sheet.locator('input[name="title"]').fill("Jetzt gespeichert");
-  await sheet.locator(".type-btn", { hasText: "Event" }).click();
-  await sheet.locator("[data-action=save]").click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(row(page, "Jetzt gespeichert")).toHaveAttribute("data-type", "event");
 });
 
 test("a failing list shows a quiet error with a retry", async ({ page }) => {

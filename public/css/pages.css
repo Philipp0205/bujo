@@ -27,31 +27,8 @@
 /* An id selector beats the router's own rule for a hidden tab page. */
 #log.paper[hidden] { display: none; }
 
-/* The title row and the select bar keep their height whatever the page below is: the sheet scrolls, nothing is squeezed. */
-#log .paper-head,
-#log .select-bar { flex: none; }
-
-/* The select bar pins to the top of the screen while selecting, so Copy and Cancel stay reachable. It needs paper under its words that
-   hides the rows passing behind it, so it paints the grid itself, moved up by the scroll of the sheet (--sheet-scroll, set by
-   js/log/pages/scroll.js): it sits one safe-top inset below the screen edge when pinned, so the dots stay where the sheet's are.
-   Its ::before covers the status-bar inset above it the same way. At scroll 0 the shift is 0 and it is the sheet's own grid. */
-#log .select-bar,
-#log .select-bar::before {
-  background-image: var(--paper-dot-image);
-  background-size: var(--grid) var(--grid);
-  background-repeat: repeat;
-}
-#log .select-bar { background-position: 0 calc(var(--grid-shift) - var(--sheet-scroll, 0px)); }
-#log .select-bar::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--ak-safe-top, 0px);
-  background-color: var(--paper-bg);
-  background-position: 0 calc(var(--grid-shift) + var(--ak-safe-top, 0px) - var(--sheet-scroll, 0px));
-}
+/* The title row keeps its height whatever the page below is: the sheet scrolls, nothing is squeezed. */
+#log .paper-head { flex: none; }
 
 /* The page is the turning unit: the switcher, the date row, the rows and the edge strips. It fills the screen at least, so a short day
    still has paper to tap. It paints nothing of its own, so the grid under it never moves with the slide. The foot leaves room for the tab bar. */
@@ -65,8 +42,6 @@
   touch-action: pan-y;
 }
 html.has-tabbar .paper-page.daily-page { padding-bottom: calc(var(--ak-tab, 0px) + 24px); }
-/* While a line is typed, the page ends high enough that the last row can scroll above the edit sheet. */
-html.is-editing .paper-page.daily-page { padding-bottom: 320px; }
 
 /* ----- The date row ----- */
 

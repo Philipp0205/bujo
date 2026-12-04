@@ -33,10 +33,10 @@ const row = (page: Page, id: string) => page.locator(`[data-plugin-id='${id}']`)
 const review = (page: Page) => page.getByTestId("scan-review");
 const banner = (page: Page) => page.getByTestId("gap-reminder");
 
-/** Opens the log and waits until its scripts are wired. */
+/** Opens the log and waits until its view switcher is there. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/`);
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
+  await expect(page.getByTestId("view-daily")).toBeVisible();
 }
 
 /** Scans a daily page with this paper number onto physical page `physical`, applies it and waits for the review to go. */

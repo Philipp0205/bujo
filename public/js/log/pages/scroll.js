@@ -1,7 +1,6 @@
 /*
  * Keeps the place in a long page across a redraw. The log draws its whole page again after every change. The sheet (#log) is the scroller,
  * so its scroll offset is read before the redraw and put back after it (not after a page turn or a view switch, which start at the top).
- * While the select bar is pinned to the top of the screen it also keeps the bar's dots in step with the sheet's, so no seam shows under it.
  */
 (function () {
   'use strict';
@@ -20,19 +19,7 @@
     var body = root.querySelector('.page-body');
     var same = !!seen && !!body && !turned && body.getAttribute('data-date') === seen.date;
     root.scrollTop = same ? seen.top : 0;
-    sync(root);
   }
 
-  /** Tells the pinned select bar how far the sheet has scrolled, so its own dots land where the sheet's do (see log.css). */
-  function sync(root) {
-    var bar = root.querySelector('.select-bar');
-    if (bar) bar.style.setProperty('--sheet-scroll', root.scrollTop + 'px');
-  }
-
-  /** Starts following the scroll of the sheet. Call once. */
-  function init(root) {
-    root.addEventListener('scroll', function () { sync(root); }, { passive: true });
-  }
-
-  L.pages.scroll = { capture: capture, restore: restore, init: init };
+  L.pages.scroll = { capture: capture, restore: restore };
 })();

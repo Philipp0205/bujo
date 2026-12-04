@@ -69,16 +69,3 @@ test("a line that carries an open task of an earlier day says where it moved fro
   await unmatch.click();
   await expect(note).toHaveText(`matches, moved from ${from}`);
 });
-
-test("after the later page is applied the migration review no longer asks about the carried task, only the other one", async ({ page }) => {
-  await scanCarryPage(page);
-  await apply(page).click();
-  await expect(review(page)).toHaveCount(0);
-
-  await page.goto(app.baseUrl);
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
-  await page.getByTestId("migrate-open").click();
-  await expect(page.getByTestId("migrate-review")).toBeVisible();
-  await expect(page.getByTestId("migrate-sub")).toHaveText("Task 1 of 1");
-  await expect(page.getByTestId("migrate-item")).toHaveText("Brot kaufen");
-});

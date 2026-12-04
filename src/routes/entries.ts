@@ -1,7 +1,5 @@
 import { HttpError, readJson, SECURITY_HEADERS, sendJson } from "../app-kit/http.ts";
 import { createCollectionStore } from "../log/collections.ts";
-import { isEntryHorizon } from "../log/horizon.ts";
-import { checkFiling, commitFiling } from "../log/into-note.ts";
 import { updateEntry } from "../log/move.ts";
 import { createNotebookStore } from "../log/notebooks.ts";
 import { markWritten } from "../log/paper.ts";
@@ -18,9 +16,6 @@ import { isRead, requireSession, type RouteContext } from "./context.ts";
 
 /** Room for a free note: BODY_MAX characters can take up to four bytes each in JSON. */
 const ENTRY_BODY_MAX = 256 * 1024;
-
-/** The most ids one reorder names: a day of a log is never this long. */
-const ORDER_MAX = 500;
 
 /** A failed check is a 400 with the message. */
 function valid<T>(checked: Checked<T>): T {
@@ -45,9 +40,7 @@ function methodNotAllowed(allow: string): never {
  *   PATCH /api/entries/:id         change notebookId (moves a free note to that notebook, local only; 400 for a log line, 404 for an unknown notebook), date, horizon, type, title, tags (a list, empty when none), time, indent (0 or 1), body (the markdown of a free note, null when none) or collectionId (a collection id files the entry on that page, null puts it back on the daily log). Add trace ("migrated" or "scheduled") to leave a ">" or "<" trace on the old page when the edit moves the entry to another page, or files it on a collection (the old page keeps the trace): same id, same UID
  *   DELETE /api/entries/:id        remove the entry (a note with its photo too) from bujo (local only, nothing is deleted on Nextcloud), answers its day
  *   POST  /api/entries/:id/move    { direction: "up" | "down" } swap places with the neighbour in the day, answers the day
- *   POST  /api/entries/order       { date, horizon, ids } put those entries of one day (or month lane) in that order, in the places they held (drag and drop), answers the day. 400 for a bad body, 404 for an id that is not in that day or an order across a paper page boundary. Local only
  *   POST  /api/entries/:id/sync    push again an entry whose sync failed
- *   POST  /api/entries/:id/into-note { noteId } add a task's title as a new last line of a free-form note (a bullet when the note is a list) and take the task off the log. A task on Nextcloud is pushed as dropped (CANCELLED) first, never deleted there. Answers { note, entries } (the task's old day). 400 for a non-task or a target without a body or a body that would pass BODY_MAX, 404 for an unknown entry or note, 502 when the cancel push fails
  *   POST  /api/entries/:id/written mark the entry as written on paper (stamps its current fields, not an edit), answers { entry } with onPaper true
  *   GET   /api/entries/:id/photo   the scan photo of a free note (JPEG), 404 when it has none
  *   POST  /api/entries/:id/photo   store the scan photo of a note (a JPEG as the raw body), replacing an earlier one
@@ -80,12 +73,9 @@ export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
     return createEntry(ctx, store, userId, input);
   }
 
-  if (pathname === "/api/entries/order") return handleOrder(ctx, store, userId);
-
-  const match = /^\/api\/entries\/([^/]+)(\/sync|\/photo|\/move|\/written|\/into-note)?$/.exec(pathname);
+  const match = /^\/api\/entries\/([^/]+)(\/sync|\/photo|\/move|\/written)?$/.exec(pathname);
   if (!match) throw new HttpError(404, "not found");
   const id = decodeId(match[1]);
-  if (match[2] === "/into-note") return handleIntoNote(ctx, store, userId, id);
   if (match[2] === "/photo") return handlePhoto(ctx, userId, id);
   if (match[2] === "/move") return handleMove(ctx, store, userId, id);
   if (match[2] === "/written") return handleWritten(ctx, store, userId, id);
@@ -130,40 +120,6 @@ function createEntry(ctx: RouteContext, store: EntryStore, userId: string, input
   }
   sendJson(ctx.res, 201, { entry: ctx.sync ? ctx.sync.enqueue(userId, created) : created });
   return true;
-}
-
-/**
- * POST { noteId } files a task into a free-form note as a new last line and takes it off the log (local delete, the VTODO is never deleted).
- * A task that is on Nextcloud is pushed as dropped first (STATUS CANCELLED), so the list shows it handled. If that push fails, nothing is filed.
- * Answers { note, entries } with the note and what is left of the task's old day (or page).
- */
-async function handleIntoNote(ctx: RouteContext, store: EntryStore, userId: string, id: string): Promise<boolean> {
-  if (ctx.method !== "POST") methodNotAllowed("POST");
-  const noteId = (await readJson(ctx.req)).noteId;
-  if (typeof noteId !== "string" || !noteId) throw new HttpError(400, "noteId must be a note id");
-  const filing = checkFiling(store, userId, id, noteId);
-  if (!filing.ok) throw new HttpError(filing.status, filing.error);
-  const refusal = await settleRemote(ctx, store, userId, filing.entry);
-  if (refusal) throw new HttpError(502, refusal);
-  const done = commitFiling(ctx.accounts.db, userId, filing, ctx.accounts.now());
-  sendJson(ctx.res, 200, { note: done.note, entries: done.day });
-  return true;
-}
-
-/**
- * Makes the remote object of a task match "handled" before the entry leaves the log. A task on Nextcloud (or one still being pushed)
- * is set to dropped and pushed, so its VTODO ends CANCELLED; a done task is already COMPLETED. Resolves with a message when the push failed.
- */
-async function settleRemote(ctx: RouteContext, store: EntryStore, userId: string, entry: Entry): Promise<string | null> {
-  const sync = ctx.sync;
-  if (!sync || !(store.getRemote(userId, entry.id) || entry.sync === "pending")) return null;
-  if (entry.type !== "done") {
-    const dropped = updateEntry(ctx.accounts.db, userId, entry.id, { type: "dropped" }, ctx.accounts.now());
-    if (dropped) sync.enqueue(userId, dropped);
-  }
-  await sync.idle();
-  const after = store.get(userId, entry.id);
-  return after?.sync === "error" ? (after.syncError ?? SYNC_MESSAGES.unexpected) : null;
 }
 
 /** GET /api/tags answers the tags the log uses, for the autocomplete. Rapid-log tags only, not the backlog's. */
@@ -217,23 +173,6 @@ async function handleMove(ctx: RouteContext, store: EntryStore, userId: string, 
   if (body.direction !== "up" && body.direction !== "down") throw new HttpError(400, "direction must be up or down");
   const day = store.move(userId, id, body.direction);
   if (!day) throw new HttpError(404, "unknown entry");
-  sendJson(ctx.res, 200, { entries: day });
-  return true;
-}
-
-/**
- * POST { date, horizon, ids } puts those entries of the day (or month lane) in that order, in the places they held, and answers the day
- * in its new order. A repeat is safe (same order, same answer). 400 for a bad body, 404 when an id is not in that day or an order that crosses a paper page boundary. Local only: never starts a push.
- */
-async function handleOrder(ctx: RouteContext, store: EntryStore, userId: string): Promise<boolean> {
-  if (ctx.method !== "POST") methodNotAllowed("POST");
-  const body = await readJson(ctx.req);
-  if (!isValidDate(body.date)) throw new HttpError(400, "date must be a date like 2026-11-20");
-  if (!isEntryHorizon(body.horizon)) throw new HttpError(400, `horizon must be one of ${ENTRY_HORIZONS.join(", ")}`);
-  const ids = body.ids;
-  if (!Array.isArray(ids) || ids.length > ORDER_MAX || ids.some((id) => typeof id !== "string")) throw new HttpError(400, "ids must be a list of entry ids");
-  const day = store.reorder(userId, { date: body.date, horizon: body.horizon }, ids as string[]);
-  if (!day) throw new HttpError(404, "those entries are not one day in that order");
   sendJson(ctx.res, 200, { entries: day });
   return true;
 }

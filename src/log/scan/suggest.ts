@@ -1,6 +1,6 @@
 import { AMBIGUOUS_GAP, matchKey, suggestionScore } from "../../scan/match.ts";
 import type { ScanEntry } from "../types.ts";
-import { canCarry, openBefore } from "./carry.ts";
+import { canCarry, movedFromOf, openBefore } from "./carry.ts";
 import { classify, NEW } from "./resolve.ts";
 import type { Line, Slot, Suggested } from "./types.ts";
 import type { Planned, SlotReader } from "./plan.ts";
@@ -61,7 +61,7 @@ function mayBeOlder(line: Line, resolved: ReadonlyMap<string, Planned>): boolean
 
 /** What a confirmed line becomes: the entry of its own day is matched like any line, an entry of an earlier day moves here. */
 function bound(slot: Slot, line: Line, entry: ScanEntry): Planned {
-  return entry.date === slot.date ? classify(line, entry) : { ...NEW, movedFrom: { id: entry.id, date: entry.date } };
+  return entry.date === slot.date ? classify(line, entry) : { ...NEW, movedFrom: movedFromOf(entry) };
 }
 
 /**

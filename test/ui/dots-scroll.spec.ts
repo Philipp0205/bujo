@@ -28,11 +28,10 @@ async function seedMany(page: Page, offset: number, titles = 30, horizon = "day"
   }
 }
 
-/** Opens the log and waits until its scripts are wired. */
+/** Opens the log and waits for its heading. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(app.baseUrl);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
 }
 
 /**
@@ -193,30 +192,11 @@ test("in Month the dots scroll with the rows", async ({ page }) => {
   await checkTravels(page, sheet(page), page.locator(".paper-row").first());
 });
 
-test("with rows selected the pinned bar keeps the dots of the sheet under it, with no seam", async ({ page }) => {
-  await seedMany(page, 0);
-  await openLog(page);
-  await scrollTo(page, sheet(page), 301);
-  const box = (await page.locator(".paper-row", { hasText: "Zeile 15" }).first().boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(650);
-  await page.mouse.up();
-  const bar = page.getByTestId("select-bar");
-  await expect(bar).toBeVisible();
-  await scrollTo(page, sheet(page), 301);
-  expect((await bar.boundingBox())!.y).toBe(0);
-  // The bar's own hairline (y 95) is not a dot: read the dots of the bar and of the rows below it as one column.
-  const above = await dotYs(page, 4, 0, 94);
-  const below = await dotYs(page, 4, 97, ABOVE_BAR);
-  expectUnbroken([...above, ...below]);
-});
-
-test("in Not on paper the dots scroll with the rows", async ({ page }) => {
+test("in the Inbox the dots scroll with the rows", async ({ page }) => {
   await seedMany(page, -3);
   await openLog(page);
-  await page.getByTestId("not-on-paper-open").click();
-  const sheet = page.getByTestId("not-on-paper-sheet");
-  await expect(sheet.getByTestId("not-on-paper-row").first()).toBeVisible();
-  await checkTravels(page, sheet.locator(".ak-sheet-scroll"), sheet.getByTestId("not-on-paper-row").first());
+  await page.getByTestId("inbox-open").click();
+  const sheet = page.getByTestId("inbox-sheet");
+  await expect(sheet.getByTestId("inbox-row").first()).toBeVisible();
+  await checkTravels(page, sheet.locator(".ak-sheet-scroll"), sheet.getByTestId("inbox-row").first());
 });

@@ -98,31 +98,3 @@ test("the Today underline wobble is stable: a reload gives the same stroke", asy
   expect(await strokeD(page, "[data-testid=today-mark] > svg.ink-stroke path")).toBe(before);
   await expect(page.locator("[data-testid=today-mark] > svg.ink-stroke")).toHaveCount(1);
 });
-
-test("the edit sheet is inked: a wobbly top, a handle, a rule above the bar and chips, with the bar and input still working", async ({ page }) => {
-  await seedNested(page);
-  await page.goto(app.baseUrl);
-  await card(page, "Mittagessen").locator(".paper-row").click();
-
-  const sheet = page.getByTestId("edit-sheet");
-  await expect(sheet).toBeVisible();
-  await expect(sheet.locator(":scope > svg.ink-stroke")).toHaveCount(1);
-  await expect(sheet.locator(".edit-handle > svg.ink-stroke")).toHaveCount(1);
-  await expect(sheet.locator(".inline-bar > svg.ink-stroke")).toHaveCount(1);
-  await expect(sheet.locator(".sheet-chips .pill")).toHaveText(["friends", "12:15"]);
-  await expect(sheet.locator(".sheet-chips .pill > svg.ink-stroke")).toHaveCount(2);
-  await expect(sheet.locator(".paper-edit-input")).toBeFocused();
-  await expect(sheet.locator(".inline-bar")).toBeVisible();
-
-  // A chip that changes is inked again, and the chips never stack strokes.
-  await page.locator(".bar-key[data-key=tag]").click();
-  await page.locator('.inline-pop input[name="tag"]').fill("work");
-  await page.keyboard.press("Enter");
-  await expect(sheet.locator(".sheet-chips .pill-tag")).toHaveText(["friends", "work"]);
-  await expect(sheet.locator(".sheet-chips .pill > svg.ink-stroke")).toHaveCount(3);
-  await expect(sheet.locator(".sheet-chips .pill-tag > svg.ink-stroke")).toHaveCount(2);
-
-  // The sheet is solid and the list behind it is dimmed.
-  expect(await sheet.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement, "::after").backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
-});

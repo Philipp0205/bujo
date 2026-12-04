@@ -1,5 +1,5 @@
 /*
- * bujo "not on paper": the page mark at the end of a row, the header button and the list sheet.
+ * bujo Inbox (the entries not on paper yet): the page mark at the end of a row, the header button and the Inbox sheet.
  * Everything is ink on paper, in the paper tokens. Loaded after log.css and sheet.css.
  */
 
@@ -83,10 +83,6 @@
 }
 .todo-list { margin: 0; }
 
-/* The one line that opens the migration step: a short sentence and its button, in the text column. */
-.todo-review { padding: 8px 16px 8px var(--text-col); }
-.todo-review-text { margin: 0 0 12px; color: var(--paper-ink); font: italic var(--text-weight) 16px/24px var(--font-text); }
-
 .todo-day { margin: 0 0 8px; }
 .todo-day-head {
   margin: 0;
@@ -113,10 +109,50 @@
 .todo-row .paper-title { color: var(--paper-ink); }
 .todo-row[data-type="done"] .paper-title { color: var(--paper-done); text-decoration: line-through; text-decoration-thickness: 0.75px; }
 
-.todo-written {
+.todo-note {
+  margin: 0;
+  padding: 8px 16px 8px var(--text-col);
+  color: var(--paper-muted);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+}
+.todo-note[data-state="error"] { color: var(--paper-today); }
+
+/* The add field sits under the title, outside the head (which is the drag handle of the sheet), in the text column. */
+.inbox-add,
+.inbox-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px 0 var(--text-col);
+}
+.inbox-edit { padding: 0; flex-wrap: wrap; }
+.inbox-input {
   appearance: none;
   -webkit-appearance: none;
-  display: block;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px dotted color-mix(in srgb, var(--paper-ink) 40%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+}
+.inbox-input::placeholder { color: var(--paper-muted); }
+.inbox-input:focus-visible { outline: none; border-bottom-style: solid; border-bottom-color: var(--paper-ink); }
+
+/* The quiet actions of a row: Edit, Delete and Written down, underlined words in a line under the title. */
+.inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.inbox-action {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
   min-height: 44px;
   margin: 0;
   padding: 0;
@@ -129,34 +165,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-
-.todo-note {
-  margin: 0;
-  padding: 8px 16px 8px var(--text-col);
-  color: var(--paper-muted);
-  font: italic var(--text-weight) 16px/24px var(--font-text);
-}
-.todo-note[data-state="error"] { color: var(--paper-today); }
-
-/* The scan offer under "Everything is on paper.": a prompt, the Scan button and a quiet Not now, in the text column. */
-.todo-offer { padding: 8px 16px 8px var(--text-col); }
-.todo-offer-text { margin: 0 0 12px; color: var(--paper-ink); font: italic var(--text-weight) 16px/24px var(--font-text); }
-.todo-offer-actions { display: flex; align-items: center; gap: 16px; }
-.todo-offer-actions .ak-btn { flex: 1 1 auto; min-width: 0; }
-.todo-offer-dismiss {
-  flex: none;
-  white-space: nowrap;
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--paper-muted);
-  font: italic var(--text-weight) 16px/24px var(--font-text);
-  text-decoration: underline;
-  text-decoration-thickness: 0.75px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
+.inbox-action[data-action="inbox-edit"],
+.inbox-action[data-action="inbox-delete"] { color: var(--paper-muted); }
+.inbox-add .inbox-action { padding: 0 4px; }
+html.ak-base .inbox-action:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }

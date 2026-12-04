@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pinClock, pinnedDay, pinnedMonth, REMIND_FUTURE_KEY, REMIND_FUTURE_SNOOZE_KEY, REMIND_MONTHLY_KEY, REMIND_MONTHLY_SNOOZE_KEY, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { applyCarriedTask } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -19,13 +20,14 @@ test.afterEach(async ({ page }) => {
 const day = pinnedDay;
 const futureNudge = (page: Page) => page.getByTestId("remind-future");
 const monthlyNudge = (page: Page) => page.getByTestId("remind-monthly");
+const summary = (page: Page) => page.getByTestId("scan-summary");
 const choice = (page: Page) => page.getByTestId("remind-snooze");
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 
-/** Opens the log and waits until its scripts are wired. */
+/** Opens the log and waits until its view switcher is there. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/`);
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
+  await expect(page.getByTestId("view-daily")).toBeVisible();
 }
 
 /** Stores a value for a reminder key (empty string means not dismissed). */
@@ -40,14 +42,9 @@ async function firstOpen(page: Page): Promise<void> {
   await openLog(page);
 }
 
-/** Finishes a migration of one earlier task and waits for the tally. */
+/** Applies a scan that carries one earlier task onto today's page and waits for the summary sheet. */
 async function migrateOne(page: Page, title: string, date = day(-2)): Promise<void> {
-  const response = await page.request.post(`${app.baseUrl}/api/entries`, { data: { type: "task", date, title } });
-  expect(response.status()).toBe(201);
-  await openLog(page);
-  await page.getByTestId("migrate-open").click();
-  await page.locator("[data-action=daily-all]").click();
-  await expect(page.getByTestId("migrate-summary")).toBeVisible();
+  await applyCarriedTask(page, app, title, date, day(0));
 }
 
 test("Remind me later on the future nudge shows next month and a date, and Not now stays as it was", async ({ page }) => {
@@ -140,7 +137,7 @@ test("Escape from the snooze choice closes the future nudge as Not now", async (
   expect(await stored(page, REMIND_FUTURE_SNOOZE_KEY)).toBeNull();
 });
 
-test("the monthly-log nudge in the migration tally snoozes to next month, shows once when due, then the snooze is gone", async ({ page }) => {
+test("the monthly-log nudge in the scan summary snoozes to next month, shows once when due, then the snooze is gone", async ({ page }) => {
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, "");
   await migrateOne(page, "Alt eins");
@@ -148,13 +145,13 @@ test("the monthly-log nudge in the migration tally snoozes to next month, shows 
   await page.getByTestId("remind-monthly-snooze").click();
   await expect(choice(page)).toBeVisible();
   await page.getByTestId("remind-next-month").click();
-  await expect(page.getByTestId("migrate-review")).toHaveCount(0);
+  await expect(summary(page)).toHaveCount(0);
   expect(await stored(page, REMIND_MONTHLY_SNOOZE_KEY)).toBe("2026-12-01");
 
   await migrateOne(page, "Alt zwei");
   await expect(monthlyNudge(page)).toHaveCount(0);
-  await page.locator("[data-action=migrate-close]").click();
-  await expect(page.getByTestId("migrate-review")).toHaveCount(0);
+  await page.getByTestId("scan-summary-close").click();
+  await expect(summary(page)).toHaveCount(0);
 
   // The day comes (the stored day edited to today).
   await setStored(page, REMIND_MONTHLY_SNOOZE_KEY, day(0));
@@ -162,7 +159,7 @@ test("the monthly-log nudge in the migration tally snoozes to next month, shows 
   await expect(monthlyNudge(page)).toBeVisible();
   expect(await stored(page, REMIND_MONTHLY_SNOOZE_KEY)).toBeNull();
   await page.getByTestId("remind-monthly-later").click();
-  await expect(page.getByTestId("migrate-review")).toHaveCount(0);
+  await expect(summary(page)).toHaveCount(0);
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 
   await migrateOne(page, "Alt vier");
@@ -181,7 +178,7 @@ test("the monthly-log nudge snoozes to a picked date, refuses one outside the bo
   expect(await stored(page, REMIND_MONTHLY_SNOOZE_KEY)).toBeNull();
   await page.getByTestId("remind-date").fill(day(3));
   await page.getByTestId("remind-date-confirm").click();
-  await expect(page.getByTestId("migrate-review")).toHaveCount(0);
+  await expect(summary(page)).toHaveCount(0);
   expect(await stored(page, REMIND_MONTHLY_SNOOZE_KEY)).toBe(day(3));
 
   await setStored(page, REMIND_MONTHLY_SNOOZE_KEY, "");
@@ -190,7 +187,7 @@ test("the monthly-log nudge snoozes to a picked date, refuses one outside the bo
   await page.getByTestId("remind-monthly-snooze").click();
   await expect(choice(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("migrate-review")).toHaveCount(0);
+  await expect(summary(page)).toHaveCount(0);
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
   expect(await stored(page, REMIND_MONTHLY_SNOOZE_KEY)).toBeNull();
 });

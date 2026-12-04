@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { pinClock, pinnedDay, pinnedMonth, REMIND_FUTURE_KEY, REMIND_MONTHLY_KEY, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { applyCarriedTask } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -26,21 +27,15 @@ test.afterEach(async ({ page }) => {
   for (const entry of (await response.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
 
-/** One fake task through the API with the page's session. Never a real list. */
-async function seed(page: Page, date: string, title: string): Promise<void> {
-  const response = await page.request.post(`${app.baseUrl}/api/entries`, { data: { type: "task", date, title } });
-  expect(response.status()).toBe(201);
-}
-
-const review = (page: Page) => page.getByTestId("migrate-review");
+const summary = (page: Page) => page.getByTestId("scan-summary");
 const monthlyNudge = (page: Page) => page.getByTestId("remind-monthly");
 const futureNudge = (page: Page) => page.getByTestId("remind-future");
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 
-/** Opens the log and waits until its scripts are wired. */
+/** Opens the log and waits until its view switcher is there. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/`);
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
+  await expect(page.getByTestId("view-daily")).toBeVisible();
 }
 
 /** Clears one reminder's stored dismissal (the harness seeds both as dismissed), or sets it to a value. "" means nothing stored. */
@@ -48,98 +43,78 @@ async function setStored(page: Page, key: string, value: string): Promise<void> 
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value]);
 }
 
-/** Finishes a migration of one earlier task: opens the review, sends it to the daily log, and waits for the tally. */
-async function migrateOne(page: Page): Promise<void> {
-  await page.getByTestId("migrate-open").click();
-  await expect(review(page)).toBeVisible();
-  await page.getByTestId("migrate-daily").click();
-  await expect(page.getByTestId("migrate-summary")).toBeVisible();
+/** Applies a scan that carries one earlier task onto today's page, so the summary sheet is up. */
+async function carryOne(page: Page, title: string, from = day(-2)): Promise<void> {
+  await applyCarriedTask(page, app, title, from, day(0));
 }
 
-/** Waits until the review sheet is gone. */
-async function reviewGone(page: Page): Promise<void> {
-  await expect(review(page)).toHaveCount(0);
-}
-
-test("after a finished migration the review offers the monthly log; Open the monthly log closes it and shows Month", async ({ page }) => {
-  await seed(page, day(-2), "Alt eins");
+test("after a scan that moved a task the summary offers the monthly log; Open the monthly log closes it and shows Month", async ({ page }) => {
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, "");
-  await migrateOne(page);
+  await carryOne(page, "Alt eins");
   await expect(monthlyNudge(page)).toBeVisible();
   await expect(page.getByTestId("remind-monthly-open")).toHaveText("Open the monthly log");
 
   await page.getByTestId("remind-monthly-open").click();
-  await reviewGone(page);
+  await expect(summary(page)).toHaveCount(0);
   await expect(page.getByTestId("month-heading")).toBeVisible();
   await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 });
 
-test("Not now, Close routes and Escape dismiss the monthly nudge for today and leave the Daily view", async ({ page }) => {
-  await seed(page, day(-2), "Alt zwei");
+test("Not now and Escape dismiss the monthly nudge for today and leave the Daily view", async ({ page }) => {
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, "");
-  await migrateOne(page);
+  await carryOne(page, "Alt zwei");
   await page.getByTestId("remind-monthly-later").click();
-  await reviewGone(page);
+  await expect(summary(page)).toHaveCount(0);
   await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 
   // Escape is another way out of the same nudge, on another day.
   await setStored(page, REMIND_MONTHLY_KEY, day(-1));
-  await seed(page, day(-3), "Alt drei");
-  await openLog(page);
-  await migrateOne(page);
+  await carryOne(page, "Alt drei", day(-3));
   await expect(monthlyNudge(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await reviewGone(page);
+  await expect(summary(page)).toHaveCount(0);
   await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 });
 
-test("Daily for all remaining reaches the tally with the nudge; a second finished migration the same day shows Close only", async ({ page }) => {
-  await seed(page, day(-2), "Alt vier");
-  await seed(page, day(-3), "Alt fuenf");
+test("a second summary the same day shows Done and no monthly nudge", async ({ page }) => {
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, "");
-  await page.getByTestId("migrate-open").click();
-  await review(page).locator("[data-action=daily-all]").click();
+  await carryOne(page, "Alt vier");
   await expect(monthlyNudge(page)).toBeVisible();
   await page.getByTestId("remind-monthly-later").click();
-  await reviewGone(page);
+  await expect(summary(page)).toHaveCount(0);
 
-  await seed(page, day(-4), "Alt sechs");
-  await openLog(page);
-  await migrateOne(page);
+  await carryOne(page, "Alt fuenf", day(-4));
   await expect(monthlyNudge(page)).toHaveCount(0);
-  await expect(review(page).locator("[data-action=migrate-close]")).toBeVisible();
+  await expect(page.getByTestId("scan-summary-close")).toBeVisible();
 });
 
 test("yesterday's dismissal does not hide the monthly nudge", async ({ page }) => {
-  await seed(page, day(-2), "Alt sieben");
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, day(-1));
-  await migrateOne(page);
+  await carryOne(page, "Alt sieben");
   await expect(monthlyNudge(page)).toBeVisible();
 });
 
-test("no monthly nudge on an empty review or when the review is closed early", async ({ page }) => {
+test("a nudge dismissed today does not come back in the next summary, and Done closes it", async ({ page }) => {
   await openLog(page);
   await setStored(page, REMIND_MONTHLY_KEY, "");
-  await page.getByTestId("migrate-open").click();
-  await expect(page.getByTestId("migrate-empty")).toBeVisible();
-  await expect(monthlyNudge(page)).toHaveCount(0);
-  await review(page).locator("[data-action=migrate-close]").click();
-  await reviewGone(page);
+  await carryOne(page, "Alt acht");
+  await expect(monthlyNudge(page)).toBeVisible();
+  await page.getByTestId("remind-monthly-later").click();
+  await expect(summary(page)).toHaveCount(0);
 
-  await seed(page, day(-2), "Alt acht");
-  await openLog(page);
-  await page.getByTestId("migrate-open").click();
-  await expect(review(page)).toBeVisible();
-  await review(page).locator("[data-action=migrate-close]").click();
-  await reviewGone(page);
-  expect(await stored(page, REMIND_MONTHLY_KEY)).toBe("");
+  await setStored(page, REMIND_MONTHLY_KEY, day(0));
+  await carryOne(page, "Alt neun", day(-5));
+  await expect(monthlyNudge(page)).toHaveCount(0);
+  await page.getByTestId("scan-summary-close").click();
+  await expect(summary(page)).toHaveCount(0);
+  expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 });
 
 /** Reloads the log with the future-log dismissal cleared (or set), as on the first open of a month. */

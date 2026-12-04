@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PINNED_NOW, pinClock, pinnedDay, pinnedLastDay, pinnedMonth, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { addTab, mainBar } from "./scan-helpers.ts";
+import { mainBar } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -49,17 +49,14 @@ async function seed(page: Page, entries: Seed[]): Promise<void> {
 
 const switcher = (page: Page) => page.getByTestId("view-switcher");
 const tab = (page: Page, name: "future" | "month" | "daily") => page.getByTestId(`view-${name}`);
-const body = (page: Page) => page.getByTestId("page-body");
 /** The sheet that scrolls the whole log page: #log, with the title, the switcher and the date row on it. */
 const sheet = (page: Page) => page.locator("#log");
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
-const title = (page: Page) => page.getByRole("textbox", { name: "Entry title" });
 
-/** Opens the log (or a link into it) and waits until its scripts are wired, so a tap is heard. A month's calendar page has no Add row. */
+/** Opens the log (or a link into it) and waits until its view switcher is there. */
 async function openLog(page: Page, query = ""): Promise<void> {
   await page.goto(`${app.baseUrl}/${query}`);
   await expect(switcher(page)).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add, .month-calendar"));
 }
 
 /** The number of days in the month n months from this one. */
@@ -71,20 +68,6 @@ function daysIn(ahead: number): number {
 function dayText(ahead: number, dayOfMonth: number): string {
   const [year, number] = month(ahead).split("-").map(Number);
   return `${dayOfMonth} ${["S", "M", "T", "W", "T", "F", "S"][new Date(year, number - 1, dayOfMonth).getDay()]}`;
-}
-
-/** Types a line, saves it with Enter (which closes the sheet) and waits until the sheet is gone. */
-async function typeLine(page: Page, text: string): Promise<void> {
-  await title(page).fill(text);
-  await page.keyboard.press("Enter");
-  await expect(title(page)).toHaveCount(0);
-}
-
-/** The titles the API holds under one date and horizon. */
-async function stored(page: Page, date: string, horizon: string): Promise<string[]> {
-  const response = await page.request.get(`${app.baseUrl}/api/entries?from=${date}&to=${date}`);
-  const entries = (await response.json()).entries as Array<{ title: string; horizon?: string }>;
-  return entries.filter((entry) => (entry.horizon ?? "day") === horizon).map((entry) => entry.title);
 }
 
 test("the log opens on Daily, and the switcher shows Future, Month and Daily in a row above the date", async ({ page }) => {
@@ -128,7 +111,7 @@ test("Month opens on a calendar page: every day of the month on a line like \"1 
   await expect(page.locator("[data-action=add-entry]")).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("view")).toBe("month");
   expect(new URL(page.url()).searchParams.get("month")).toBeNull();
-  await expect(row(page, "Heute erledigen").getByTestId("toggle-done")).toHaveCount(1);
+  await expect(row(page, "Heute erledigen").getByTestId("toggle-done")).toHaveCount(0);
 
   // Daily lists only the daily log: the calendar entry is not copied there.
   await tab(page, "daily").click();
@@ -147,7 +130,7 @@ test("the month tasks are their own page: a turn goes from the calendar to the t
   await expect(tasks.locator(".paper-row", { hasText: "Monatsaufgabe" })).toHaveAttribute("data-horizon", "month-task");
   await expect(page.getByTestId("month-day-label")).toHaveCount(0);
   await expect(row(page, "Monatsaufgabe").getByTestId("toggle-done")).toHaveCount(0);
-  await expect(page.locator("[data-action=add-entry]")).toHaveCount(1);
+  await expect(page.locator("[data-action=add-entry]")).toHaveCount(0);
 
   await page.getByTestId("month-next").click();
   await expect(page.getByTestId("month-heading")).toHaveText(monthName(1));
@@ -220,62 +203,8 @@ test("a thin rule parts one month of the Future Log from the next, and none sits
   expect(await rule(2)).toBe('""');
 });
 
-test("an @dezember line typed on Daily lands under that month, off the day page", async ({ page }) => {
-  await openLog(page);
-  await addTab(page).click();
-  await typeLine(page, "Jahresrückblick @dez");
-
-  await expect(row(page, "Jahresrückblick")).toHaveCount(0);
-  const december = PINNED_NOW.getMonth() === 11 ? 0 : 11 - PINNED_NOW.getMonth();
-  const date = lastDay(december);
-  await expect.poll(() => stored(page, date, december === 0 ? "month-task" : "future")).toEqual(["Jahresrückblick"]);
-  await expect.poll(() => stored(page, day(0), "day")).toEqual([]);
-
-  await tab(page, "future").click();
-  if (december >= 3) await page.getByTestId("future-next").click();
-  await expect(page.getByTestId("future-bucket").nth(december % 3).locator(".paper-row", { hasText: "Jahresrückblick" })).toHaveCount(1);
-});
-
-test("Add while Month is open makes a month-task on its tasks page, and Add while Future is open makes a future item, in that view", async ({ page }) => {
-  await openLog(page, "?view=month");
-  // On the calendar the Add tab opens the tasks page: a month task has no day to sit on.
-  await addTab(page).click();
-  await typeLine(page, "Im Monat");
-  await expect(page.getByTestId("month-tasks").locator(".paper-row", { hasText: "Im Monat" })).toHaveCount(1);
-  await expect.poll(() => stored(page, lastDay(0), "month-task")).toEqual(["Im Monat"]);
-  await page.locator("[data-action=add-entry]").click();
-  await typeLine(page, "Noch eins");
-  await expect.poll(() => stored(page, lastDay(0), "month-task")).toHaveLength(2);
-
-  await tab(page, "future").click();
-  await page.locator("[data-action=add-entry]").click();
-  await typeLine(page, "In der Zukunft");
-  await expect(page.getByTestId("future-bucket").nth(1).locator(".paper-row", { hasText: "In der Zukunft" })).toHaveCount(1);
-  await expect.poll(() => stored(page, lastDay(1), "future")).toEqual(["In der Zukunft"]);
-
-  await page.getByTestId("future-next").click();
-  await page.locator("[data-action=add-entry]").click();
-  await typeLine(page, "Ganz spaet");
-  await expect(page.getByTestId("future-bucket").nth(0).locator(".paper-row", { hasText: "Ganz spaet" })).toHaveCount(1);
-  await expect.poll(() => stored(page, lastDay(3), "future")).toEqual(["Ganz spaet"]);
-});
-
-test("a tap on the bare paper of the calendar starts no line", async ({ page }) => {
-  await openLog(page, "?view=month");
-  await page.locator(".cal-day").nth(2).click({ position: { x: 300, y: 10 } });
-  await expect(title(page)).toHaveCount(0);
-});
-
-test("a month-task is a task even when the line was an event, because an event needs a day", async ({ page }) => {
-  await openLog(page, "?view=month");
-  await page.getByTestId("month-next").click();
-  await page.locator("[data-action=add-entry]").click();
-  await typeLine(page, "Konferenz");
-  await expect(row(page, "Konferenz")).toHaveAttribute("data-type", "task");
-});
-
-test("a long month scrolls as one sheet: the title, the switcher and the month row go up with the rows, and the last row and Add sit above the tab bar", async ({ page }) => {
-  const entries: Seed[] = Array.from({ length: 14 }, (_, i) => ({ date: lastDay(0), title: `Monatsaufgabe ${i + 1}`, horizon: "month-task" }));
+test("a long month scrolls as one sheet: the title, the switcher and the month row go up with the rows, and the last row sits above the tab bar", async ({ page }) => {
+  const entries: Seed[] = Array.from({ length: 24 }, (_, i) => ({ date: lastDay(0), title: `Monatsaufgabe ${i + 1}`, horizon: "month-task" }));
   await seed(page, entries);
   await openLog(page, "?view=month");
   await page.getByTestId("month-next").click();
@@ -283,10 +212,8 @@ test("a long month scrolls as one sheet: the title, the switcher and the month r
 
   await sheet(page).evaluate((node) => { node.scrollTop = node.scrollHeight; });
   const bar = (await mainBar(page).boundingBox())!;
-  const last = (await row(page, "Monatsaufgabe 14").boundingBox())!;
-  const add = (await page.locator("[data-action=add-entry]").boundingBox())!;
+  const last = (await row(page, "Monatsaufgabe 24").boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
-  expect(add.y + add.height).toBeLessThanOrEqual(bar.y);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   for (const id of ["view-switcher", "page-head"]) {
     const box = (await page.getByTestId(id).boundingBox())!;
@@ -320,35 +247,18 @@ test("a long Future Log ends above the tab bar too", async ({ page }) => {
 
   await sheet(page).evaluate((node) => { node.scrollTop = node.scrollHeight; });
   const bar = (await mainBar(page).boundingBox())!;
-  const add = (await page.locator("[data-action=add-entry]").boundingBox())!;
-  expect(add.y + add.height).toBeLessThanOrEqual(bar.y);
+  const last = (await row(page, "Spaeter 10").boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
 });
 
-test("the Add row lines up with the text column on every view that has one", async ({ page }) => {
-  await openLog(page);
-  const columns: number[] = [];
-  for (const name of ["daily", "month", "future"] as const) {
-    await tab(page, name).click();
-    await expect(tab(page, name)).toHaveAttribute("aria-pressed", "true");
-    if (name === "month") {
-      await page.getByTestId("month-next").click();
-      await expect(page.getByTestId("month-tasks")).toBeVisible();
-    }
-    // A turn slides the page in, so the column is read once the slide has ended.
-    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
-    columns.push((await page.locator(".paper-add-text").boundingBox())!.x);
-  }
-  expect(new Set(columns.map((x) => Math.round(x))).size).toBe(1);
-});
-
-test("Not on paper counts a month-task that is not on paper, and lists it under its month", async ({ page }) => {
+test("the Inbox counts a month-task that is not on paper, and lists it under its month", async ({ page }) => {
   await seed(page, [{ date: lastDay(1), title: "Spaeter aufschreiben", horizon: "future" }]);
   await openLog(page);
 
-  await expect(page.getByTestId("not-on-paper-open")).toHaveAttribute("data-count", "1");
-  await page.getByTestId("not-on-paper-open").click();
-  await expect(page.getByTestId("not-on-paper-month")).toHaveText(monthName(1));
-  await expect(page.getByTestId("not-on-paper-row")).toHaveCount(1);
+  await expect(page.getByTestId("inbox-open")).toHaveText("Inbox 1");
+  await page.getByTestId("inbox-open").click();
+  await expect(page.getByTestId("inbox-month")).toHaveText(monthName(1));
+  await expect(page.getByTestId("inbox-row")).toHaveCount(1);
 });
 
 
