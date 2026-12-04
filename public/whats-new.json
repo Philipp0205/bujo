@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-04-paper-first",
+    "date": "2026-12-04",
+    "title": "Paper first",
+    "bullets": [
+      "Actions now happen on paper. The app shows your log and learns what changed when you scan the page.",
+      "The new Inbox keeps what you add on the phone during the day. Copy it to paper later, then mark it written down.",
+      "When a scan moves a task, the review says how often it was moved before, and a summary offers to rescan those pages."
+    ]
+  },
+  {
     "id": "2026-12-04-forgiving-match",
     "date": "2026-12-04",
     "title": "Reworded scan lines find their task",

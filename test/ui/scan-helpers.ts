@@ -1,4 +1,30 @@
-import type { FileChooser, Page } from "@playwright/test";
+import { expect, type FileChooser, type Page } from "@playwright/test";
+import { line } from "../fake-ocr.ts";
+import type { Harness } from "./harness.ts";
+
+// A 1x1 PNG. The fake OCR service ignores the pixels and answers the lines the test sets.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/**
+ * Seeds an open task on an earlier day through the API, scans a page of `today` that carries it over and applies the review, so the
+ * summary sheet of the moved task is up after this. The way a monthly nudge is reached now that the migration review is gone.
+ */
+export async function applyCarriedTask(page: Page, app: Harness, title: string, from: string, today: string): Promise<void> {
+  const created = await page.request.post(`${app.baseUrl}/api/entries`, { data: { type: "task", date: from, title } });
+  expect(created.status()).toBe(201);
+  const [year, month, day] = today.split("-");
+  app.ocr.failWith(0);
+  app.ocr.delay(0);
+  app.ocr.setLines([line("none", `${day}.${month}.${year}`, 0.9), line("\u2022", title, 0.9)]);
+  await page.goto(app.baseUrl);
+  const chooser = await openScan(page);
+  await chooser.setFiles({ name: "page.png", mimeType: "image/png", buffer: PNG });
+  await page.getByTestId("scan-review").locator("[data-action=apply]").click();
+  await expect(page.getByTestId("scan-summary")).toBeVisible();
+}
 
 /** The bottom tab bar. */
 export const mainBar = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -6,7 +32,7 @@ export const mainBar = (page: Page) => page.getByRole("navigation", { name: "Mai
 /** The camera Scan tab of the bottom bar, right of Add (it starts a scan, it is never the current page). */
 export const scanTab = (page: Page) => mainBar(page).locator("[data-tab=scan]");
 
-/** The raised Add tab of the bottom bar (it starts a new entry, never a scan). */
+/** The raised Add tab of the bottom bar (it opens the Inbox, never a scan). */
 export const addTab = (page: Page) => mainBar(page).locator("[data-tab=add]");
 
 /** The Done button of the camera screen's page tray. */

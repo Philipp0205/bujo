@@ -10,17 +10,9 @@
   L.copy = {
     title: 'Daily Log',
     today: 'Today',
-    addEntry: '+ Add entry',
     notSynced: 'not synced',
-    queued: 'waiting to send',
-    done: {
-      /** The accessible name of the bullet button, by the bullet kind the entry shows: what a tap on it does. */
-      toggle: { task: 'Mark as done', agent: 'Mark agent task as done', done: 'Mark as not done' }
-    },
     offline: {
-      hint: 'You\u2019re offline. New entries will be sent when you are back.',
-      dropped: function (title) { return 'Could not send \u201c' + title + '\u201d. The server refused it.'; },
-      droppedChange: 'Could not send a change. The server refused it.'
+      hint: 'You\u2019re offline. The log shows what was saved last.'
     },
     pages: {
       prev: 'Previous page',
@@ -64,22 +56,7 @@
     },
     move: {
       /** The accessible name of a trace row's glyph: what the line on this page says happened to the entry. */
-      traceLabel: { migrated: 'Moved', scheduled: 'Scheduled' },
-      chooserLabel: 'Choose where the entry goes',
-      migrateTitle: 'Move on to',
-      scheduleTitle: 'Schedule for',
-      thisMonthly: 'This monthly log',
-      nextMonthly: 'Next monthly log',
-      collection: 'A collection',
-      scheduleHint: 'Pick a month of the future log',
-      pickDay: 'Or a date',
-      pickDayLabel: 'Date to schedule for',
-      futureHeading: 'Future months',
-      /** The "Move to tomorrow" action: its own move, with no > or < mark. */
-      tomorrow: 'Move to tomorrow',
-      tomorrowHint: 'To the next daily log, no mark',
-      /** The aria name of a future month chip: the full month name and year. */
-      monthLabel: function (month) { return L.copy.horizon.monthName(month); }
+      traceLabel: { migrated: 'Moved', scheduled: 'Scheduled' }
     },
     loading: 'Turning the page\u2026',
     loadFailed: 'Could not load the log. Try again.',
@@ -97,46 +74,14 @@
     /** The spoken name of a bullet on a row, by bullet kind. An open agent task is named as one; every other kind uses its type label. */
     bulletName: function (kind) { return kind === 'agent' ? 'Agent task' : L.copy.typeLabels[kind]; },
     important: {
-      /** The toggle in the long-press type picker, and the spoken name of the * in the margin. */
-      toggle: 'Important',
-      mark: 'Important',
-      hint: 'A * in the margin, like on paper'
+      /** The spoken name of the * in the margin. */
+      mark: 'Important'
     },
     paperPage: {
       /** The quiet break where the next physical page of a day starts, and its spoken name. */
       break: function (page) { return 'Page ' + page; },
       /** The quiet line under a page that is on paper: scan that page again to update its entries. */
       scanAgain: 'Scan this page again'
-    },
-    migrate: {
-      /** The quiet line above today's log while earlier days still hold open tasks. */
-      prompt: function (count) { return count === 1 ? '1 open task from earlier days' : count + ' open tasks from earlier days'; },
-      promptAction: 'Migrate',
-      /** The always-there line under the entries of a daily page. */
-      link: 'Review earlier tasks',
-      title: 'Migrate',
-      progress: function (at, total) { return 'Task ' + at + ' of ' + total; },
-      empty: 'Nothing to migrate. Every earlier task is dealt with.',
-      emptySub: 'Nothing left to review',
-      doneSub: 'Review finished',
-      choicesLabel: 'What to do with this task',
-      daily: 'Daily',
-      dailyHint: 'Move it to today',
-      monthly: 'Monthly',
-      monthlyHint: 'To this or next month\'s log',
-      future: 'Future',
-      futureHint: 'Schedule it for a month or a date',
-      collection: 'Collection',
-      collectionHint: 'Into one of your collections',
-      drop: 'Drop',
-      dropHint: 'Not relevant any more',
-      dailyAll: 'Daily for all remaining',
-      close: 'Close',
-      dailyCount: function (count) { return count + ' to daily'; },
-      monthlyCount: function (count) { return count + ' to monthly'; },
-      futureCount: function (count) { return count + ' to future'; },
-      collectionCount: function (count) { return count + ' moved to a collection'; },
-      dropped: function (count) { return count + ' dropped'; }
     },
     remind: {
       snooze: {
@@ -167,45 +112,12 @@
       synced: 'Synced',
       error: 'Sync failed'
     },
-    inline: {
-      titleLabel: 'Entry title',
-      sheetLabel: 'Entry editor',
-      barLabel: 'Entry options',
-      typeMarker: function (label) { return 'Entry type: ' + label; },
-      typeChooser: 'Choose an entry type',
-      keys: {
-        done: 'Done',
-        next: 'Next line',
-        tag: 'Tag',
-        date: 'Date',
-        time: 'Time',
-        copy: 'Copy entry',
-        remove: 'Delete entry',
-        up: 'Move up',
-        down: 'Move down',
-        indent: 'Indent',
-        outdent: 'Indent back',
-        details: 'Details'
-      },
-      popLabels: { tag: 'Tags', date: 'Day', time: 'Time (optional)' },
-      clear: 'Clear',
-      tagSearch: 'Find or add a tag',
-      tagSearchLabel: 'Search tags',
-      tagList: 'Your tags',
-      tagNone: 'No tags yet. Type one to add it.',
-      tagAdd: function (text) { return '+ #' + text; },
-      tagsFull: 'An entry holds at most 10 tags.'
-    },
-    suggest: {
-      label: 'Suggestions',
-      useTag: function (text) { return 'use ' + text; },
-      weekdays: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
-      monthHint: 'whole month',
-      relative: { heute: 'heute', morgen: 'morgen', '\u00fcbermorgen': '\u00fcbermorgen' },
-      weekdayNames: {
-        montag: 'Montag', dienstag: 'Dienstag', mittwoch: 'Mittwoch', donnerstag: 'Donnerstag',
-        freitag: 'Freitag', samstag: 'Samstag', sonntag: 'Sonntag'
-      }
+    /** The sheet of an entry whose sync failed: the reason and the retry (the only thing a row of the log can do). */
+    syncSheet: {
+      title: 'Sync failed',
+      retry: 'Retry sync',
+      reasonFallback: 'The sync did not finish.',
+      retryFailed: 'Could not retry the sync. Try again.'
     },
     clip: {
       /** The German weekday of the day headers in copied text, in the order of Date.getUTCDay (Sunday first). */
@@ -219,67 +131,31 @@
       row: function (count) { return count === 1 ? 'Scan ready to review' : count + ' scans ready to review'; }
     },
     paper: {
-      open: 'Not on paper',
-      openLabel: function (count) { return count + ' not on paper yet. Open the list.'; },
-      mark: 'Not on paper yet',
-      heading: 'Not on paper',
+      open: 'Inbox',
+      openLabel: function (count) { return count ? 'Inbox, ' + (count === 1 ? '1 entry' : count + ' entries') + ' to write down' : 'Inbox'; },
+      mark: 'Not on paper yet'
+    },
+    /** The phone inbox: things added during the day, to copy to paper later. */
+    inbox: {
+      heading: 'Inbox',
       sub: function (count) { return count === 1 ? '1 entry to write down' : count + ' entries to write down'; },
       subEmpty: 'Nothing left to write down',
       empty: 'Everything is on paper.',
-      offerPrompt: 'Scan the page to check it against the app?',
-      offerScan: 'Scan the page',
-      offerDismiss: 'Not now',
-      failed: 'Could not load the list. Try again.',
+      failed: 'Could not load the inbox. Try again.',
+      addLabel: 'Add to the inbox',
+      placeholder: 'Something to write down later',
+      add: 'Add',
       copyAll: 'Copy all',
-      written: 'Mark as written',
-      review: function (count) { return count === 1 ? '1 open task from an earlier day needs a decision' : count + ' open tasks from earlier days need a decision'; },
-      reviewAction: 'Decide',
-      writtenFailed: 'Could not mark it. Try again.'
-    },
-    select: {
-      barLabel: 'Selection',
-      count: function (count) { return count + ' selected'; },
-      cancel: 'Cancel',
-      day: 'Select day',
-      copy: 'Copy',
-      remove: 'Delete',
-      deleteTitle: function (count) { return count === 1 ? 'Delete 1 entry?' : 'Delete ' + count + ' entries?'; },
-      deleteBody: 'They are removed from the log.',
-      deleteConfirm: 'Delete',
-      deleteCancel: 'Cancel',
-      deleteFailed: function (count) { return count === 1 ? 'Could not delete 1 entry. Try again.' : 'Could not delete ' + count + ' entries. Try again.'; }
-    },
-    sheet: {
-      editTitle: 'Edit entry',
-      type: 'Type',
-      title: 'Title',
-      tag: 'Tags (separated by spaces)',
-      date: 'Date',
-      time: 'Time (optional)',
-      sync: 'Sync',
+      edit: 'Edit',
+      editLabel: 'Entry text',
       save: 'Save',
-      saving: 'Saving\u2026',
-      retrySync: 'Retry sync',
-      syncErrorFallback: 'The sync did not finish.'
-    },
-    errors: {
-      titleRequired: 'Give the entry a title.',
-      dateRequired: 'Pick a date.',
-      saveFailed: 'Could not save. Try again.',
-      lineFailed: 'Could not save this line. Try again.',
-      actionFailed: 'Could not do that. Try again.',
-      retryFailed: 'Could not retry the sync. Try again.'
-    },
-    into: {
-      pickerLabel: 'Note',
-      pickerHint: 'add as a line',
-      title: 'Add as a line on a note',
-      loading: 'Looking for your notes\u2026',
-      empty: 'No free-form notes yet. Write a new note first, then add the task to it.',
-      newNote: 'New note',
-      loadFailed: 'Could not load your notes.',
-      added: 'Added to the note',
-      failed: 'Could not add it to the note. Try again.'
+      cancel: 'Cancel',
+      remove: 'Delete',
+      written: 'Written down',
+      addFailed: 'Could not add it. Try again.',
+      saveFailed: 'Could not save it. Try again.',
+      removeFailed: 'Could not delete it. Try again.',
+      writtenFailed: 'Could not mark it. Try again.'
     },
     /** The notebook chooser shared by the note sheet and the collection page. */
     notebookChoice: {

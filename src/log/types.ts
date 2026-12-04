@@ -127,7 +127,7 @@ export type CollectionPage = { page: number; number: number | null };
 export type TagUse = { tag: string; count: number; lastUsed: number };
 
 /** An entry with its scan provenance, for the scan routes only. `scan` is null for an entry no scan has touched. */
-export type ScanEntry = Entry & { scan?: ScanSnapshot | null };
+export type ScanEntry = Entry & { scan?: ScanSnapshot | null; migrations?: number };
 
 export type MoveDirection = "up" | "down";
 

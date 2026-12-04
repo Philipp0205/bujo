@@ -80,8 +80,7 @@ html[data-ak-scheme="dark"] {
 .paper-meta .pill-tag { font-size: 18px; }
 .paper-meta .pill-tag::before { content: "#"; }
 /* The quiet states are plain writing, not a pen colour. */
-.paper-meta .pill-local,
-.paper-meta .pill-queued {
+.paper-meta .pill-local {
   color: var(--hue-mute);
   font-size: 16px;
   font-weight: 400;

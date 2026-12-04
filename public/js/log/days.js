@@ -53,9 +53,9 @@
     return type !== 'note';
   }
 
-  /** Whether the sync dot shows: only for an entry that is not synced or failed. Not for a queued one (its pill says so) and never a note. */
+  /** Whether the sync dot shows: only for an entry that is not synced or failed, and never a note. */
   function showsMark(entry) {
-    return !entry.queued && showsSync(entry.type) && (entry.sync === 'local' || entry.sync === 'error');
+    return showsSync(entry.type) && (entry.sync === 'local' || entry.sync === 'error');
   }
 
   /** One tag pill per tag, in the order they were written, each with the pen hue of its word. */
@@ -63,27 +63,11 @@
     return (tags || []).map(function (tag) { return { kind: 'tag', text: tag, hue: L.tags.hueOf(tag) }; });
   }
 
-  /** The pills under a title as { kind, text }: the tags, time, then "waiting to send" for a queued entry, or a quiet "not synced" for a local one without tags (never a note). */
+  /** The pills under a title as { kind, text }: the tags, time, then a quiet "not synced" for a local one without tags (never a note). */
   function entryPills(entry) {
     var pills = tagPills(entry.tags);
     if (entry.time) pills.push({ kind: 'time', text: entry.time, hue: 'ochre' });
-    if (entry.queued) pills.push({ kind: 'queued', text: L.copy.queued, testid: 'waiting-to-send' });
-    else if (!pills.some(function (pill) { return pill.kind === 'tag'; }) && entry.sync === 'local' && showsSync(entry.type)) pills.push({ kind: 'local', text: L.copy.notSynced });
-    return pills;
-  }
-
-  /** The chips of a line being edited: its day or month when it differs from where it sits, then the tags and time. No sync words. */
-  function editPills(line) {
-    var pills = [];
-    var horizon = line.horizon || 'day';
-    var home = line.homeHorizon || 'day';
-    if (!hasDay(horizon) && (line.date !== line.home || horizon !== home)) {
-      pills.push({ kind: 'date', text: L.copy.horizon.chip(line.date.slice(0, 7), line.home.slice(0, 4)) });
-    } else if (hasDay(horizon) && (line.date !== line.home || horizon !== home)) {
-      pills.push({ kind: 'date', text: line.date.slice(8, 10) + '.' + line.date.slice(5, 7) });
-    }
-    pills = pills.concat(tagPills(line.tags));
-    if (line.time) pills.push({ kind: 'time', text: line.time, hue: 'ochre' });
+    if (!pills.some(function (pill) { return pill.kind === 'tag'; }) && entry.sync === 'local' && showsSync(entry.type)) pills.push({ kind: 'local', text: L.copy.notSynced });
     return pills;
   }
 
@@ -106,6 +90,6 @@
   L.days = {
     horizonOf: horizonOf, hasDay: hasDay, compare: byPosition, dayEntries: dayEntries, groupEntries: groupEntries, dayItems: dayItems, tracesOf: tracesOf, cardsOf: cardsOf,
     showsSync: showsSync, showsMark: showsMark,
-    entryPills: entryPills, editPills: editPills
+    entryPills: entryPills
   };
 })();

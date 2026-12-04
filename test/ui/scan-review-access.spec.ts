@@ -46,7 +46,7 @@ async function send(page: Page): Promise<void> {
 
 async function openLog(page: Page): Promise<void> {
   await page.goto(app.baseUrl);
-  await page.waitForFunction(() => !!document.querySelector(".paper-add"));
+  await expect(page.getByTestId("inbox-open")).toBeVisible();
 }
 
 /** A scan that is read slowly, so a sheet can be opened before it finishes. */
@@ -76,20 +76,13 @@ async function checkHeldThenShown(page: Page, sheetId: string): Promise<void> {
   await expect(review(page)).toBeVisible();
 }
 
-test("a scan that finishes while the Not on paper sheet is open shows no notice over it, and the notice comes after it closes", async ({ page }) => {
+test("a scan that finishes while the Inbox sheet is open shows no notice over it, and the notice comes after it closes", async ({ page }) => {
   const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Brot kaufen" } });
   expect(made.status()).toBe(201);
   await openLog(page);
   await sendSlow(page);
-  await page.getByTestId("not-on-paper-open").click();
-  await checkHeldThenShown(page, "not-on-paper-sheet");
-});
-
-test("a scan that finishes while the migrate sheet is open shows no notice over it, and the notice comes after it closes", async ({ page }) => {
-  await openLog(page);
-  await sendSlow(page);
-  await page.getByTestId("migrate-open").click();
-  await checkHeldThenShown(page, "migrate-review");
+  await page.getByTestId("inbox-open").click();
+  await checkHeldThenShown(page, "inbox-sheet");
 });
 
 test("the ready row under the log title stays while a scan is ready and opens the review", async ({ page }) => {

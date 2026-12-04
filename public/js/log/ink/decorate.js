@@ -1,6 +1,6 @@
 /*
  * The ink decorator: draws the pen outlines of path.js as <svg class="ink-stroke"> inside the nodes that wear them (the Today
- * underline, the edit sheet, its handle, rule and chips, the Notes tab buttons and the cards of plain pages). The rows of the log
+ * underline, the Notes tab buttons and the cards of plain pages). The rows of the log
  * wear none: they are plain ink on the paper. Each node keeps a stable seed, so a
  * redraw (after a re-render or a resize) gives the same wobble. A ResizeObserver per group redraws a node when its size
  * changes. A group is watched again from scratch on each call, so nodes that left the page are never kept alive.
@@ -15,12 +15,8 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SHAPES = {
     card: { kind: 'rect', radius: 16, scale: 1 },
-    pill: { kind: 'rect', radius: 0, scale: 0.5 },
     tab: { kind: 'rect', radius: 9, scale: 0.8 },
-    sheet: { kind: 'rect', radius: 22, scale: 1.25, openBottom: true },
-    underline: { kind: 'line', extra: 3 },
-    handle: { kind: 'line', extra: 0 },
-    rule: { kind: 'line', extra: 0 }
+    underline: { kind: 'line', extra: 3 }
   };
 
   var specs = new WeakMap();
@@ -121,25 +117,6 @@
     drawAll(els);
   }
 
-  /** Inks the chips of the edit sheet under root. Call when its chips are patched. */
-  function chips(root) {
-    var els = dress(root, '.sheet-chips .pill', 'pill', function (el) { return 'chip|' + el.getAttribute('data-kind') + '|' + el.textContent; });
-    watch('chips', els);
-    drawAll(els);
-  }
-
-  /** Inks the edit sheet: its wobbly top, the handle and the rule above the bar. Call when the sheet is shown (the chips have chips()). */
-  function sheet(node) {
-    var parts = [node, node.querySelector('.edit-handle'), node.querySelector('.inline-bar')];
-    if (!specs.has(node)) {
-      wear(node, 'sheet', 'sheet');
-      wear(parts[1], 'handle', 'handle');
-      wear(parts[2], 'rule', 'rule');
-    }
-    watch('sheet', parts);
-    drawAll(parts);
-  }
-
   /** Inks the small hand-drawn tab buttons of the Notes screen. Call after the screen is painted. */
   function notes(root) {
     var els = dress(root, '.tab-button', 'tab', function (el) { return 'tab|' + el.getAttribute('data-action'); });
@@ -161,5 +138,5 @@
     drawAll(cards);
   }
 
-  L.ink.decorate = { list: list, notes: notes, chips: chips, sheet: sheet, screen: screen };
+  L.ink.decorate = { list: list, notes: notes, screen: screen };
 })();

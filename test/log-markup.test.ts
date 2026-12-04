@@ -1,27 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import vm from "node:vm";
 import { addDays, dateOf, monthOf } from "../src/log/date-token.ts";
-import { parseMarkup, type Markup, type MarkupOptions } from "../src/log/markup.ts";
-
-type Browser = {
-  markup: { parse: (text: string, options?: MarkupOptions) => Markup };
-  dateToken: {
-    of: (word: string, today: string) => string | null;
-    monthOf: (word: string, today: string) => string | null;
-    addDays: (iso: string, days: number) => string;
-  };
-};
-
-/** The browser twins, loaded the way a page loads them: scripts that hang themselves on one window.BujoLog. */
-function loadBrowser(): Browser {
-  const window: { BujoLog?: Browser } = {};
-  for (const file of ["date-token.js", "markup.js"]) {
-    vm.runInNewContext(readFileSync(new URL(`../public/js/log/${file}`, import.meta.url), "utf8"), { window });
-  }
-  return window.BujoLog!;
-}
+import { parseMarkup, type Markup } from "../src/log/markup.ts";
 
 /** A Saturday, so "@sa" is today, "@mo" is two days on and "@fr" is six. */
 const TODAY = "2026-11-21";
@@ -192,47 +172,4 @@ test("final: @mo stays Monday and @12 stays text", () => {
   assert.equal(parseMarkup("x @mo", FINAL).date, "2026-11-23");
   assert.equal(parseMarkup("x @mo", FINAL).month, null);
   assert.deepEqual(parseMarkup("x @12", FINAL), none("x @12"));
-});
-
-const CORPUS = [
-  "", " ", "plain title", "#home", "#home ", "  #home 9:00  ", "a #t", "a #t ", "  a   #t   b  ", "x #a #b 8:00 9:00",
-  "Zahnarzt #health 14:30", "#work Mira anrufen", "Call 9:05 Mira", "a 14h", "a 14h ", "a 9h30", "a 5h", "a 5h ", "a 24:00 ",
-  "Plan #tag, soon", "foo#bar ", "Platz #1 ", "# alone", "Müller #Übung 7h15 !", "Zeit 9:60 ", "tab\t#t\tend", "line\n#t\nend",
-  `x #${"t".repeat(40)} `, `x #${"t".repeat(41)} `, "emoji #tag\u{1F600} ", "#a-b_c 10:15", "#-x- 1:5",
-  "x #a #b #c", "x #Reise #work #reise #WORK #Küche ", "x #a #A #a ",
-  "Zahnarzt @morgen #Arzt #health 14:30", "x @morgen @mo ", "x @mo @morgen", "@morgen", "@morgen ", "a @heute b", "a @übermorgen ",
-  "a @uebermorgen ", "a @MO ", "a @sonnabend ", "a @23.11. ", "a @23.11 ", "a @3.1. ", "a @20.11. ", "a @1.12.2027 ", "a @29.02.2027 ",
-  "a @29.02. ", "a @31.02. ", "a @mo. ", "mail@morgen ", "a @ ", "a @xyz ", "a @sa @so @mo ", "#a @mo 9:00", "#a @mo 9:00 ",
-  "Frist 20.11. ", "x @1.2.26 ", "x @12.3.20266 ",
-  "Weihnachten @dez ", "Reise @12.2027 #urlaub ", "x @dez @morgen ", "x @morgen @dez ", "x @dec @FEB ", "a @märz ", "a @maerz ", "a @mai ",
-  "a @dezember", "a @12 ", "a @13.2026 ", "a @dez. ", "@dez ", "@dez",
-];
-
-test("the browser twins and the TypeScript parser agree on every line, live and final, with dates on and off", () => {
-  const browser = loadBrowser();
-  const cases: MarkupOptions[] = [LIVE, FINAL, { ...LIVE, dates: false }, { ...FINAL, dates: false }, { final: true, today: "2028-03-01" }];
-  for (const text of CORPUS) {
-    for (const options of cases) {
-      const twin = JSON.parse(JSON.stringify(browser.markup.parse(text, options)));
-      assert.deepEqual(twin, parseMarkup(text, options), `${JSON.stringify(text)} ${JSON.stringify(options)}`);
-    }
-    if (!text.includes("@")) {
-      assert.deepEqual(JSON.parse(JSON.stringify(browser.markup.parse(text))), parseMarkup(text), `${JSON.stringify(text)} default`);
-    }
-  }
-});
-
-test("the browser date reader agrees with the TypeScript one on every word, from several days", () => {
-  const browser = loadBrowser();
-  const words = ["@heute", "@morgen", "@übermorgen", "@uebermorgen", "@mo", "@di", "@mi", "@do", "@fr", "@sa", "@so", "@montag", "@sonnabend",
-    "@23.11.", "@3.1", "@29.02.", "@29.02.2028", "@31.02.", "@1.12.2027", "@mo.", "@", "@x", "heute", "9:00",
-    "@dez", "@dec", "@december", "@dezember", "@DEZ", "@jan", "@januar", "@feb", "@märz", "@maerz", "@maer", "@mar", "@mai", "@may", "@jun",
-    "@juli", "@aug", "@sept", "@oktober", "@okt", "@nov", "@12.2026", "@1.2027", "@13.2026", "@12", "@dez.", "@mon"];
-  for (const today of ["2026-11-21", "2026-12-31", "2027-06-01", "2028-02-29", "2028-03-01"]) {
-    for (const word of words) {
-      assert.equal(browser.dateToken.of(word, today), dateOf(word, today), `${word} from ${today}`);
-      assert.equal(browser.dateToken.monthOf(word, today), monthOf(word, today), `${word} month from ${today}`);
-    }
-  }
-  assert.equal(browser.dateToken.addDays("2026-12-31", 1), addDays("2026-12-31", 1));
 });

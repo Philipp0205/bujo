@@ -11,6 +11,8 @@ export type TraceStore = {
   record(userId: string, entry: Entry, kind: TraceKind, now: number): Trace;
   /** Takes the traces of an entry off one page (the entry came back to it, so the page holds the entry itself). */
   clearAt(userId: string, entryId: string, date: string, horizon: EntryHorizon): void;
+  /** How many times each entry was migrated (its "migrated" traces). Entries never migrated are absent; tomorrow and scheduled moves do not count. */
+  migrationCounts(userId: string): Map<string, number>;
 };
 
 function toTrace(row: Row): Trace {
@@ -44,6 +46,11 @@ export function createTraceStore(db: Db): TraceStore {
 
     clearAt(userId, entryId, date, horizon) {
       db.prepare("DELETE FROM entry_traces WHERE user_id = ? AND entry_id = ? AND date = ? AND horizon = ?").run(userId, entryId, date, horizon);
+    },
+
+    migrationCounts(userId) {
+      const rows = db.prepare("SELECT entry_id AS id, COUNT(*) AS n FROM entry_traces WHERE user_id = ? AND kind = 'migrated' GROUP BY entry_id").all(userId) as Array<{ id: string; n: number }>;
+      return new Map(rows.map((row) => [row.id, Number(row.n)]));
     },
   };
 }

@@ -172,5 +172,3 @@ html.ak-base .view-tab:focus-visible { outline: 1px solid var(--paper-muted); ou
 
 /* The entries of a day are rows of one line each: the 48px row of the daily page is squeezed to the 24px of the ruled line. */
 .cal-entries .paper-row { min-height: 24px; padding: 0 8px 0 4px; }
-.cal-entries .paper-sym-btn::after { inset: -6px -4px -6px -12px; }
-

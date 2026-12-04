@@ -1027,3 +1027,9 @@ html[data-ak-scheme="dark"] { --mark-new: #7fa6d6; --mark-type: #b79ad6; }
   cursor: pointer;
 }
 .gap-btn:focus-visible { outline: 1px solid var(--paper-ink); outline-offset: -4px; border-radius: 8px; }
+
+/* Under a carried task: how often it was moved before, and the hint from the third time, in quiet handwriting. */
+.scan-moved-block { margin: 2px 0 0; }
+.scan-moved { margin: 0; color: var(--paper-muted); font: 500 18px/24px var(--font-hand); overflow-wrap: anywhere; }
+.scan-moved[hidden],
+.scan-moved-block[hidden] { display: none; }

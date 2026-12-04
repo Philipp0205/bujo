@@ -14,7 +14,7 @@ type Registry = {
   command(id: string): { id: string } | null;
   onChange(fn: (e: { type: string; id: string; enabled: boolean }) => void): () => void;
 };
-type Plugins = { create(backend: unknown): Registry; manifest: { problems(m: unknown): string[] } };
+type Plugins = { create(backend: unknown): Registry; manifest: { KINDS: string[]; problems(m: unknown): string[] } };
 
 /** The real plugin scripts in a page-like sandbox over one shared fake localStorage. */
 function load(data = new Map<string, string>()): { plugins: Plugins; backend: Record<string, unknown>; data: Map<string, string> } {
@@ -161,6 +161,19 @@ test("a core plugin is always on: a saved off is ignored and it cannot be switch
   assert.equal(first.plugins.manifest.problems(plugin("test.p", { core: "yes" }).manifest).length, 1);
 });
 
+test("stored settings that name a plugin that is gone (bulk delete, drag reorder, the suggestion plugins) do not break loading", () => {
+  const stale = { "bujo.bulk-delete": false, "bujo.reorder": false, "bujo.tag-suggest": false, "bujo.date-suggest": true, "test.one": false };
+  const first = load(new Map([["bujo.plugins.enabled", JSON.stringify(stale)]]));
+  const registry = first.plugins.create(first.backend);
+  registry.register(plugin("test.one"));
+  registry.register(plugin("test.two"));
+  assert.deepEqual(plain(registry.list()).map((p) => [(p as { manifest: { id: string } }).manifest.id, (p as { enabled: boolean }).enabled]), [["test.one", false], ["test.two", true]]);
+  assert.equal(registry.isEnabled("bujo.bulk-delete"), false);
+  assert.equal(first.plugins.manifest.KINDS.includes("selectActions"), false);
+  assert.equal(first.plugins.manifest.KINDS.includes("entryActions"), false);
+  assert.equal(first.plugins.manifest.KINDS.includes("entryGestures"), false);
+});
+
 test("logNudges items need a number order and an onOpen or onApplied function", () => {
   const { plugins } = load();
   const bad = [
@@ -173,15 +186,6 @@ test("logNudges items need a number order and an onOpen or onApplied function", 
   for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { logNudges: [item] } }).manifest).length > 0, JSON.stringify(item));
   for (const item of [{ id: "a", order: 1, onOpen: run }, { id: "b", order: 2, onApplied: run }, { id: "c", order: 3, onOpen: run, onApplied: run }]) {
     assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { logNudges: [item] } }).manifest)), []);
-  }
-});
-
-test("suggestions items need a kind of tag or date and an options function", () => {
-  const { plugins } = load();
-  const bad = [{ id: "s", options: run }, { id: "s", kind: "word", options: run }, { id: "s", kind: "tag" }, { id: "s", kind: "date", options: "no" }];
-  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { suggestions: [item] } }).manifest).length > 0, JSON.stringify(item));
-  for (const kind of ["tag", "date"]) {
-    assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { suggestions: [{ id: "s", kind, options: run }] } }).manifest)), []);
   }
 });
 
@@ -213,24 +217,6 @@ test("notebookActions items need an order, a label, a testid and a run function"
   const bad = [{ ...ok, order: "10" }, { ...ok, order: undefined }, { ...ok, label: " " }, { ...ok, label: undefined }, { ...ok, testid: undefined }, { ...ok, run: "no" }, { ...ok, run: undefined }];
   for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { notebookActions: [item] } }).manifest).length > 0, JSON.stringify(item));
   assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { notebookActions: [ok] } }).manifest)), []);
-});
-
-test("selectActions items need an order, a label, a testid and a run function", () => {
-  const { plugins } = load();
-  const ok = { id: "a", order: 10, label: "Delete", testid: "select-delete", run };
-  const bad = [{ ...ok, order: "10" }, { ...ok, order: undefined }, { ...ok, label: " " }, { ...ok, label: undefined }, { ...ok, testid: " " }, { ...ok, run: "no" }, { ...ok, run: undefined }];
-  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { selectActions: [item] } }).manifest).length > 0, JSON.stringify(item));
-  assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { selectActions: [ok] } }).manifest)), []);
-});
-
-test("entryActions items need the same fields, and hint and when are functions when given", () => {
-  const { plugins } = load();
-  const ok = { id: "a", order: 10, label: "Collection", testid: "collection-toggle", run };
-  const bad = [{ ...ok, order: undefined }, { ...ok, label: undefined }, { ...ok, testid: undefined }, { ...ok, run: undefined }, { ...ok, hint: "text" }, { ...ok, when: true }];
-  for (const item of bad) assert.ok(plugins.manifest.problems(plugin("test.bad", { contributes: { entryActions: [item] } }).manifest).length > 0, JSON.stringify(item));
-  for (const item of [ok, { ...ok, hint: run, when: run }]) {
-    assert.deepEqual(plain(plugins.manifest.problems(plugin("test.ok", { contributes: { entryActions: [item] } }).manifest)), []);
-  }
 });
 
 test("settings and cues contributions are checked, and listed from enabled plugins only", () => {

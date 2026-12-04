@@ -2,7 +2,7 @@
  * The notebook index screen: every known notebook page, ascending by number, opened in place of the Notes list (the same open and
  * back pattern as the collection page). It reads GET /api/index each time it opens (or the pages handlers.read gives, for one notebook), keeps its own state, and hands a tapped row to
  * the host (handlers.onOpen), which knows how to show a day, a month log, the future log or a collection. A failed read shows the
- * quiet error or offline note. Needs ak-dom.js, index/*, log/api.js and log/outbox/model.js (the offline check).
+ * quiet error or offline note. Needs ak-dom.js, index/*, log/api.js and log/offline.js (the offline check).
  */
 (function () {
   'use strict';
@@ -37,7 +37,7 @@
       state.status = 'ready';
       draw();
     }, function (error) {
-      state.status = L.outbox.model.isNetworkMiss(error, navigator.onLine) ? 'offline' : 'error';
+      state.status = L.offline.isNetworkMiss(error, navigator.onLine) ? 'offline' : 'error';
       draw();
     });
   }

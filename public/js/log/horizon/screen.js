@@ -1,9 +1,9 @@
 /*
  * Render functions of the Month and Future views: the head row, and the bodies (a month's calendar page, a month's tasks page, three
  * month buckets of the Future Log). They build nodes and call back, they never fetch. Needs ak-dom.js, copy.js, dates.js, glyph.js,
- * view.js (cards and the add row) and horizon/model.js.
- * monthHead(ctx): month, atHome, locked, around { prev, next } (booleans), nav { turn(direction), home() }.
- * futureHead(ctx): locked, around { prev, next } (booleans), nav { turn(direction) }.
+ * view.js (the cards) and horizon/model.js.
+ * monthHead(ctx): month, atHome, around { prev, next } (booleans), nav { turn(direction), home() }.
+ * futureHead(ctx): around { prev, next } (booleans), nav { turn(direction) }.
  * monthBody(ctx): entries, today, actions (as in view.js), month, part ('calendar' | 'tasks').
  * futureBody(ctx): entries, today, actions, page (0 or 1).
  */
@@ -14,13 +14,13 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.horizon = L.horizon || {};
 
-  /** An arrow of the head row (prefix names its test id: month-prev, future-next). It is off at the ends and while selecting or typing. */
+  /** An arrow of the head row (prefix names its test id: month-prev, future-next). It is off at the ends. */
   function arrow(direction, ctx, prefix) {
     var next = direction === 'next';
     return h('button', {
       class: 'page-arrow', type: 'button', 'data-testid': prefix + (next ? '-next' : '-prev'),
       'aria-label': next ? L.copy.pages.next : L.copy.pages.prev,
-      disabled: !ctx.around[direction] || ctx.locked,
+      disabled: !ctx.around[direction],
       onclick: function () { ctx.nav.turn(direction); }
     }, L.glyph.use(next ? 'g-chev-right' : 'g-chev-left', { width: 20, height: 20, viewBox: '0 0 24 24' }));
   }
@@ -30,7 +30,7 @@
     if (ctx.atHome) return null;
     return h('button', {
       class: 'page-today-jump', type: 'button', 'data-testid': 'month-jump', 'aria-label': L.copy.horizon.thisMonthLabel,
-      disabled: ctx.locked, onclick: ctx.nav.home
+      onclick: ctx.nav.home
     }, L.copy.horizon.thisMonth);
   }
 
@@ -81,13 +81,12 @@
     return h('div', { class: 'month-calendar', 'data-testid': 'month-calendar' }, days.map(function (day) { return calendarDay(day, ctx); }));
   }
 
-  /** The tasks page of a month: its month tasks (and the traces of moves out of them), then the add row (not while selecting). */
+  /** The tasks page of a month: its month tasks, and the traces of moves out of them. */
   function tasksPage(ctx) {
     return h('section', { class: 'horizon-section horizon-tasks', 'data-testid': 'month-tasks' },
       h('h3', { class: 'horizon-label' }, L.copy.horizon.monthTasks),
       cards(L.horizon.model.monthCards(ctx.entries, ctx.month), ctx),
-      L.view.traceList(L.horizon.model.monthTraces(ctx.entries, ctx.month)),
-      ctx.actions.select.on() ? null : L.view.addRow(ctx.actions.add));
+      L.view.traceList(L.horizon.model.monthTraces(ctx.entries, ctx.month)));
   }
 
   /** The body of the Month view: the calendar page or the tasks page of the month on screen. */
@@ -103,13 +102,10 @@
       any ? [cards(item.cards, ctx), L.view.traceList(item.traces)] : empty(L.copy.horizon.bucketEmpty));
   }
 
-  /** The body of the Future view: the three month buckets of the open page, then one add row at the end. */
+  /** The body of the Future view: the three month buckets of the open page. */
   function futureBody(ctx) {
     var page = L.horizon.model.futurePages(ctx.entries, ctx.today)[ctx.page || 0];
-    return [
-      page.map(function (item) { return bucket(item, ctx); }),
-      ctx.actions.select.on() ? null : L.view.addRow(ctx.actions.add)
-    ];
+    return page.map(function (item) { return bucket(item, ctx); });
   }
 
   L.horizon.screen = { monthHead: monthHead, futureHead: futureHead, monthBody: monthBody, futureBody: futureBody };

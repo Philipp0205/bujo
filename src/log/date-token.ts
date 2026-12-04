@@ -1,6 +1,5 @@
 /**
- * Written dates in an entry line ("@morgen", "@mo", "@23.11."). The canonical reader: public/js/log/date-token.js is its
- * browser twin and must behave the same (test/log-markup.test.ts runs both over one corpus). Pure: `today` is passed in.
+ * Written dates in an entry line ("@morgen", "@mo", "@23.11."). Pure: `today` is passed in.
  *
  * Grammar of a date word (case-insensitive, no spaces):
  *   @heute, @morgen, @übermorgen (also @uebermorgen)   today, +1 day, +2 days

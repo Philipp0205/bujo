@@ -40,6 +40,12 @@ async function seed(page: Page, data: { date: string; title: string; horizon?: s
   return (await response.json()).entry.id as string;
 }
 
+/** Moves an entry through the API (PATCH), the way the app keeps its id; a trace is left on the old page when asked. */
+async function moveEntry(page: Page, id: string, data: Record<string, unknown>): Promise<void> {
+  const response = await page.request.patch(`${app.baseUrl}/api/entries/${id}`, { data });
+  expect(response.status()).toBe(200);
+}
+
 /** A fake collection through the API. Resolves with its id. */
 async function seedCollection(page: Page, name: string): Promise<string> {
   const response = await page.request.post(`${app.baseUrl}/api/collections`, { data: { name } });
@@ -62,13 +68,8 @@ const switcher = (page: Page) => page.getByTestId("view-switcher");
 const tab = (page: Page, name: "future" | "month" | "daily") => page.getByTestId(`view-${name}`);
 const live = (page: Page, text: string) => page.locator(".paper-row:not(.paper-trace)", { hasText: text });
 const traceRows = (page: Page) => page.getByTestId("trace-row");
-const marker = (page: Page) => page.getByTestId("type-marker");
-const chooser = (page: Page) => page.getByTestId("type-chooser");
-const move = (page: Page) => page.getByTestId("move-chooser");
-const title = (page: Page) => page.getByRole("textbox", { name: "Entry title" });
-const dest = (page: Page, key: string) => move(page).locator(`[data-dest="${key}"]`);
 
-/** Opens the log (or a link into it) and waits until its scripts are wired, so a tap is heard. */
+/** Opens the log (or a link into it) and waits until its view switcher is there. */
 async function openLog(page: Page, query = ""): Promise<void> {
   const url = `${app.baseUrl}/${query}`;
   for (let attempt = 0; ; attempt++) {
@@ -80,7 +81,6 @@ async function openLog(page: Page, query = ""): Promise<void> {
     }
   }
   await expect(switcher(page)).toBeVisible();
-  await page.waitForFunction(() => !!document.querySelector(".paper-add, .month-calendar"));
 }
 
 /** Turns from the open month's calendar page to its tasks page. */
@@ -89,61 +89,11 @@ async function toTasks(page: Page): Promise<void> {
   await expect(page.getByTestId("month-tasks")).toBeVisible();
 }
 
-/** Taps the row of an entry, then the marker and a type in the type chooser: the move chooser is open after it. */
-async function chooseMove(page: Page, text: string, type: "migrated" | "scheduled"): Promise<void> {
-  await live(page, text).click();
-  await expect(title(page)).toBeFocused();
-  await marker(page).click();
-  await chooser(page).locator(`.type-option[data-type="${type}"]`).click();
-  await expect(move(page)).toBeVisible();
-  await expect(title(page)).toBeFocused();
-}
-
-test("Moved on a saved entry offers the next monthly log and a collection, nothing else", async ({ page }) => {
-  await seed(page, { date: day(0), title: "Chooser Probe" });
-  await openLog(page);
-  await chooseMove(page, "Chooser Probe", "migrated");
-
-  await expect(move(page)).toHaveAttribute("data-kind", "migrate");
-  await expect(chooser(page)).toHaveCount(0);
-  await expect(dest(page, `month:${month(1)}`)).toHaveText("Next monthly log");
-  await expect(move(page).getByTestId("move-collection")).toHaveText("A collection");
-  await expect(move(page).locator("button")).toHaveCount(2);
-  await expect(move(page).getByTestId("move-date")).toHaveCount(0);
-  await expect(move(page).locator(".move-chip")).toHaveCount(0);
-
-  // Escape closes the chooser first and leaves the sheet and the entry as they were.
-  await page.keyboard.press("Escape");
-  await expect(move(page)).toHaveCount(0);
-  await expect(page.getByTestId("edit-sheet")).toBeVisible();
-  expect(await entryOf(page, "Chooser Probe")).toMatchObject({ date: day(0), horizon: "day", type: "task" });
-  expect((await stored(page)).traces).toHaveLength(0);
-});
-
-test("Scheduled offers the future-log months and an optional date, no day shortcuts", async ({ page }) => {
-  await seed(page, { date: day(-1), title: "Schedule Probe" });
-  await openLog(page, `?day=${day(-1)}`);
-  await chooseMove(page, "Schedule Probe", "scheduled");
-
-  await expect(move(page)).toHaveAttribute("data-kind", "schedule");
-  await expect(move(page).locator(".move-chip")).toHaveCount(5);
-  await expect(dest(page, `month:${month(0)}`)).toHaveCount(0);
-  await expect(dest(page, `month:${month(1)}`)).toBeVisible();
-  await expect(move(page).getByTestId("move-date")).toBeVisible();
-  await expect(move(page).getByTestId("move-date")).toHaveAttribute("min", day(1));
-  for (const word of ["Today", "Next day", "This day", "This month", "Next monthly log"]) {
-    await expect(move(page).getByRole("button", { name: word, exact: true })).toHaveCount(0);
-  }
-  await expect(dest(page, "here")).toHaveCount(0);
-});
-
-test("migrate to the next monthly log: a month-task there (not a future item), a > trace on the day, the same id", async ({ page }) => {
+test("a task moved to the next monthly log: a month-task there (not a future item), a > trace on the day, the same id", async ({ page }) => {
   const id = await seed(page, { date: day(0), title: "Weiter in den Monat" });
+  await moveEntry(page, id, { date: lastDay(1), horizon: "month-task", trace: "migrated" });
   await openLog(page);
-  await chooseMove(page, "Weiter in den Monat", "migrated");
-  await dest(page, `month:${month(1)}`).click();
 
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
   await expect(live(page, "Weiter in den Monat")).toHaveCount(0);
   await expect(traceRows(page)).toHaveCount(1);
   await expect(traceRows(page).first()).toHaveText("Weiter in den Monat");
@@ -155,10 +105,6 @@ test("migrate to the next monthly log: a month-task there (not a future item), a
   expect(now.entries[0]).toMatchObject({ date: lastDay(1), horizon: "month-task", type: "task", onPaper: false });
   expect(now.traces).toMatchObject([{ entryId: id, date: day(0), horizon: "day", kind: "migrated", title: "Weiter in den Monat" }]);
 
-  await page.reload();
-  await expect(traceRows(page)).toHaveCount(1);
-  await expect(live(page, "Weiter in den Monat")).toHaveCount(0);
-
   await page.goto(`${app.baseUrl}/?view=month&month=${month(1)}`);
   await expect(switcher(page)).toBeVisible();
   await toTasks(page);
@@ -168,33 +114,25 @@ test("migrate to the next monthly log: a month-task there (not a future item), a
 });
 
 test("a trace is no entry: no toggle, no tap target, and a tap on it opens nothing", async ({ page }) => {
-  await seed(page, { date: day(0), title: "Nur eine Spur" });
+  const id = await seed(page, { date: day(0), title: "Nur eine Spur" });
+  await moveEntry(page, id, { date: lastDay(1), horizon: "month-task", trace: "migrated" });
   await openLog(page);
-  await chooseMove(page, "Nur eine Spur", "migrated");
-  await dest(page, `month:${month(1)}`).click();
   await expect(traceRows(page)).toHaveCount(1);
 
   await expect(traceRows(page).getByTestId("toggle-done")).toHaveCount(0);
   await expect(traceRows(page).locator("button")).toHaveCount(0);
   await traceRows(page).first().click();
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const opacity = await traceRows(page).first().evaluate((node) => getComputedStyle(node).opacity);
   expect(Number(opacity)).toBeLessThan(1);
 });
 
-test("migrate into a collection: the entry is a task there, the day shows a > trace and no live entry, the same id", async ({ page }) => {
+test("an entry filed on a collection is a task there, the day shows a > trace and no live entry, the same id", async ({ page }) => {
   const collection = await seedCollection(page, "Bücher");
-  const id = await seed(page, { date: day(0), title: "Ins Regal", type: "scheduled" });
+  const id = await seed(page, { date: day(0), title: "Ins Regal" });
+  await moveEntry(page, id, { collectionId: collection, trace: "migrated" });
   await openLog(page);
-  await live(page, "Ins Regal").click();
-  await marker(page).click();
-  await chooser(page).locator('.type-option[data-type="migrated"]').click();
-  await move(page).getByTestId("move-collection").click();
-  await expect(move(page)).toHaveCount(0);
-  await expect(page.getByTestId("collection-chooser")).toBeVisible();
-  await page.getByTestId("collection-choice").filter({ hasText: "Bücher" }).click();
 
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
   await expect(live(page, "Ins Regal")).toHaveCount(0);
   await expect(traceRows(page)).toHaveCount(1);
   await expect(traceRows(page).first()).toHaveAttribute("data-trace", "migrated");
@@ -204,19 +142,13 @@ test("migrate into a collection: the entry is a task there, the day shows a > tr
   const filed = await page.request.get(`${app.baseUrl}/api/entries?collection=${collection}`);
   expect(filed.status()).toBe(200);
   expect((await filed.json()).entries).toMatchObject([{ id, type: "task", collectionId: collection }]);
-
-  await page.reload();
-  await expect(traceRows(page)).toHaveCount(1);
-  await expect(live(page, "Ins Regal")).toHaveCount(0);
 });
 
-test("migrate month to the next month: the item moves, and the month it left keeps a trace", async ({ page }) => {
+test("a month task moved to the next month: the item moves, and the month it left keeps a trace", async ({ page }) => {
   const id = await seed(page, { date: lastDay(0), title: "Monatsumzug", horizon: "month-task" });
+  await moveEntry(page, id, { date: lastDay(1), horizon: "month-task", trace: "migrated" });
   await openLog(page, "?view=month");
   await toTasks(page);
-  await expect(live(page, "Monatsumzug")).toBeVisible();
-  await chooseMove(page, "Monatsumzug", "migrated");
-  await dest(page, `month:${month(1)}`).click();
 
   const tasks = page.getByTestId("month-tasks");
   await expect(tasks.getByTestId("trace-row")).toHaveCount(1);
@@ -226,20 +158,10 @@ test("migrate month to the next month: the item moves, and the month it left kee
   expect(now.traces).toMatchObject([{ entryId: id, date: lastDay(0), horizon: "month-task", kind: "migrated" }]);
 });
 
-test("the next monthly log is not offered to an entry that is in it already", async ({ page }) => {
-  await seed(page, { date: lastDay(1), title: "Schon im Folgemonat", horizon: "month-task" });
-  await openLog(page, `?view=month&month=${month(1)}`);
-  await toTasks(page);
-  await chooseMove(page, "Schon im Folgemonat", "migrated");
-  await expect(dest(page, `month:${month(1)}`)).toHaveCount(0);
-  await expect(move(page).getByTestId("move-collection")).toBeVisible();
-});
-
-test("schedule to a future month: it stays a task there, the Future view lists it, and the trace on the day is a <", async ({ page }) => {
+test("a task scheduled to a future month: it stays a task there, the Future view lists it, and the trace on the day is a <", async ({ page }) => {
   const id = await seed(page, { date: day(0), title: "Später planen" });
+  await moveEntry(page, id, { date: lastDay(4), horizon: "future", trace: "scheduled" });
   await openLog(page);
-  await chooseMove(page, "Später planen", "scheduled");
-  await dest(page, `month:${month(4)}`).click();
 
   await expect(traceRows(page)).toHaveCount(1);
   await expect(traceRows(page).first()).toHaveAttribute("data-trace", "scheduled");
@@ -251,11 +173,10 @@ test("schedule to a future month: it stays a task there, the Future view lists i
   await expect(page.getByTestId("future-bucket").nth(1).locator(".paper-row:not(.paper-trace)", { hasText: "Später planen" })).toHaveCount(1);
 });
 
-test("schedule to a date: a scheduled entry on that day and a < trace on the old one", async ({ page }) => {
+test("a task scheduled to a date: a scheduled entry on that day and a < trace on the old one", async ({ page }) => {
   const id = await seed(page, { date: day(0), title: "Termin setzen" });
+  await moveEntry(page, id, { date: day(3), type: "scheduled", trace: "scheduled" });
   await openLog(page);
-  await chooseMove(page, "Termin setzen", "scheduled");
-  await move(page).getByTestId("move-date").fill(day(3));
 
   await expect(traceRows(page)).toHaveCount(1);
   await expect(traceRows(page).first()).toHaveAttribute("data-trace", "scheduled");
@@ -265,66 +186,14 @@ test("schedule to a date: a scheduled entry on that day and a < trace on the old
   expect(now.traces).toMatchObject([{ entryId: id, date: day(0), kind: "scheduled" }]);
 });
 
-test("a written @month in the title preselects its month in the schedule chooser, and nothing is filed twice", async ({ page }) => {
-  await seed(page, { date: day(0), title: "Token Probe" });
-  await openLog(page);
-  await live(page, "Token Probe").click();
-  await expect(title(page)).toBeFocused();
-  await page.keyboard.type(` @${month(2).slice(5, 7)}.${month(2).slice(0, 4)}`);
-  await marker(page).click();
-  await chooser(page).locator('.type-option[data-type="scheduled"]').click();
-
-  await expect(dest(page, `month:${month(2)}`)).toHaveAttribute("aria-pressed", "true");
-  await expect(title(page)).toHaveValue("Token Probe");
-  await dest(page, `month:${month(2)}`).click();
-  await expect(traceRows(page)).toHaveCount(1);
-  const now = await stored(page);
-  expect(now.entries).toHaveLength(1);
-  expect(now.entries[0]).toMatchObject({ title: "Token Probe", date: lastDay(2), horizon: "future" });
-  expect(now.traces).toHaveLength(1);
-});
-
-test("offline, a move is queued with its trace shown, and the server holds both once the device is back", async ({ page }) => {
-  const id = await seed(page, { date: day(0), title: "Offline weiter" });
-  await openLog(page);
-  await page.context().setOffline(true);
-  await chooseMove(page, "Offline weiter", "migrated");
-  await dest(page, `month:${month(1)}`).click();
-
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
-  await expect(traceRows(page)).toHaveCount(1);
-  await expect(live(page, "Offline weiter")).toHaveCount(0);
-
-  await page.context().setOffline(false);
-  await expect.poll(async () => (await stored(page)).traces.length).toBe(1);
-  const now = await stored(page);
-  expect(now.entries.find((entry) => entry.id === id)).toMatchObject({ date: lastDay(1), horizon: "month-task" });
-  expect(now.traces[0]).toMatchObject({ entryId: id, date: day(0), kind: "migrated" });
-  await expect(traceRows(page)).toHaveCount(1);
-});
-
 test("an entry scheduled to a day beyond the loaded days is on that day's log, and the old page keeps its trace", async ({ page }) => {
   const id = await seed(page, { date: day(0), title: "Weit weg" });
+  await moveEntry(page, id, { date: day(12), type: "scheduled", trace: "scheduled" });
   await openLog(page);
-  await chooseMove(page, "Weit weg", "scheduled");
-  await move(page).getByTestId("move-date").fill(day(12));
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
   await expect(traceRows(page)).toHaveCount(1);
   await expect(traceRows(page).first()).toHaveText("Weit weg");
 
-  // Straight after the move, and again after another tab and back (which reads the log again), the next arrow reaches the new day.
-  await expect(page.getByTestId("page-next")).toBeEnabled();
-  await page.getByRole("navigation", { name: "Main" }).getByText("Notes").click();
-  await page.getByRole("navigation", { name: "Main" }).getByText("Daily log").click();
-  await expect(switcher(page)).toBeVisible();
-  await expect(page.getByTestId("page-next")).toBeEnabled();
-  await page.getByTestId("page-next").click();
-  await expect(page.getByTestId("page-body")).toHaveAttribute("data-date", day(12));
-  await expect(live(page, "Weit weg")).toHaveCount(1);
-
-  // After a reload the day picker reaches it too: its day carries a mark and opens the page.
-  await page.goto(app.baseUrl);
-  await expect(switcher(page)).toBeVisible();
+  // A fresh load of the log: the day picker reaches the far day, its day carries a mark and opens the page.
   await page.getByTestId("page-date").click();
   await page.locator(`[data-testid="picker-day"][data-date="${day(12)}"]`).click();
   await expect(page.getByTestId("page-body")).toHaveAttribute("data-date", day(12));
@@ -335,22 +204,17 @@ test("an entry scheduled to a day beyond the loaded days is on that day's log, a
 });
 
 test("moving back to the old day takes its trace away", async ({ page }) => {
-  await seed(page, { date: day(0), title: "Hin und zurück" });
+  const id = await seed(page, { date: day(0), title: "Hin und zurück" });
+  await moveEntry(page, id, { date: day(1), type: "scheduled", trace: "scheduled" });
   await openLog(page);
-  await chooseMove(page, "Hin und zurück", "scheduled");
-  await move(page).getByTestId("move-date").fill(day(1));
   await expect(traceRows(page)).toHaveCount(1);
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
+  expect((await stored(page)).traces.map((trace) => trace.date)).toContain(day(0));
 
+  await moveEntry(page, id, { date: day(0), type: "scheduled", trace: "scheduled" });
   await openLog(page, `?day=${day(1)}`);
-  await live(page, "Hin und zurück").click();
-  await marker(page).click();
-  await chooser(page).locator('.type-option[data-type="scheduled"]').click();
-  await move(page).getByTestId("move-date").fill(day(0));
-  await expect(page.getByTestId("edit-sheet")).toBeHidden();
-
-  await expect.poll(async () => (await stored(page)).traces.map((trace) => trace.date)).toContain(day(1));
+  await expect(traceRows(page)).toHaveCount(1);
   const now = await stored(page);
   expect(now.entries[0]).toMatchObject({ date: day(0) });
   expect(now.traces.some((trace) => trace.date === day(0))).toBe(false);
+  expect(now.traces.map((trace) => trace.date)).toContain(day(1));
 });

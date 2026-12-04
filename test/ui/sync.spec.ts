@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openDetails, pinClock, pinnedDay, useBujo } from "./harness.ts";
+import { pinClock, pinnedDay, useBujo } from "./harness.ts";
 
 const app = useBujo({ sync: true });
 
@@ -47,32 +47,30 @@ test("a failed push shows an error dot, the reason and Retry sync in the sheet, 
   await page.goto(app.baseUrl);
   await expect(row(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "error", { timeout: 10_000 });
   await expect(dot(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "error");
-  await openDetails(page, "Schlüssel abholen");
-  const sheet = page.getByRole("dialog");
+  await row(page, "Schlüssel abholen").click();
+  const sheet = page.getByTestId("sync-sheet");
   await expect(sheet.getByTestId("sync-line")).toContainText("Sync failed");
   await expect(sheet.getByTestId("sync-reason")).toContainText("same moment");
   await expect(sheet.getByTestId("sync-reason")).not.toContainText("http");
 
   app.fake.switches.conflictOnPut = false;
   await sheet.getByRole("button", { name: "Retry sync" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(sheet).toHaveCount(0);
   await expect(row(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
 
-  await openDetails(page, "Schlüssel abholen");
-  await expect(page.getByRole("dialog").getByTestId("sync-reason")).toHaveCount(0);
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Retry sync" })).toHaveCount(0);
+  await row(page, "Schlüssel abholen").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("no Retry sync button for a synced entry or a note", async ({ page }) => {
+test("a tap on a synced entry or a note opens no sync sheet", async ({ page }) => {
   await create(page, "task", "Alles gut");
   await create(page, "note", "Nur lokal hier");
   await page.goto(app.baseUrl);
   await expect(row(page, "Alles gut")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
 
   for (const title of ["Alles gut", "Nur lokal hier"]) {
-    await openDetails(page, title);
-    await expect(page.getByRole("dialog").getByRole("button", { name: "Retry sync" })).toHaveCount(0);
-    await page.keyboard.press("Escape");
+    await row(page, title).click();
+    await expect(page.getByTestId("sync-sheet")).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
 });
@@ -98,14 +96,14 @@ test("a failed event push shows the event reason and Retry sync, and a retry end
   await page.goto(app.baseUrl);
   await expect(row(page, "Elternabend")).toHaveAttribute("data-sync", "error", { timeout: 10_000 });
 
-  await openDetails(page, "Elternabend");
-  const sheet = page.getByRole("dialog");
+  await row(page, "Elternabend").click();
+  const sheet = page.getByTestId("sync-sheet");
   await expect(sheet.getByTestId("sync-reason")).toContainText("changed this event at the same moment");
   await expect(sheet.getByTestId("sync-reason")).not.toContainText("http");
 
   app.fake.switches.conflictOnPut = false;
   await sheet.getByRole("button", { name: "Retry sync" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(sheet).toHaveCount(0);
   await expect(row(page, "Elternabend")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
 });
 

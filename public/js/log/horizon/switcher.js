@@ -1,7 +1,7 @@
 /*
  * The view switcher: "Future | Month | Daily" in a quiet row above the date row. The view on screen wears a pen underline (drawn by the
  * ink decorator). It builds nodes and calls back. Needs ak-dom.js, copy.js and plugins/views.js.
- * switcher(ctx): view ('future' | 'month' | 'daily'), locked (selecting or editing: the buttons are off), onPick(view).
+ * switcher(ctx): view ('future' | 'month' | 'daily'), onPick(view).
  */
 (function () {
   'use strict';
@@ -22,7 +22,7 @@
     var on = ctx.view === name;
     return h('button', {
       class: 'view-tab', type: 'button', 'data-testid': 'view-' + name, 'aria-pressed': on ? 'true' : 'false',
-      disabled: ctx.locked, onclick: function () { if (!on) ctx.onPick(name); }
+      onclick: function () { if (!on) ctx.onPick(name); }
     }, item.label);
   }
 

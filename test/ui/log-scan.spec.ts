@@ -60,8 +60,9 @@ test("the header of the log has no camera and no settings icon, and the bar has 
   await expect(page.locator("[data-action=scan]")).toHaveCount(0);
   await expect(page.locator(".paper-head [data-nav=settings]")).toHaveCount(0);
   await expect(page.locator(".paper-head").getByText("Scan a page")).toHaveCount(0);
-  // Nothing is left to write down, so the header has no button at all.
-  await expect(page.locator(".paper-head button")).toHaveCount(0);
+  // The only header button is the Inbox.
+  await expect(page.locator(".paper-head button")).toHaveCount(1);
+  await expect(page.locator(".paper-head [data-testid=inbox-open]")).toHaveCount(1);
 
   for (const path of ["/", "/notes", "/settings"]) {
     await page.goto(`${app.baseUrl}${path}`);
@@ -93,12 +94,12 @@ test("the header of the log has no camera and no settings icon, and the bar has 
   expect(Math.abs(camera.y - rapid.y)).toBeLessThan(1);
 });
 
-test("the Not on paper button stays in the header, and the header still has no camera", async ({ page }) => {
+test("the Inbox button stays in the header, and the header still has no camera", async ({ page }) => {
   await seed(page, [{ date: day(0), type: "task", title: "Noch nicht auf Papier" }]);
   await page.goto(app.baseUrl);
-  const paper = page.getByTestId("not-on-paper-open");
+  const paper = page.getByTestId("inbox-open");
   await expect(paper).toBeVisible();
-  await expect(page.locator(".paper-head [data-testid=not-on-paper-open]")).toHaveCount(1);
+  await expect(page.locator(".paper-head [data-testid=inbox-open]")).toHaveCount(1);
   await expect(page.locator("[data-action=scan]")).toHaveCount(0);
   await expect(page.locator(".paper-head").getByText("Scan a page")).toHaveCount(0);
   const [title, todo] = await Promise.all([page.locator(".paper-head h1").boundingBox(), paper.boundingBox()]);

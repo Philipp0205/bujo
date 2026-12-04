@@ -25,13 +25,6 @@
     });
   }
 
-  /** Every open daily task from a day before `day`, however old (the server has no day cap for this one). */
-  function listOpenBefore(day) {
-    return call('GET', '/api/entries?openBefore=' + day).then(function (body) {
-      return body.entries;
-    });
-  }
-
   /** The entries from one day to another that are not on paper yet (the server filters), both days included. */
   function listNotOnPaper(from, to) {
     return call('GET', '/api/entries?from=' + from + '&to=' + to + '&onPaper=0').then(function (body) {
@@ -150,37 +143,11 @@
     });
   }
 
-  /** The tags in use, newest first: [{ tag, count, lastUsed }]. Feeds the autocomplete. */
-  function listTags() {
-    return call('GET', '/api/tags').then(function (body) {
-      return body.tags;
-    });
-  }
-
   /** Removes an entry from the log (never from Nextcloud). Resolves with the entries left in its day. */
   function remove(id) {
     return call('DELETE', '/api/entries/' + encodeURIComponent(id)).then(function (body) {
       return body.entries;
     });
-  }
-
-  /** Swaps an entry with its neighbour in the day ('up' or 'down'). Resolves with the day in its new order. */
-  function move(id, direction) {
-    return call('POST', '/api/entries/' + encodeURIComponent(id) + '/move', { direction: direction }).then(function (body) {
-      return body.entries;
-    });
-  }
-
-  /** Puts the named entries of one day (slot { date, horizon }) in the order of ids, in the places they held. Resolves with the day in its new order. */
-  function reorder(slot, ids) {
-    return call('POST', '/api/entries/order', { date: slot.date, horizon: slot.horizon, ids: ids }).then(function (body) {
-      return body.entries;
-    });
-  }
-
-  /** Adds a task as a new last line of a free-form note and takes it off the log. Resolves with { note, entries } (the note, the task's old day). */
-  function fileIntoNote(id, noteId) {
-    return call('POST', '/api/entries/' + encodeURIComponent(id) + '/into-note', { noteId: noteId });
   }
 
   /** Asks the server to push an entry again after a failed sync. Resolves with the entry as it is now (pending). */
@@ -216,5 +183,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listOpenBefore: listOpenBefore, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, listTags: listTags, create: create, update: update, remove: remove, fileIntoNote: fileIntoNote, move: move, reorder: reorder, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

@@ -1,5 +1,5 @@
 /*
- * Pure model of the Future and Month views: which months they cover, the range they read, where a new line goes, and how entries group
+ * Pure model of the Future and Month views: which months they cover, the range they read, and how entries group
  * under a month. No DOM, no fetch, no strings to show. Needs dates.js, days.js and pages/model.js (shiftMonth).
  *
  * The three views are 'future', 'month' and 'daily'. Future and Month share one read: the first day of this month through the end
@@ -44,16 +44,6 @@
   function readMonth(text, today) {
     if (typeof text !== 'string' || !MONTH.test(text)) return null;
     return futureMonths(today).indexOf(text) >= 0 ? text : null;
-  }
-
-  /** Where a new line goes while a view is open: { date, horizon }. Month files under the month on screen (a month-task this month, a
-   * future item later). Future files under the month after this one on its first page, else under the first month of the open page;
-   * a written @month or the Date key can change either. */
-  function slotOf(view, month, today, page) {
-    var here = L.pages.model.monthOf(today);
-    var target = month;
-    if (view === 'future') target = page ? futureMonths(today)[page * FUTURE_PER_PAGE] : L.pages.model.shiftMonth(here, 1);
-    return { date: lastDay(target), horizon: target <= here ? 'month-task' : 'future' };
   }
 
   /** Every day of a month in date order: [{ date, entries, traces }]. The paper calendar writes out all of them, so a day with nothing on it is listed too.
@@ -114,7 +104,7 @@
 
   L.horizon.model = {
     VIEWS: VIEWS, isView: isView, futureMonths: futureMonths, span: span, lastDay: lastDay, readMonth: readMonth,
-    slotOf: slotOf, monthDays: monthDays, monthPages: monthPages, monthStep: monthStep, monthCards: monthCards, monthTraces: monthTraces,
+    monthDays: monthDays, monthPages: monthPages, monthStep: monthStep, monthCards: monthCards, monthTraces: monthTraces,
     buckets: buckets, futurePages: futurePages, futureStep: futureStep
   };
 })();

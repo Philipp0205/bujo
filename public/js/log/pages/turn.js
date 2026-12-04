@@ -2,7 +2,7 @@
  * The page turn by swipe: a swipe left shows the next page, a swipe right the previous one. A clear gesture only: far enough, mostly
  * horizontal, and not from the left screen edge (that is the phone's own Back). A vertical move is a scroll. A swipe that turns a page
  * eats the click that follows it, so it never also starts a line. Mouse and touch both work (pointer events). Needs the DOM and feel/feedback.js (the page turn cue).
- * The split with the row swipe (js/log/move/swipe.js): a swipe that begins on a row is the row gesture, any other start is a page turn.
+ * A swipe that begins on a row does nothing (rows have no gestures), any other start is a page turn.
  * options: root (the page node), active() true while turning is allowed, onTurn('next' | 'prev').
  */
 (function () {
@@ -20,7 +20,7 @@
   var start = null;
   var swallowUntil = 0;
 
-  /** A pointer went down off a row, away from the screen edge: a turn may begin. A row start belongs to the done swipe. */
+  /** A pointer went down off a row, away from the screen edge: a turn may begin. A row start turns nothing. */
   function onDown(event) {
     start = null;
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;

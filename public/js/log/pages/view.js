@@ -2,7 +2,7 @@
  * Render functions of one daily page: the date row (heading, arrows, page number), the body of rows and the edge
  * turn targets. They build nodes and call back, they never fetch and know nothing of the state. Needs ak-dom.js, copy.js, dates.js,
  * glyph.js and view.js (the Today mark). The cards of the day come in as the body.
- * page(ctx): date, ready, isToday, number, around { prev, next }, locked (selecting or editing), turn ('next' | 'prev' | null), body (nodes),
+ * page(ctx): date, ready, isToday, number, around { prev, next }, turn ('next' | 'prev' | null), body (nodes),
  *            nav { turn(direction), pick() }, switcher (the view switcher row, or nothing).
  * shell(ctx, key, headNode) is the same page around any head row: the Month and Future views use it with their own head.
  */
@@ -13,14 +13,14 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.pages = L.pages || {};
 
-  /** An arrow of the date row. It is off at the end of the notebook and while selecting. */
+  /** An arrow of the date row. It is off at the end of the notebook. */
   function arrow(direction, ctx) {
     var next = direction === 'next';
     var target = ctx.around[direction];
     return h('button', {
       class: 'page-arrow', type: 'button', 'data-testid': next ? 'page-next' : 'page-prev',
       'aria-label': next ? L.copy.pages.next : L.copy.pages.prev,
-      disabled: !target || ctx.locked,
+      disabled: !target,
       onclick: function () { ctx.nav.turn(direction); }
     }, L.glyph.use(next ? 'g-chev-right' : 'g-chev-left', { width: 20, height: 20, viewBox: '0 0 24 24' }));
   }
@@ -36,7 +36,7 @@
     return h('h2', { class: 'paper-day', 'data-date': ctx.date },
       h('button', {
         class: 'page-date', type: 'button', 'data-testid': 'page-date', title: L.copy.pages.pickDay, 'aria-haspopup': 'dialog',
-        disabled: !ctx.ready || ctx.locked, onclick: ctx.nav.pick
+        disabled: !ctx.ready, onclick: ctx.nav.pick
       }, L.dates.dayHeading(ctx.date)),
       ctx.isToday ? L.view.todayMark() : null);
   }
@@ -48,9 +48,9 @@
       h('div', { class: 'page-nav' }, arrow('prev', ctx), folio(ctx), arrow('next', ctx)));
   }
 
-  /** A strip along the side of the page that turns it with one tap. Only where a page lies that way, and never while selecting. */
+  /** A strip along the side of the page that turns it with one tap. Only where a page lies that way. */
   function edge(direction, ctx) {
-    if (!ctx.around[direction] || ctx.locked) return null;
+    if (!ctx.around[direction]) return null;
     return h('div', {
       class: 'page-edge page-edge-' + direction, 'data-testid': 'page-edge-' + direction, 'aria-hidden': 'true',
       onclick: function () { ctx.nav.turn(direction); }

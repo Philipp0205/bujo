@@ -107,7 +107,7 @@ Other endpoints: `GET /healthz`, `GET /api/backlog` (browser session only; `?sta
 
 ## Evening scan
 
-Open `/scan` (the Scan link on the backlog). Take a photo of the day page or pick one, then review one card per line: the symbol it was read as, the text, the matching open task, the list, and a due date for a `<` line. Nothing is written until you press Accept, and only included lines are written.
+Tap Scan in the tab bar (the old `/scan` page is gone). Take a photo of the day page or pick one, then review one card per line: the symbol it was read as, the text, the matching open task, the list, and a due date for a `<` line. Nothing is written until you press Accept, and only included lines are written.
 
 - `x` marks the matching open task done. `•` and `>` keep a matching task or add a new one. `<` sets a due date. `○`, `–` and lines without a symbol are never synced.
 - The page date comes from the first date line on the page, else it is the day you scanned. It is shown, not written.

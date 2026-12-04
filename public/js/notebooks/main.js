@@ -5,7 +5,7 @@
  * reads through the tab cache (the list) and a cache per notebook (the detail), and hands what only the Notes host can do to handlers:
  * onOpenCollection(collection), onOpenPage(item), onOpenView(detail, view), leaveSub() and suspended() (true while a collection page or a notebook view (the page list)
  * is drawn into the same root; leaveSub closes it). An open notebook is a Back layer, and its index subpage is a second one on top (nav/overlays.js). Needs ak-dom.js, notebooks/*, notes/model.js and notes/view.js (cards, collection rows), index/*,
- * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/outbox/model.js, notebooks/actions.js and the nav files (data cache).
+ * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/offline.js, notebooks/actions.js and the nav files (data cache).
  */
 (function () {
   'use strict';
@@ -123,7 +123,7 @@
 
   /** A failed read keeps the list that is on screen. With no connection it says so quietly; else the error note shows when there is no list. */
   function failedList(error) {
-    var offline = L.outbox.model.isNetworkMiss(error, navigator.onLine);
+    var offline = L.offline.isNetworkMiss(error, navigator.onLine);
     if (offline) state.offline = true;
     if (state.status === 'ready' && !offline) return;
     state.status = state.status === 'ready' ? 'ready' : offline ? 'offline' : 'error';
@@ -168,7 +168,7 @@
   /** A failed detail read keeps the detail on screen; with none it shows the offline or error note. */
   function failedDetail(id, error) {
     if (state.mode !== 'detail' || state.id !== id) return;
-    var offline = L.outbox.model.isNetworkMiss(error, navigator.onLine);
+    var offline = L.offline.isNetworkMiss(error, navigator.onLine);
     if (offline && state.detailStatus === 'ready') state.offline = true;
     else if (state.detailStatus !== 'ready') state.detailStatus = offline ? 'offline' : 'error';
     draw();
