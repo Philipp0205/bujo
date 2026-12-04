@@ -44,7 +44,7 @@
       B.view.noteList(cards, openNote));
   }
 
-  /** The start buttons of the active notebook: the plugins' actions (New note, New collection), in order. */
+  /** The start buttons of the active notebook: the plugins' actions (New collection), in order. */
   function startActions() {
     var ctx = { detail: state.detail, refresh: refreshDetail, openCollection: handlers.onOpenCollection };
     var items = N.actions.list([]).map(function (item) {
