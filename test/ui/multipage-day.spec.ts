@@ -52,7 +52,7 @@ async function seedPage(page: Page, date: string, titles: string[]): Promise<voi
 /** Opens the review of a photo with no date header, through the Scan tab. */
 async function scanNoHeader(page: Page, titles: string[]): Promise<void> {
   app.ocr.setLines(titles.map((title) => line("•", title, 0.9)));
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
 }
@@ -102,7 +102,7 @@ async function dayEntries(page: Page, date: string): Promise<Array<{ title: stri
 test("a dated page that is page 2 of its day files on that date after page 1, and the page can be changed", async ({ page }) => {
   await seedPage(page, day(-1), ["Alpha"]);
   app.ocr.setLines([headerLine(day(-1)), line("•", "Charlie", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date")).toHaveText(heading(day(-1)));
@@ -121,7 +121,7 @@ test("a dated page that is page 2 of its day files on that date after page 1, an
 test("a dated page saved with its default page 2 lands after page 1", async ({ page }) => {
   await seedPage(page, day(-1), ["Alpha"]);
   app.ocr.setLines([headerLine(day(-1)), line("•", "Charlie", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await onPage(page, 2);
   await review(page).locator("[data-action=apply]").click();
@@ -168,7 +168,7 @@ test("a first scan of a day with no paper shows pages 1 to 3, defaults to page 1
 test("a rescan of a day page stays on that day, with no continuation row", async ({ page }) => {
   await seedPage(page, day(-2), ["Alpha"]);
   await seedPage(page, day(-1), ["Bravo"]);
-  await page.goto(`${app.baseUrl}/?day=${day(-2)}`);
+  await page.goto(`${app.baseUrl}/journal?day=${day(-2)}`);
   app.ocr.setLines([line("•", "Alpha", 0.9), line("•", "Zulu", 0.9)]);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("rescan-page").click()]);
   await chooser.setFiles(photo);

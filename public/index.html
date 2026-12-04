@@ -43,6 +43,9 @@
   <link rel="stylesheet" href="/css/handwriting.css">
   <link rel="stylesheet" href="/css/horizon.css">
   <link rel="stylesheet" href="/css/collections.css">
+  <link rel="stylesheet" href="/css/index.css">
+  <link rel="stylesheet" href="/css/notebooks.css">
+  <link rel="stylesheet" href="/css/open.css">
   <link rel="stylesheet" href="/css/paper-details.css">
 </head>
 <body>
@@ -80,7 +83,13 @@
     <symbol id="g-scan-page" viewBox="0 0 40 52"><rect x=".75" y=".75" width="38.5" height="50.5" rx="3" fill="#f1ece0" stroke="#d8cfbd" stroke-width="1"/><path d="M8 12h24M8 18h20M8 24h24M8 30h18M8 36h22M8 42h14" fill="none" stroke="#6f675c" stroke-width="1.1" stroke-linecap="round"/></symbol>
   </svg>
 
-  <main id="log" class="paper" aria-label="Daily Log"></main>
+  <main id="inbox" class="paper" aria-label="Inbox"></main>
+  <main id="open" class="paper" aria-label="Open" hidden></main>
+  <div id="journal" hidden>
+    <main id="log" class="paper" aria-label="Daily Log"></main>
+    <main id="notes" class="paper" aria-label="Notebook" hidden></main>
+    <main id="search" class="paper" aria-label="Search" hidden></main>
+  </div>
 
   <script src="/app-kit/theme-color.js"></script>
   <script src="/app-kit/ak-dom.js"></script>
@@ -96,7 +105,6 @@
   <script src="/js/nav/copy.js"></script>
   <script src="/js/nav/icons.js"></script>
   <script src="/js/nav/data.js"></script>
-  <script src="/js/nav/pages.js"></script>
   <script src="/js/nav/tabs.js"></script>
   <script src="/js/nav/router.js"></script>
   <script src="/js/scanq/model.js"></script>
@@ -152,14 +160,11 @@
   <script src="/js/plugins/first-party/gap.js"></script>
   <script src="/js/plugins/first-party/index.js"></script>
   <script src="/js/plugins/first-party/notes.js"></script>
-  <script src="/js/plugins/first-party/backlog.js"></script>
   <script src="/js/log/paper/recent.js"></script>
   <script src="/js/log/paper/model.js"></script>
   <script src="/js/log/paper/view.js"></script>
-  <script src="/js/log/paper/count.js"></script>
   <script src="/js/log/inbox/model.js"></script>
   <script src="/js/log/inbox/view.js"></script>
-  <script src="/js/log/inbox/sheet.js"></script>
   <script src="/js/log/note/model.js"></script>
   <script src="/js/log/note/photo.js"></script>
   <script src="/js/log/note/editor/edit.js"></script>
@@ -227,6 +232,35 @@
   <script src="/js/whats-new/seen.js"></script>
   <script src="/js/whats-new/sheet.js"></script>
   <script src="/js/whats-new/boot.js"></script>
+  <script src="/js/collections/scans.js"></script>
+  <script src="/js/collections/page.js"></script>
+  <script src="/js/index/copy.js"></script>
+  <script src="/js/index/model.js"></script>
+  <script src="/js/index/view.js"></script>
+  <script src="/js/index/photo.js"></script>
+  <script src="/js/index/screen.js"></script>
+  <script src="/js/notes/copy.js"></script>
+  <script src="/js/notes/model.js"></script>
+  <script src="/js/notes/view.js"></script>
+  <script src="/js/notes/views.js"></script>
+  <script src="/js/notebooks/copy.js"></script>
+  <script src="/js/notebooks/actions.js"></script>
+  <script src="/js/notebooks/model.js"></script>
+  <script src="/js/notebooks/view.js"></script>
+  <script src="/js/notebooks/sheet.js"></script>
+  <script src="/js/notebooks/main.js"></script>
+  <script src="/js/log/inbox/page.js"></script>
+  <script src="/js/open/copy.js"></script>
+  <script src="/js/open/model.js"></script>
+  <script src="/js/open/view.js"></script>
+  <script src="/js/open/main.js"></script>
   <script src="/js/log/main.js"></script>
+  <script src="/js/journal/search/copy.js"></script>
+  <script src="/js/journal/search/model.js"></script>
+  <script src="/js/journal/search/view.js"></script>
+  <script src="/js/journal/search/main.js"></script>
+  <script src="/js/journal/notebook.js"></script>
+  <script src="/js/journal/main.js"></script>
+  <script src="/js/nav/boot.js"></script>
 </body>
 </html>

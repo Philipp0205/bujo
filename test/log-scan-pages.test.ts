@@ -134,7 +134,7 @@ test("pages: page must be a whole number from 1 to 20", async () => {
   });
 });
 
-test("store: placeOnPaper orders pages and a move never swaps across a page boundary", () => {
+test("store: placeOnPaper orders pages, and an entry that changes day is not on that page", () => {
   const db = openDb(":memory:");
   db.prepare("INSERT INTO users (id, name, recovery_hash, created_at) VALUES (?, ?, ?, ?)").run("u", "P", "hash", 1);
   const store = createEntryStore(db);
@@ -144,9 +144,6 @@ test("store: placeOnPaper orders pages and a move never swaps across a page boun
   store.placeOnPaper("u", { date: DAY, horizon: "day" }, 1, [b, a]);
   const order = () => store.list("u", { from: DAY, to: DAY }).map((e) => e.title);
   assert.deepEqual(order(), ["B", "A", "C", "loose"]);
-  assert.deepEqual(store.move("u", a, "down")!.map((e) => e.title), ["B", "A", "C", "loose"], "A is last on page 1");
-  assert.deepEqual(store.move("u", c, "down")!.map((e) => e.title), ["B", "A", "C", "loose"], "C is last on page 2");
-  assert.deepEqual(store.move("u", a, "up")!.map((e) => e.title), ["A", "B", "C", "loose"], "inside a page it swaps");
   const moved = store.update("u", b, { date: "2026-11-21" }, 2)!;
   assert.equal(moved.page, null, "another day is not on that page");
   assert.equal(store.get("u", loose)!.page, null);

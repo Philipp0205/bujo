@@ -29,7 +29,7 @@ async function openReview(page: Page, scheme: "light" | "dark"): Promise<void> {
   const day = today();
   const header = line("none", `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`, 0.9);
   app.ocr.setLines([header, line("•", "Post abholen", 0.9), line("•", "Brief schreiben", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
 }
@@ -37,7 +37,7 @@ async function openReview(page: Page, scheme: "light" | "dark"): Promise<void> {
 for (const scheme of ["light", "dark"] as const) {
   test(`the grain is a static layer that never takes a tap, in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto(app.baseUrl);
+    await page.goto(`${app.baseUrl}/journal`);
     const grain = await page.evaluate(() => {
       const style = getComputedStyle(document.body, "::before");
       return { events: style.pointerEvents, position: style.position, image: style.backgroundImage, opacity: Number(style.opacity), content: style.content };
@@ -55,7 +55,7 @@ for (const scheme of ["light", "dark"] as const) {
 
   test(`the log page has a margin line that scrolls with it, in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto(app.baseUrl);
+    await page.goto(`${app.baseUrl}/journal`);
     const layers = await page.locator("#log.paper").evaluate((node) => getComputedStyle(node).backgroundImage.match(/gradient/g)?.length ?? 0);
     expect(layers).toBe(2);
     expect(await page.locator("#log.paper").evaluate((node) => getComputedStyle(node).backgroundAttachment)).toBe("local, local");

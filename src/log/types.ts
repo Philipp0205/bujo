@@ -123,13 +123,8 @@ export type Collection = { id: string; name: string; count: number; createdAt: n
 /** One physical page of a collection: its position (1 is the first) and the notebook page number written on it (null: none yet). */
 export type CollectionPage = { page: number; number: number | null };
 
-/** One tag in use, for the autocomplete: how many entries carry it and when one of them last changed. */
-export type TagUse = { tag: string; count: number; lastUsed: number };
-
 /** An entry with its scan provenance, for the scan routes only. `scan` is null for an entry no scan has touched. */
 export type ScanEntry = Entry & { scan?: ScanSnapshot | null; migrations?: number };
-
-export type MoveDirection = "up" | "down";
 
 /** A checked edit. Only the keys present are changed. An empty tags list, a null time or a null body clears it. */
 export type EntryPatch = Partial<Omit<NewEntry, "id">> & {

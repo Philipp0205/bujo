@@ -51,7 +51,7 @@ const dots = (page: Page) => page.locator(".scan-dot");
 /** Picks `count` files in the gallery of the camera screen, with the OCR answering the given steps in order. */
 async function pick(page: Page, count: number, steps: Array<{ lines?: ReturnType<typeof line>[]; status?: number }>): Promise<void> {
   app.ocr.script(steps);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openGallery(page);
   expect(chooser.isMultiple()).toBe(true);
   await chooser.setFiles(files(count));
@@ -102,7 +102,7 @@ test("three pages from the gallery open on page 1 of 3, and each page is applied
   expect(stored.some((entry) => entry.title.startsWith("Drei"))).toBe(false);
   // The last page settled was the saved note, so the batch lands on the Notes tab. The applied log line is on the log.
   await expect(page.getByTestId("notebook-row").first()).toBeVisible();
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator("#log").getByText("Eins Brot und Butter")).toBeVisible();
   await expect(page.locator("#log").getByText("Reading list")).toHaveCount(0);
 });
@@ -164,7 +164,7 @@ test("a failed page that fails again shows its message and can be skipped", asyn
 
 test("more than ten pages are refused with a message and nothing is read", async ({ page }) => {
   const before = app.ocr.requests.length;
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("[data-action=gallery]").click()]);
   await chooser.setFiles(files(11));
@@ -183,7 +183,7 @@ test("a batch of pages is one scan in the indicator, read page after page, and o
 
 test("one photo from the camera goes straight to the review with no page steps", async ({ page }) => {
   app.ocr.setLines(FIRST);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(files(1));
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-steps")).toHaveCount(0);

@@ -7,13 +7,13 @@ import { buildCsp } from "./app-kit/csp.ts";
 import { HttpError, SECURITY_HEADERS, sendError, sendJson } from "./app-kit/http.ts";
 import type { Mailer } from "./app-kit/mailer.ts";
 import { serveStatic } from "./app-kit/static.ts";
-import { CalDavError } from "./caldav/client.ts";
-import { loadBacklog, type TaskSource } from "./caldav/source.ts";
+import type { TaskSource } from "./caldav/source.ts";
 import { countUsers, type Db } from "./db.ts";
 import { handleAuthRoutes } from "./routes/auth.ts";
-import { isRead, requireSession, type RouteContext } from "./routes/context.ts";
+import { isRead, type RouteContext } from "./routes/context.ts";
 import { handleEntryRoutes } from "./routes/entries.ts";
 import { handleCollectionRoutes } from "./routes/collections.ts";
+import { handleJournalRoutes } from "./routes/journal.ts";
 import { handlePageIndex } from "./routes/page-index.ts";
 import { handlePagePhotos } from "./routes/page-photos.ts";
 import { handleNotebookRoutes } from "./routes/notebooks.ts";
@@ -64,14 +64,12 @@ export type AppOptions = {
   photoDir?: string;
 };
 
-/** Pages that need a session. The file is what is served once the person is signed in. */
+/** Pages that need a session. The file is what is served once the person is signed in. The three tabs (Inbox, Open, Journal) are one document, so each path serves it. */
 const APP_PAGES: Record<string, string> = {
   "/": "/index.html",
   "/index.html": "/index.html",
-  "/backlog": "/backlog.html",
-  "/backlog.html": "/backlog.html",
-  "/notes": "/notes.html",
-  "/notes.html": "/notes.html",
+  "/open": "/index.html",
+  "/journal": "/index.html",
   "/plugins": "/plugins.html",
   "/plugins.html": "/plugins.html",
   "/settings": "/settings.html",
@@ -150,24 +148,6 @@ export function createApp(options: AppOptions): http.RequestListener {
 
       const ctx: RouteContext = { req, res, url, pathname, method, accounts, source: options.source, sync: options.sync ?? null, whatsNew, who };
 
-      if (pathname === "/api/backlog") {
-        if (!read) return sendJson(res, 405, { error: "method not allowed" }, { allow: "GET, HEAD" });
-        requireSession(who);
-        // Open items by default. ?status=all also returns completed and cancelled ones.
-        const includeClosed = url.searchParams.get("status") === "all";
-        try {
-          const tasks = await loadBacklog(options.source, includeClosed);
-          return sendJson(res, 200, { source: options.source.kind, lists: options.source.listNames, tasks });
-        } catch (error) {
-          if (error instanceof CalDavError) {
-            // The message names the method and status only. It never holds the URL or credentials.
-            console.error("backlog failed:", error.message);
-            return sendJson(res, 502, { error: "The task server did not answer. Try again in a moment." });
-          }
-          throw error;
-        }
-      }
-
       if (await handleAuthRoutes(ctx)) return;
       if (await handleTokenRoutes(ctx)) return;
       if (await handleWhatsNewRoutes(ctx)) return;
@@ -179,6 +159,7 @@ export function createApp(options: AppOptions): http.RequestListener {
       if (await handleCollectionRoutes(ctx, options.photoDir)) return;
       if (await handleNotebookRoutes(ctx)) return;
       if (handlePageIndex(ctx)) return;
+      if (handleJournalRoutes(ctx)) return;
       if (await handleMcp(ctx)) return;
 
       if (pathname.startsWith("/api/")) return sendJson(res, 404, { error: "not found" });

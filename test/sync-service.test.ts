@@ -574,9 +574,9 @@ test("API: without a sync service every entry stays local and retry answers 503"
   }, false);
 });
 
-test("API: moving, indenting and outdenting an entry write nothing to Nextcloud", async () => {
+test("API: indenting and outdenting an entry write nothing to Nextcloud", async () => {
   await withSyncedApp(async (ctx) => {
-    const first = (await post(ctx, { date: "2026-11-24", type: "task", title: "eins" })).json.entry.id as string;
+    await post(ctx, { date: "2026-11-24", type: "task", title: "eins" });
     const second = (await post(ctx, { date: "2026-11-24", type: "task", title: "zwei" })).json.entry.id as string;
     await ctx.service.idle();
     const before = ctx.fake.requests.length;
@@ -586,8 +586,6 @@ test("API: moving, indenting and outdenting an entry write nothing to Nextcloud"
     assert.equal(indented.json.entry.indent, 1);
     assert.equal(indented.json.entry.sync, "synced");
     assert.equal((await patch(second, { indent: 0 })).json.entry.sync, "synced");
-    const moved = await api(ctx.base, "POST", `/api/entries/${first}/move`, { body: { direction: "down" }, headers: ctx.headers });
-    assert.equal(moved.status, 200);
     await ctx.service.idle();
     assert.equal(ctx.fake.requests.length, before, "no request reached the fake server");
   });

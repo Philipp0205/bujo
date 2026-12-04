@@ -108,15 +108,15 @@ test("login is rate limited by the kit limiter", async () => {
 test("a cookie is required: none, a made-up one and a signed-out one are all 401", async () => {
   await withApp(demoSource(), async ({ base }) => {
     const { headers, cookie } = await signUp(base);
-    assert.equal((await api(base, "GET", "/api/backlog")).status, 401);
+    assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02")).status, 401);
     assert.equal((await api(base, "GET", "/api/auth/me")).status, 401);
     assert.equal((await api(base, "GET", "/api/tokens")).status, 401);
-    assert.equal((await api(base, "GET", "/api/backlog", { headers: { cookie: "bujo_session=nope" } })).status, 401);
-    assert.equal((await api(base, "GET", "/api/backlog", { headers })).status, 200);
+    assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers: { cookie: "bujo_session=nope" } })).status, 401);
+    assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers })).status, 200);
     const out = await api(base, "POST", "/api/auth/logout", { headers });
     assert.equal(out.status, 200);
     assert.match(out.response.headers.getSetCookie()[0], /^bujo_session=;.*Max-Age=0/);
-    assert.equal((await api(base, "GET", "/api/backlog", { headers: { cookie } })).status, 401);
+    assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers: { cookie } })).status, 401);
   });
 });
 
@@ -199,9 +199,9 @@ test("lost code: the answer is the same for any address, only a verified one get
     assert.equal(consumed.status, 200);
     assert.notEqual(consumed.json.recoveryCode, recoveryCode);
     const cookie = sessionCookieOf(consumed.response)!;
-    assert.equal((await api(base, "GET", "/api/backlog", { headers: { cookie } })).status, 200);
+    assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers: { cookie } })).status, 200);
     // The other device is signed out, the old code is dead, the new one works, the link is spent.
-    assert.equal((await api(base, "GET", "/api/backlog", { headers })).status, 401);
+    assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers })).status, 401);
     assert.equal((await api(base, "POST", "/api/auth/login", { body: { code: recoveryCode } })).status, 401);
     assert.equal((await api(base, "POST", "/api/auth/login", { body: { code: consumed.json.recoveryCode } })).status, 200);
     assert.equal((await api(base, "POST", "/api/auth/lost-code/consume", { body: { token } })).status, 400);

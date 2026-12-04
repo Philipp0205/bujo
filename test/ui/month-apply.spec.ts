@@ -30,7 +30,7 @@ const apply = (page: Page) => review(page).locator("[data-action=apply]");
 /** Scans a photo from the Month view and waits for the review. */
 async function scanFromMonth(page: Page, lines: ReturnType<typeof line>[]): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(`${app.baseUrl}/?view=month`);
+  await page.goto(`${app.baseUrl}/journal?view=month`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();

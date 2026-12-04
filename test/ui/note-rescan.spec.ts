@@ -54,7 +54,7 @@ async function notes(page: Page): Promise<Array<{ id: string; title: string; bod
 
 /** Scans a free-form page from the Scan tab. The page is headed by a title, so the review starts on the note type. */
 async function scanNote(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
   await shootAndDone(page, photo);
   await expect(sheet(page)).toBeVisible();
@@ -158,12 +158,12 @@ test("the day page offers Scan this page again only when the day has an entry on
   const past = day(-3);
   const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: past, type: "task", title: "Semmeln kaufen" } });
   const id = (await made.json()).entry.id;
-  await page.goto(`${app.baseUrl}/?day=${past}`);
+  await page.goto(`${app.baseUrl}/journal?day=${past}`);
   await expect(page.locator(".paper-row", { hasText: "Semmeln kaufen" })).toHaveAttribute("data-on-paper", "false");
   await expect(page.getByTestId("rescan-page")).toHaveCount(0);
 
   expect((await page.request.post(`${app.baseUrl}/api/entries/${id}/written`)).status()).toBe(200);
-  await page.goto(`${app.baseUrl}/?day=${past}`);
+  await page.goto(`${app.baseUrl}/journal?day=${past}`);
   const link = page.getByTestId("rescan-page");
   await expect(link).toHaveText("Scan this page again");
 

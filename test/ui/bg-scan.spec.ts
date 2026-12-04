@@ -75,19 +75,19 @@ const ageStored = (page: Page): Promise<void> =>
 
 test("the page is read while the person uses other screens, the pill follows them, and the ready notice opens the review", async ({ page }) => {
   app.ocr.delay(2500);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
 
   await expect(scanPill(page)).toHaveAttribute("data-state", "running");
   await expect(label(page)).toHaveText("Reading your page\u2026");
   await expect(page.getByTestId("scanq-pill").locator("[data-action]")).toHaveCount(0);
 
-  // On Notes and on Account: the same pill, the scan goes on, nothing reloads.
-  await tabBar(page).locator("[data-tab=notes]").click();
-  await expect(page.locator("#notes")).toBeVisible();
+  // On Open and on the Inbox: the same pill, the scan goes on, nothing reloads.
+  await tabBar(page).locator("[data-tab=open]").click();
+  await expect(page.locator("#open")).toBeVisible();
   await expect(scanPill(page)).toHaveAttribute("data-state", "running");
-  await tabBar(page).locator("[data-tab=account]").click();
-  await expect(page.locator("#app")).toBeVisible();
+  await tabBar(page).locator("[data-tab=inbox]").click();
+  await expect(page.locator("#inbox")).toBeVisible();
   await expect(scanPill(page)).toBeVisible();
   expect(ocrCalls()).toBe(1);
 
@@ -104,7 +104,6 @@ test("the page is read while the person uses other screens, the pill follows the
 
   await page.locator("[data-action=scanq-notice-review]").click();
   await expect(review(page)).toBeVisible();
-  await expect(page.locator("#log")).toBeVisible();
   await expect(review(page).locator(".scan-row").first().locator('[data-field="title"]')).toHaveValue("Erster Scan");
   await expect(scanPill(page)).toHaveCount(0);
   expect(await stored(page)).toBe(1);
@@ -118,7 +117,7 @@ test("the page is read while the person uses other screens, the pill follows the
 
 test("a missed notice loses nothing: the pill stays ready across a reload and opens the review", async ({ page }) => {
   app.ocr.setLines([headerLine(pinnedDay(0)), line("•", "Verpasster Hinweis", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
   await expect(scanPill(page)).toHaveAttribute("data-state", "ready");
 
@@ -141,7 +140,7 @@ test("a missed notice loses nothing: the pill stays ready across a reload and op
 
 test("a failed scan shows the error in the pill and the notice, keeps the photo, and Retry reads it again", async ({ page }) => {
   app.ocr.failWith(503);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
 
   await expect(scanPill(page)).toHaveAttribute("data-state", "failed");
@@ -161,7 +160,7 @@ test("a failed scan shows the error in the pill and the notice, keeps the photo,
 
 test("the notice of a failure has Retry too, and a failed scan can be discarded with its photo", async ({ page }) => {
   app.ocr.failWith(500);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
   await expect(notice(page)).toContainText("Scan failed");
   app.ocr.failWith(0);
@@ -187,7 +186,7 @@ test("two queued scans run one after the other, the pill counts them, and each o
     { lines: [headerLine(pinnedDay(1)), line("•", "Brot backen", 0.9)] },
     { lines: [headerLine(pinnedDay(2)), line("•", "Zahnarzt anrufen", 0.9)] },
   ]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
   await send(page);
 
@@ -218,7 +217,7 @@ test("two queued scans run one after the other, the pill counts them, and each o
 
 test("a reload in the middle of a scan starts it again from the stored photo", async ({ page }) => {
   app.ocr.delay(1500);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
   await expect(scanPill(page)).toHaveAttribute("data-state", "running");
 
@@ -232,7 +231,7 @@ test("a reload in the middle of a scan starts it again from the stored photo", a
 
 test("too many waiting scans are refused with a message on the camera screen, and nothing more is stored", async ({ page }) => {
   app.ocr.hang(true);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   for (let index = 0; index < 5; index += 1) await send(page);
   expect(await stored(page)).toBe(5);
 
@@ -246,7 +245,7 @@ test("too many waiting scans are refused with a message on the camera screen, an
 });
 
 test("a scan whose server draft ran out is not opened: the pill says so and Retry reads the photo again", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
   await expect(scanPill(page)).toHaveAttribute("data-state", "ready");
   await ageStored(page);
@@ -265,7 +264,7 @@ test("a scan whose server draft ran out is not opened: the pill says so and Retr
 
 test("a page with no lines fails the scan in the pill instead of opening an empty review", async ({ page }) => {
   app.ocr.setLines([]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await send(page);
   await expect(scanPill(page)).toHaveAttribute("data-state", "ready");
   await reviewButton(page).click();

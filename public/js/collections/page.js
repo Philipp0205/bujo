@@ -82,7 +82,7 @@
   function addPage() {
     var target = { id: state.collection.id, name: state.collection.name };
     L.collections.chooser.askAddPage(state.collection, {
-      onScan: function () { BujoNav.router.go('log', { scan: true, addTo: target }); },
+      onScan: function () { BujoNav.router.scan({ addTo: target }); },
       onAdded: function (collection) {
         state.collection = collection;
         draw();

@@ -36,7 +36,7 @@ function readDay(titles: string[], number: number | null | undefined): void {
 
 /** Opens the review of the photo the fake OCR is set to read. */
 async function scanPhoto(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
 }

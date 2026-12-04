@@ -33,10 +33,10 @@ test("a choice sticks across a reload and across pages", async ({ page }) => {
   await page.reload();
   await expect(page.locator("[data-theme=light]")).toHaveAttribute("aria-pressed", "true");
   expect(await scheme(page)).toBe("light");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator(".paper-page")).toBeVisible();
   expect(await scheme(page)).toBe("light");
-  await page.goto(`${app.baseUrl}/backlog`);
+  await page.goto(`${app.baseUrl}/open`);
   expect(await scheme(page)).toBe("light");
   expect(await bodyBg(page)).toBe(PAPER.light);
 });
@@ -54,7 +54,7 @@ test("Light stays light while the OS is dark", async ({ page }) => {
   await choose(page, "light");
   expect(await scheme(page)).toBe("light");
   expect(await bodyBg(page)).toBe(PAPER.light);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.locator(".paper-page")).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.querySelector(".paper")!).backgroundColor)).toBe(PAPER.light);
 });
@@ -117,6 +117,6 @@ for (const theme of ["system", "light", "dark"] as const) {
 test("settings cards wear a pen outline", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   const cards = page.locator(".bj-card");
-  await expect(cards).toHaveCount(8);
-  for (let i = 0; i < 8; i++) await expect(cards.nth(i).locator(":scope > svg.ink-stroke")).toHaveCount(1);
+  await expect(cards).toHaveCount(7);
+  for (let i = 0; i < 7; i++) await expect(cards.nth(i).locator(":scope > svg.ink-stroke")).toHaveCount(1);
 });

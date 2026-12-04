@@ -57,7 +57,7 @@ async function holdFirstRead(page: Page) {
 async function applyThenReleaseStale(page: Page, lines: ReturnType<typeof line>[]): Promise<void> {
   const held = await holdFirstRead(page);
   app.ocr.setLines([headerLine(), ...lines]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect.poll(() => held.reads()).toBe(1);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();

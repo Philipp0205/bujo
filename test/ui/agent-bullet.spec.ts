@@ -43,7 +43,7 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 const marker = (page: Page, title: string) => row(page, title).locator(".paper-sym");
 const glyph = (page: Page, title: string) => row(page, title).locator(".paper-sym svg.ink-bullet");
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 
@@ -92,7 +92,7 @@ test("a scanned ^ line is an agent task in the review, can be switched in its ty
   app.ocr.delay(0);
   const iso = today();
   app.ocr.setLines([line("none", `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`, 0.9), line("^", "Scan agent", 0.9), line("•", "Scan plain", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles({ name: "page.png", mimeType: "image/png", buffer: PNG });
   const review = page.getByTestId("scan-review");

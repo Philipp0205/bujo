@@ -40,7 +40,7 @@ async function seed(page: Page, data: { date: string; type: string; title: strin
 /** Sends the photo through the camera chooser; the review sheet is up after this. */
 async function scanPage(page: Page, lines: ReturnType<typeof line>[]): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();
@@ -62,7 +62,6 @@ test("a rescan that shows the app's migrated status marks the entry on paper and
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await expect(page.getByTestId("inbox-open")).toHaveText("Inbox");
   await expect(logRow(page, "Zahnarzt anrufen")).toHaveCount(1);
   await expect(logRow(page, "Zahnarzt anrufen")).toHaveAttribute("data-type", "migrated");
 });

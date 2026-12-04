@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { openIndexPage, openNotebook, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { openIndexPage, openNotebook, useBujo, WHATS_NEW_NEWEST, gotoNotes } from "./harness.ts";
 import { openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -56,7 +56,7 @@ test("applying a scan uploads the photo of the page, linked to its paper page", 
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", "18.11.2026"), line("•", "Line of page 5")]);
   app.ocr.setPageNumber(5);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-paper-number")).toHaveValue("5");
@@ -76,7 +76,7 @@ test("applying a scan uploads the photo of the page, linked to its paper page", 
 test("a scanned page with a photo opens the photo from the index grid, and the phone back closes it", async ({ page }) => {
   await seedPage(page, "2026-11-19", 9, 1);
   await seedPage(page, "2026-11-20", 10, 0);
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await openIndexPage(page);
   const withPhoto = page.getByTestId("index-cell").and(page.locator('[data-number="9"]'));
@@ -96,7 +96,7 @@ test("a scanned page with a photo opens the photo from the index grid, and the p
 
 test("a page row in the notebook has a thumbnail that opens the viewer, and older photos are one step away", async ({ page }) => {
   await seedPage(page, "2026-11-21", 11, 3);
-  await page.goto(`${app.baseUrl}/notes`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   const thumbs = page.getByTestId("section-daily").getByTestId("page-thumb");
   const row = page.getByTestId("section-daily").getByTestId("log-row").and(page.locator('[data-ref="2026-11-21"]'));

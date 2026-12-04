@@ -46,7 +46,7 @@ async function scanCarryPage(page: Page): Promise<void> {
   await seed(page, day(-5), "Post abholen");
   await seed(page, day(-5), "Brot kaufen");
   app.ocr.setLines([headerLine(day(0)), line("•", "Post abholen", 0.9)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();

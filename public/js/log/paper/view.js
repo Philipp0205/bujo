@@ -1,6 +1,5 @@
 /*
- * Render functions of the Inbox entry points: the small page mark after a title that is not on paper yet, and the header button with
- * the count. They build nodes and call back, they never fetch. Needs ak-dom.js, copy.js and glyph.js.
+ * Render function of the not-on-paper mark: the small page mark after a title that is not on paper yet. It builds a node, it never fetches. Needs ak-dom.js, copy.js and glyph.js.
  */
 (function () {
   'use strict';
@@ -15,19 +14,5 @@
       L.glyph.use('g-unwritten', { width: 16, height: 16, viewBox: '0 0 16 16' }));
   }
 
-  /** The header button that opens the Inbox: always there, with the count while something is left to write down. */
-  function control(count, onOpen) {
-    var button = h('button', { class: 'paper-todo', type: 'button', 'data-testid': 'inbox-open', onclick: onOpen });
-    setCount(button, count);
-    return button;
-  }
-
-  /** Shows the count on a button that exists. */
-  function setCount(button, count) {
-    button.textContent = count ? L.copy.paper.open + ' ' + count : L.copy.paper.open;
-    button.setAttribute('aria-label', L.copy.paper.openLabel(count));
-    button.setAttribute('data-count', String(count));
-  }
-
-  L.paper.view = { rowMark: rowMark, control: control, setCount: setCount };
+  L.paper.view = { rowMark: rowMark };
 })();

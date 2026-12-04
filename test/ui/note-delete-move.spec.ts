@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { gotoNotebook, openNotebook, openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { gotoNotebook, gotoNotes, openNotebook, openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 import { openScan, reviewWhenReady, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -66,7 +66,7 @@ async function seedNote(page: Page, title: string): Promise<string> {
 
 /** Scans the page of PAGE; the note review is up after this. */
 async function scanNote(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await openScan(page);
   await shootAndDone(page, photo);
   await expect(sheet(page)).toBeVisible();
@@ -119,7 +119,7 @@ test("a saved note moves to another notebook from its editor: it leaves the old 
   await expect(page.getByTestId("note-row").filter({ hasText: "Wanderer" })).toHaveCount(0);
   expect((await notes(page)).find((note) => note.id === id)!.notebookId).toBe(old.id);
 
-  await page.reload();
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page, "Notebook 1");
   await expect(page.getByTestId("note-row").filter({ hasText: "Wanderer" })).toBeVisible();
 });
@@ -203,7 +203,7 @@ test("a collection page moves to another notebook and shows there", async ({ pag
   expect(moved.notebookId).toBe(old.id);
   expect(moved.notebookId).not.toBe(active.id);
 
-  await page.reload();
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page, "Notebook 1");
   await expect(page.getByTestId("collection-row").filter({ hasText: "Gartenplan" })).toBeVisible();
 });

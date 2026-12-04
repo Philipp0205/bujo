@@ -29,7 +29,7 @@ async function seed(page: Page, type: string, title: string): Promise<void> {
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 

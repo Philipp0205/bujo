@@ -27,7 +27,7 @@ const review = (page: Page) => page.getByTestId("scan-review");
 /** Scans a page and waits for the sheet that guessType picks (the log review for a bullet page). */
 async function scan(page: Page, lines: ReturnType<typeof line>[]): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(picker(page)).toBeVisible();
 }

@@ -1,6 +1,6 @@
 /*
  * The 14-day window of "not on paper": which entries count as candidates. Older app entries predate scan provenance and
- * would all look unwritten. Pure, no DOM. Needs dates.js. Shared by the log, the list sheet, the header count and Notes.
+ * would all look unwritten. Pure, no DOM. Needs dates.js. Shared by the log, the Inbox and Notes.
  */
 (function () {
   'use strict';

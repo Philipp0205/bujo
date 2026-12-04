@@ -30,7 +30,7 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 const marker = (page: Page, title: string) => row(page, title).locator(".paper-sym");
 
 async function openLog(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 }
 

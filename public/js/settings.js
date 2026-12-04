@@ -1,8 +1,7 @@
 /*
  * bujo settings: account email, then the sections of the enabled plugins (theme, font, sound, agent tokens, what's new) and the kernel's own (plugins, sign out). Plain JS, no build step.
  * The agent token section lives in tokens/ (plugin bujo.agent-tokens); this page only draws again when it asks.
- * The page registers with BujoNav.router, which shows it on a cold load of /settings and again whenever the Account tab is
- * tapped (the page stays in the document, hidden, while another tab is on screen). The account is read through AppKit.swr.
+ * Settings is a page of its own, reached from the Settings link of every tab and left by its Back link. The account is read through AppKit.swr.
  */
 (function () {
   'use strict';
@@ -10,7 +9,6 @@
   var h = AppKit.h;
   var app = document.getElementById('app');
   var state = { me: null, error: null, mailNote: null };
-  var booted = false;
 
   function req(method, path, body) {
     return Bujo.request(method, path, body, { guarded: true });
@@ -104,7 +102,8 @@
   }
 
   function render() {
-    var title = h('div', { class: 'bj-head' }, h('h1', { class: 'ak-large-title' }, 'Settings'));
+    var title = h('div', { class: 'bj-head' }, h('h1', { class: 'ak-large-title' }, 'Settings'),
+      h('span', { class: 'bj-links' }, h('a', { class: 'bj-link', href: '/', 'data-testid': 'settings-back' }, 'Back')));
     if (!state.me) {
       var note = state.error ? h('div', { class: 'bj-state', role: 'alert' }, h('div', { class: 'ak-empty' }, state.error)) : null;
       app.replaceChildren.apply(app, [title, note].filter(Boolean));
@@ -122,27 +121,19 @@
     return K && K.data ? K.data : null;
   }
 
-  /** The router shows Account: paints the cached account at once on the first show (else the title alone), then reads it quietly. */
-  function show() {
+  /** Starts the page: the theme colour and service worker, the cached account at once (else the title alone), then a quiet read. */
+  function start() {
+    AppKit.themeColor.start();
+    AppKit.sw.register({ url: '/sw.js', scope: '/' });
     var tokens = tokenReads();
     if (tokens) tokens.loadCached();
-    if (booted) return loadCached();
-    booted = true;
-    var reading = loadCached();
-    if (!app.firstChild) render();
-    return reading;
-  }
-
-  /** Reads the account into the cache while another tab is on screen, so the first switch here can paint it at once. */
-  function warm() {
-    var tokens = tokenReads();
-    if (tokens) tokens.warm();
-    return BujoNav.data.warm(BujoNav.data.KEYS.settings, fetchAccount);
+    render();
+    return loadCached();
   }
 
   function redraw() { if (state.me) render(); }
 
   if (tokenReads()) tokenReads().onChange(redraw);
   BujoPlugins.registry.onChange(redraw);
-  BujoNav.router.start('account', { show: show, warm: warm });
+  start();
 })();

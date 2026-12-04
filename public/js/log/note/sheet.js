@@ -145,7 +145,7 @@
   /** The Scan again button of a saved note: closes the sheet and starts the note camera for it, through options.onRescan(values) or, off the log (the Notes tab), by opening the log's scan. */
   function rescanButton(options, close) {
     if (options.mode !== 'saved' || (!options.onRescan && !(window.BujoNav && BujoNav.router))) return null;
-    var rescan = options.onRescan || function (values) { BujoNav.router.go('log', { scan: true, replaceNote: values }); };
+    var rescan = options.onRescan || function (values) { BujoNav.router.scan({ replaceNote: values }); };
     return h('button', {
       class: 'paper-link note-rescan', type: 'button', 'data-action': 'rescan-note',
       onclick: function () { close(); rescan(options.values); }

@@ -30,7 +30,7 @@ test("a task is pending, then synced on its own, with no dot for either, and a n
   app.fake.switches.putDelayMs = 1500;
   await create(page, "task", "Müller anrufen für Übergabe");
   await create(page, "note", "Nur ein Gedanke");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
 
   await expect(row(page, "Müller anrufen")).toHaveAttribute("data-sync", "pending");
   await expect(dot(page, "Müller anrufen")).toHaveCount(0);
@@ -44,7 +44,7 @@ test("a task is pending, then synced on its own, with no dot for either, and a n
 test("a failed push shows an error dot, the reason and Retry sync in the sheet, and a retry ends synced", async ({ page }) => {
   app.fake.switches.conflictOnPut = true;
   await create(page, "task", "Schlüssel abholen");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "error", { timeout: 10_000 });
   await expect(dot(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "error");
   await row(page, "Schlüssel abholen").click();
@@ -65,7 +65,7 @@ test("a failed push shows an error dot, the reason and Retry sync in the sheet, 
 test("a tap on a synced entry or a note opens no sync sheet", async ({ page }) => {
   await create(page, "task", "Alles gut");
   await create(page, "note", "Nur lokal hier");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Alles gut")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
 
   for (const title of ["Alles gut", "Nur lokal hier"]) {
@@ -79,7 +79,7 @@ test("an event is pending, then synced, with no dot for either, and a note besid
   app.fake.switches.putDelayMs = 1500;
   await create(page, "event", "Zahnarzt Müller");
   await create(page, "note", "Gedanke zum Termin");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
 
   await expect(row(page, "Zahnarzt Müller")).toHaveAttribute("data-sync", "pending");
   await expect(dot(page, "Zahnarzt Müller")).toHaveCount(0);
@@ -93,7 +93,7 @@ test("an event is pending, then synced, with no dot for either, and a note besid
 test("a failed event push shows the event reason and Retry sync, and a retry ends synced", async ({ page }) => {
   app.fake.switches.conflictOnPut = true;
   await create(page, "event", "Elternabend");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Elternabend")).toHaveAttribute("data-sync", "error", { timeout: 10_000 });
 
   await row(page, "Elternabend").click();
@@ -110,7 +110,7 @@ test("a failed event push shows the event reason and Retry sync, and a retry end
 test("a failing refresh while an entry is pending keeps the log on screen", async ({ page }) => {
   app.fake.switches.putDelayMs = 2500;
   await create(page, "task", "Bleibt sichtbar");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Bleibt sichtbar")).toHaveAttribute("data-sync", "pending");
 
   await page.route("**/api/entries?*", (route) => route.fulfill({ status: 500, json: { error: "boom" } }));

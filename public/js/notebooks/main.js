@@ -19,7 +19,6 @@
   var root = null;
   var handlers = null;
   var booted = false;
-  var returnTo = null;
   var LAYER = 'notebook';
   var SUB_LAYER = 'notebook-index';
 
@@ -82,14 +81,14 @@
     var ready = state.detailStatus === 'ready';
     var body = !ready ? B.view.stateNote(state.detailStatus, function () { openDetail(state.id); }) : state.sub === 'index' ? indexBody() : detailBody();
     var header = state.sub === 'index' ? N.view.indexHeader(closeIndexSub) : N.view.detailHeader(head, back);
-    return [header, h('div', { class: 'paper-page' }, body)];
+    return [header, handlers.switcher(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** The list of notebooks: the start button and one row each, or the loading and error notes. */
   function listScreen() {
     var body = state.status !== 'ready' ? B.view.stateNote(state.status, reloadList)
       : [state.offline ? B.view.offlineHint() : null, N.view.startAction(startNew), N.view.notebookList(state.notebooks, openDetail)];
-    return [N.view.listHeader(), h('div', { class: 'paper-page' }, body)];
+    return [N.view.listHeader(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** Draws the whole screen from the state, then inks its cards. Not while a collection page or the page list is open in the same root. */
@@ -98,6 +97,7 @@
     var parts = state.mode === 'list' ? listScreen() : detailScreen();
     root.replaceChildren.apply(root, parts);
     L.ink.decorate.notes(root);
+    L.ink.decorate.list(root);
   }
 
   /** Opens the sheet of one note; the detail is read again after a save or a delete. */
@@ -153,16 +153,6 @@
     state.detailStatus = 'ready';
     state.offline = false;
     if (!same) draw();
-    revealIndex();
-  }
-
-  /** After a way back from an index page: scrolls the index grid to the top of the screen, once the drawn index subpage has it. */
-  function revealIndex() {
-    var grid = state.toIndex && root.querySelector('.notebook-grid');
-    if (!grid) return;
-    state.toIndex = false;
-    // The browser restores its own scroll after a Back; scroll once that has run.
-    window.setTimeout(function () { grid.scrollIntoView({ block: 'start' }); }, 50);
   }
 
   /** A failed detail read keeps the detail on screen; with none it shows the offline or error note. */
@@ -174,17 +164,15 @@
     draw();
   }
 
-  /** Opens one notebook: the cached detail at once when there is one, then the server's. from ({ index }) says it is a way back from a log page, to the index subpage or the notebook. */
-  function openDetail(notebook, from) {
+  /** Opens one notebook: the cached detail at once when there is one, then the server's. */
+  function openDetail(notebook) {
     var id = typeof notebook === 'string' ? notebook : notebook.id;
-    state.toIndex = !!from && from.index === true;
-    state.sub = state.toIndex ? 'index' : null;
+    state.sub = null;
     state.mode = 'detail';
     state.id = id;
     state.detail = null;
     state.detailStatus = 'loading';
-    // After a Back the kit's own popstate listener is still to run; a layer opened now would be taken for that Back and closed.
-    if (from) window.setTimeout(holdAll, 0); else hold();
+    hold();
     draw();
     window.scrollTo(0, 0);
     var stale = function (value) { if (state.detailStatus !== 'ready') acceptDetail(id, value); };
@@ -253,18 +241,12 @@
 
   /** The notebook detail is on screen: one history entry, so Back shows the list and stays on Notes. */
   function hold() {
-    BujoNav.overlays.open(LAYER, closeLayer);
+    BujoNav.overlays.open(LAYER, closeLayer, true);
   }
 
   /** The index subpage is on screen: one more history entry on top of the notebook's. */
   function holdSub() {
-    BujoNav.overlays.open(SUB_LAYER, closeSubLayer);
-  }
-
-  /** After a way back from the log: the notebook's entry, and the subpage's when the person came from it. */
-  function holdAll() {
-    hold();
-    if (state.sub === 'index') holdSub();
+    BujoNav.overlays.open(SUB_LAYER, closeSubLayer, true);
   }
 
   /** The notebook detail and its subpage are left (any way): their history entries go. */
@@ -274,16 +256,8 @@
     state.sub = null;
   }
 
-  /** An index page is about to open elsewhere (the log): the next show that comes from Back opens this notebook again (at the index subpage when it came from there), not the list. */
-  function keepForBack() {
-    if (state.mode === 'detail') returnTo = { id: state.id, index: state.sub === 'index' };
-  }
-
-  /** The router shows Notes: the notebook an index page was opened from when ctx.back says so, else the list. */
-  function show(ctx) {
-    var kept = returnTo;
-    returnTo = null;
-    if (kept && ctx && ctx.back) { booted = true; return openDetail(kept.id, kept); }
+  /** The Journal shows the Notebook pane: the notebooks list. */
+  function show() {
     return showList();
   }
 
@@ -303,11 +277,6 @@
     return reading;
   }
 
-  /** Reads the list into the cache while another tab is on screen, so the first switch here can paint it at once. */
-  function warm() {
-    return BujoNav.data.warm(BujoNav.data.KEYS.notes, fetchList);
-  }
-
   /** The connection came back: read the open screen again quietly. */
   function onOnline() {
     if (!booted) return;
@@ -322,5 +291,5 @@
     window.addEventListener('online', onOnline);
   }
 
-  N.screen = { init: init, show: show, warm: warm, draw: draw, refreshDetail: refreshDetail, keepForBack: keepForBack, leave: release };
+  N.screen = { init: init, show: show, draw: draw, refreshDetail: refreshDetail, leave: release };
 })();

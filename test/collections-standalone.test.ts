@@ -34,7 +34,6 @@ test("a free note is off the day list and in the notes list; a dash note stays o
     await note(base, headers, "short");
     assert.deepEqual(await titles(base, headers, `from=${DAY}&to=${DAY}`), ["short"]);
     assert.deepEqual(await titles(base, headers, "kind=notes"), ["Garden"]);
-    assert.deepEqual(await titles(base, headers, `openBefore=2027-01-01`), []);
   });
 });
 

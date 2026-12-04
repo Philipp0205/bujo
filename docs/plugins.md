@@ -12,11 +12,10 @@ That is already half true in the code. The router already asks a tab for `show`,
 
 Today's modules, mapped as plugins:
 
-- **Daily log** — `public/js/log/*` (except horizon and scan parsers), `src/log/store.ts`, `src/routes/entries.ts`. Route `/`, day-row renderers, paper pages, phone Inbox.
+- **Daily log**: `public/js/log/*` (except horizon and scan parsers), `src/log/store.ts`, `src/routes/entries.ts`. The Journal tab (`/journal`), day-row renderers, paper pages; the phone Inbox is the Inbox tab (`/`).
 - **Monthly and future log** — `public/js/log/horizon/`, `src/log/horizon.ts`. Month and Future views and their horizon slots.
 - **Collections** — `public/js/collections/`, `src/log/collections.ts`, `src/routes/collections.ts`.
-- **Backlog** — `public/js/backlog.js`, `public/backlog.html`, `/api/backlog`.
-- **Notes** — `public/js/notes/`. Route `/notes`.
+- **Notes**: `public/js/notes/`. The Notebook pane of the Journal tab.
 - **Calendar events** — `src/caldav/vevent.ts`, `src/log/scan/calendar.ts`, event sync. Event type, VEVENT push, calendar-page parser.
 - **Notebook index** — `public/js/index/`, `src/log/page-index.ts`.
 - **Scan parsers** — `src/log/scan/` (`kind.ts`, `parse.ts`, `header.ts`, `months.ts`, `calendar.ts`, `future.ts`, plan/apply). One parser per `PageKind`: `daily`, `future`, `calendar`, `month-task`.
@@ -137,7 +136,6 @@ Both are a manifest plus contributions in `public/js/plugins/first-party/<name>.
 | Notebooks and paper | `notebooks/`, `log/paper/`, `log/notebook/` | core `bujo.notebooks` | views |
 | Collections | `collections/`, `src/log/collections.ts` | core `bujo.collections` | notebookActions (the collection choices of the scan picker are contributed by `bujo.notes`) |
 | Monthly and future log | `log/horizon/`, `src/log/horizon.ts` | core `bujo.horizon` | views, scanKinds (client done: Monthly and Future) |
-| Backlog | `backlog.js`, `backlog.html` | built-in `bujo.backlog` | views (slot page) |
 | Notebook index | `index/`, `src/log/page-index.ts` | built-in `bujo.index` | views (slot notebook) |
 | Calendar events | `src/caldav/vevent.ts`, `src/log/scan/calendar.ts` | core `bujo.calendar` (done: client entry, server syncKinds) | syncKinds (server) |
 | Scan page kinds (daily, future, calendar, month-task) | `log/scan/kind.js`, `src/log/scan/kind.ts`, `parse.ts` | one per owning plugin | scanKinds (client picker), scanParsers (server registry, done: `bujo.daily-log`, `bujo.horizon`) |
@@ -175,7 +173,7 @@ Least conflicting first. Anything that overlaps an in-flight branch (#128 collec
 2. What's new (core) and agent tokens (built-in) as settings contributions. Done: `bujo.whats-new` and `bujo.agent-tokens`, token UI in `public/js/tokens/`.
 3. `logNudges`: missed-page banner (`bujo.gap`, also gates the scan review's "pages left unscanned" hint) and the monthly future-log nudge (`bujo.remind`). Done. The monthly-log nudge at the end of the migration step (the one sheet that asks Daily, Monthly, Future, Collection or Drop per open task, including the ones not on paper yet) is not part of it (it lives in the migrate area) and stays on `log/remind/store.js`. Both nudges offer "Remind me later" (next month or a picked date, tomorrow to 90 days ahead): one stored day per reminder on this device, shown once when due and then cleared (`log/remind/snooze.js` holds the date maths).
 4. `suggestions`: date and tag suggestions. Done: `bujo.tag-suggest` and `bujo.date-suggest`.
-5. `views`: backlog and notebook index as view plugins. Done: `bujo.backlog` (page view) and `bujo.index` (notebook view).
+5. `views`: backlog and notebook index as view plugins. Done: `bujo.index` (notebook view). The backlog page view plugin was removed with the Backlog tab.
 6. `views`: notes, then the monthly and future log. Notes done: `bujo.notes` contributes New note (`notebookActions`) and owns the notes grid of a notebook. Notes reached from elsewhere are unchanged: File into note moves with `entryActions` in step 9, the note scan kind with step 11. Monthly and future log done as the core plugin `bujo.horizon` (always on, 'log' views), because migrate (>) sends entries to the monthly log, schedule (<) to the future log, and scans of those pages land there, so switching it off would strand entries.
 7. Collections done as the core plugin `bujo.collections` (always on; contributes New collection as a `notebookActions` item), because entries filed into a collection (by migrate, by filing from a scan, by collection page scans) live only on that collection's page, so switching it off would strand them.
 8. Bullets done as the core plugin `bujo.bullets` (always on, client side; contributes the eight `symbols`, since every entry has a bullet). The server table moved to the server registry in step 11.

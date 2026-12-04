@@ -39,7 +39,7 @@ async function scanToday(page: Page, titles: string[], number: number | null): P
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", `${dd}.${mm}.${yyyy}`, 0.9), ...titles.map((title) => line("•", title, 0.9))]);
   app.ocr.setPageNumber(number);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
   await review(page).locator("[data-action=apply]").click();
@@ -96,7 +96,7 @@ test("the notebook page number shows in handwriting when known and is hidden whe
   await expect(number).toHaveAttribute("aria-label", "Notebook page 12");
   expect(await number.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Caveat");
   await addAppEntry(page, "Gestern", -1);
-  await page.goto(`${app.baseUrl}/?day=${day(-1)}`);
+  await page.goto(`${app.baseUrl}/journal?day=${day(-1)}`);
   await expect(row(page, "Gestern")).toBeVisible();
   await expect(page.getByTestId("page-number")).toHaveCount(0);
 });
@@ -116,7 +116,7 @@ async function swipeRight(page: Page): Promise<void> {
 test("a day swipe turns the page with the curl animation, and not with reduced motion", async ({ page }) => {
   await addAppEntry(page, "Gestern", -1);
   await addAppEntry(page, "Heute");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Heute")).toBeVisible();
   await swipeRight(page);
   const turned = page.locator(".paper-page[data-turn='prev']");
@@ -125,7 +125,7 @@ test("a day swipe turns the page with the curl animation, and not with reduced m
   await expect(row(page, "Gestern")).toBeVisible();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Heute")).toBeVisible();
   await swipeRight(page);
   await expect(row(page, "Gestern")).toBeVisible();

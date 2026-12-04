@@ -38,7 +38,7 @@ const kindOf = (page: Page) => pickStep(page, "sub");
 /** Taps the Scan tab (on a view, if given), sends the photo, and waits for the review. */
 async function scanPage(page: Page, lines: ReturnType<typeof line>[], path = "/"): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(`${app.baseUrl}${path}`);
+  await page.goto(`${app.baseUrl}${path === "/" ? "/journal" : path}`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();

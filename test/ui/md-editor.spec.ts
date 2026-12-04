@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openNotebook, openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { gotoNotes, openNotebook, openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -110,7 +110,7 @@ test("HTML and javascript links in a note render as text, with no script run and
 });
 
 test("a new note starts in edit mode with the toolbar", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/notes.html`);
+  await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
   await page.getByTestId("new-note").click();
   await expect(sheet(page)).toHaveAttribute("data-mode", "new");

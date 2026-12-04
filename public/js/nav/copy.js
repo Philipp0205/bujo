@@ -1,5 +1,5 @@
 /*
- * Copy of the bottom tab bar: the words the person reads, in one place. Plain JS, no build step.
+ * Copy of the bottom tab bar and the Settings link: the words the person reads, in one place. Plain JS, no build step.
  */
 (function () {
   'use strict';
@@ -9,11 +9,11 @@
   N.copy = {
     barLabel: 'Main',
     tabs: {
-      log: 'Daily log',
-      notes: 'Notes',
-      add: 'Add',
+      inbox: 'Inbox',
+      open: 'Open',
       scan: 'Scan',
-      account: 'Account'
-    }
+      journal: 'Journal'
+    },
+    settings: 'Settings'
   };
 })();

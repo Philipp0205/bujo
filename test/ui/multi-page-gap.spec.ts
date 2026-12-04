@@ -34,7 +34,7 @@ const answer = (number: number, dayOfMonth: number) => ({ lines: [line("none", `
 /** Picks one page per answer in the gallery and waits for the first page of the batch. */
 async function pick(page: Page, answers: ReturnType<typeof answer>[]): Promise<void> {
   app.ocr.script(answers);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openGallery(page)).setFiles(files(answers.length));
   await expect(review(page)).toBeVisible();
 }
@@ -54,7 +54,7 @@ async function applyLast(page: Page, number: number): Promise<void> {
 
 test("a single page 3 is the first known page and shows no reminder", async ({ page }) => {
   app.ocr.script([answer(3, 10)]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(files(1));
   await expect(review(page)).toBeVisible();
   await applyLast(page, 3);

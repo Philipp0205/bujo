@@ -19,9 +19,9 @@ test("Plugins page lists the monthly and future log as Always on", async ({ page
 });
 
 test("the switcher shows Future, Month, Daily in that order and each opens its view", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/`);
+  await page.goto(`${app.baseUrl}/journal`);
   const switcher = page.getByTestId("view-switcher");
-  await expect(switcher.getByRole("button")).toHaveText(["Future", "Month", "Daily"]);
+  await expect(switcher.getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
   await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
 
   await page.getByTestId("view-future").click();
@@ -39,16 +39,17 @@ test("the switcher shows Future, Month, Daily in that order and each opens its v
 test("a month task is shown by the Month view the plugin contributes", async ({ page }) => {
   const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { type: "task", date: pinnedLastDay(0), title: "Monatsaufgabe", horizon: "month-task" } });
   expect(made.status()).toBe(201);
-  await page.goto(`${app.baseUrl}/?view=month`);
+  await page.goto(`${app.baseUrl}/journal?view=month`);
   await page.getByTestId("month-next").click();
   await expect(page.getByTestId("month-tasks").locator(".paper-row", { hasText: "Monatsaufgabe" })).toBeVisible();
   const found = await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedLastDay(0)}&to=${pinnedLastDay(0)}`);
   for (const entry of (await found.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
 
-test("after a cold Settings load, the log opened from the tab bar still labels the switcher Future, Month, Daily", async ({ page }) => {
+test("after a cold Settings load, the Journal opened from the Settings link still labels the switcher Future, Month, Daily, Notebook, Search", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=plugins]")).toBeVisible();
-  await page.locator(".ak-tabbar").getByText("Daily log").click();
-  await expect(page.getByTestId("view-switcher").getByRole("button")).toHaveText(["Future", "Month", "Daily"]);
+  await page.getByTestId("settings-back").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
+  await expect(page.getByTestId("view-switcher").getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
 });

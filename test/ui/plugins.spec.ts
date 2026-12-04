@@ -98,7 +98,7 @@ test("the Plugins page shows theme and font as Always on, and sound and haptics 
 test("the settings sections keep their order", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=feel]")).toBeVisible();
-  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "backlog", "plugins", "new-token-form", "whats-new", "sign-out"]);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "new-token-form", "whats-new", "sign-out"]);
 });
 
 test("switching sound and haptics off on the Plugins page removes its settings section, and on brings it back", async ({ page }) => {
@@ -108,7 +108,7 @@ test("switching sound and haptics off on the Plugins page removes its settings s
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await expect(page.locator("[data-section=feel]")).toHaveCount(0);
-  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "backlog", "plugins", "new-token-form", "whats-new", "sign-out"]);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "plugins", "new-token-form", "whats-new", "sign-out"]);
   await page.goto(`${app.baseUrl}/plugins`);
   await row(page, "bujo.feel").getByRole("switch").click();
   await page.goto(`${app.baseUrl}/settings`);
@@ -132,7 +132,7 @@ test("switching Agent tokens off on the Plugins page removes its settings sectio
   await expect(page.locator("[data-section=plugins]")).toBeVisible();
   await expect(page.locator("[data-card=new-token-form]")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Agent tokens", level: 2 })).toHaveCount(0);
-  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "backlog", "plugins", "whats-new", "sign-out"]);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "whats-new", "sign-out"]);
 
   await page.reload();
   await expect(page.locator("[data-section=plugins]")).toBeVisible();
@@ -143,7 +143,7 @@ test("switching Agent tokens off on the Plugins page removes its settings sectio
   await row(page, "bujo.agent-tokens").getByRole("switch").click();
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-card=new-token-form]")).toBeVisible();
-  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "backlog", "plugins", "new-token-form", "whats-new", "sign-out"]);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "plugins", "new-token-form", "whats-new", "sign-out"]);
 });
 
 test("a typed token name survives a scope switch", async ({ page }) => {

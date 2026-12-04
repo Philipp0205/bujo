@@ -87,25 +87,6 @@ test("POST with an id that another user holds is a 409 and leaves that entry as 
   });
 });
 
-test("GET /api/tags lists each tag once with its count and last use, newest first, session only", async () => {
-  await withApp(demoSource(), async ({ base }) => {
-    assert.equal((await api(base, "GET", "/api/tags")).status, 401);
-    const signed = await signUp(base);
-    const { headers } = signed;
-    assert.deepEqual((await api(base, "GET", "/api/tags", { headers })).json, { tags: [] });
-    const add = (title: string, tags: string[]) => api(base, "POST", "/api/entries", { body: { ...NEW, title, tags }, headers });
-    await add("a", ["Reise", "work"]);
-    await add("b", ["reise"]);
-    await add("c", ["Küche"]);
-    const listed = await api(base, "GET", "/api/tags", { headers });
-    assert.equal(listed.status, 200);
-    assert.deepEqual(listed.json.tags.map((item: { tag: string; count: number }) => [item.tag.toLowerCase(), item.count]).sort(), [["küche", 1], ["reise", 2], ["work", 1]]);
-    for (const item of listed.json.tags) assert.equal(typeof item.lastUsed, "number");
-    const { token } = await makeToken(base, signed, "read");
-    assert.equal((await api(base, "GET", "/api/tags", { headers: { authorization: `Bearer ${token}` } })).status, 403);
-  });
-});
-
 test("POST and PATCH take a horizon: month and future items sit on the last day of the month, and a day item shows in the month range with the same id", async () => {
   await withApp(demoSource(), async ({ base }) => {
     const { headers } = await signUp(base);
@@ -164,23 +145,6 @@ test("GET ?kind=notes lists every free note of any day, newest first, session on
     assert.equal((await api(base, "GET", "/api/entries?kind=tasks", { headers })).status, 400);
     const { token } = await makeToken(base, signed, "read");
     assert.equal((await api(base, "GET", "/api/entries?kind=notes", { headers: { authorization: `Bearer ${token}` } })).status, 403);
-  });
-});
-
-test("GET ?openBefore= lists open daily tasks from any earlier day, past the range cap, and refuses a bad day", async () => {
-  await withApp(demoSource(), async ({ base }) => {
-    assert.equal((await api(base, "GET", "/api/entries?openBefore=2026-11-20")).status, 401);
-    const { headers } = await signUp(base);
-    const add = (date: string, title: string, type = "task") => api(base, "POST", "/api/entries", { body: { date, type, title }, headers });
-    await add("2025-03-01", "a year back");
-    await add("2026-11-01", "three weeks back");
-    await add("2026-11-01", "finished", "done");
-    await add("2026-11-20", "today");
-
-    const listed = await api(base, "GET", "/api/entries?openBefore=2026-11-20", { headers });
-    assert.equal(listed.status, 200);
-    assert.deepEqual(listed.json.entries.map((e: { title: string }) => e.title), ["a year back", "three weeks back"]);
-    assert.equal((await api(base, "GET", "/api/entries?openBefore=soon", { headers })).status, 400);
   });
 });
 
@@ -269,21 +233,6 @@ test("DELETE removes the entry from the log and answers what is left of its day"
     assert.equal((await api(base, "DELETE", `/api/entries/${b.id}`, {})).status, 401);
     const listed = await api(base, "GET", "/api/entries?from=2026-11-20&to=2026-11-20", { headers });
     assert.equal(listed.json.entries.length, 1);
-  });
-});
-
-test("POST /move swaps with the neighbour and answers the day in its new order", async () => {
-  await withApp(demoSource(), async ({ base }) => {
-    const { headers } = await signUp(base);
-    const add = async (title: string) => (await api(base, "POST", "/api/entries", { body: { ...NEW, title }, headers })).json.entry;
-    const a = await add("a");
-    await add("b");
-    const moved = await api(base, "POST", `/api/entries/${a.id}/move`, { body: { direction: "down" }, headers });
-    assert.equal(moved.status, 200);
-    assert.deepEqual(moved.json.entries.map((e: { title: string }) => e.title), ["b", "a"]);
-    assert.equal((await api(base, "POST", `/api/entries/${a.id}/move`, { body: { direction: "sideways" }, headers })).status, 400);
-    assert.equal((await api(base, "POST", "/api/entries/nope/move", { body: { direction: "up" }, headers })).status, 404);
-    assert.equal((await api(base, "POST", `/api/entries/${a.id}/move`, { body: { direction: "up" } })).status, 401);
   });
 });
 
@@ -378,14 +327,15 @@ test("a month-task entry keeps its section: set on create, changed and cleared b
   });
 });
 
-test("the daily log and the page routes: / and /backlog both need a session", async () => {
+test("the tab pages: /, /open and /journal serve the app and need a session; /backlog is gone", async () => {
   await withApp(demoSource(), async ({ base }) => {
     const { headers } = await signUp(base);
-    assert.equal((await api(base, "GET", "/backlog")).response.headers.get("location"), "/signin");
-    const page = await fetch(`${base}/backlog`, { headers });
-    assert.equal(page.status, 200);
-    assert.match(await page.text(), /backlog\.js/);
-    const home = await fetch(`${base}/`, { headers });
-    assert.match(await home.text(), /Daily Log|js\/log/);
+    for (const path of ["/", "/open", "/journal"]) {
+      assert.equal((await api(base, "GET", path)).response.headers.get("location"), "/signin");
+      const page = await fetch(`${base}${path}`, { headers });
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /js\/open\/main\.js/);
+    }
+    assert.equal((await fetch(`${base}/backlog`, { headers })).status, 404);
   });
 });

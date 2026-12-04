@@ -122,7 +122,7 @@ test("deleting a collection asks first: cancel keeps the page, confirm removes i
   await expect(page.getByTestId("new-collection")).toBeVisible();
   await expect(page.getByTestId("collection-row").filter({ hasText: "herb beds" })).toHaveCount(0);
 
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   await expect(rowOf(page, "Sow basil")).toHaveCount(0);
   const day = (await (await page.request.get(`${app.baseUrl}/api/entries?from=${today()}&to=${today()}`)).json()).entries as Array<{ title: string }>;

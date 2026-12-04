@@ -51,7 +51,7 @@ const ocrCalls = () => app.ocr.requests.filter((request) => request.path === "/o
 /** Scans a page with the default settings (nothing chosen on the camera screen). */
 async function scan(page: Page, lines: ReturnType<typeof line>[]): Promise<void> {
   app.ocr.setLines(lines);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
 }

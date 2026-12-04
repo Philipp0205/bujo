@@ -1,0 +1,59 @@
+/*
+ * bujo Open tab, Inbox tab and Journal search: the quiet count line, the place words at the right of a row, the search rows and the
+ * foot of the Inbox. Everything is ink on paper, in the paper tokens. Loaded after paper-todo.css.
+ */
+
+/* The count line under a title, in the text column. */
+.inbox-sub {
+  margin: 0;
+  padding: 0 16px 8px var(--text-col);
+  color: var(--paper-muted);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+}
+
+/* Copy all sits under the list, in the text column. */
+.inbox-foot { padding: 8px 16px 8px var(--text-col); }
+.inbox-copy:disabled { color: var(--paper-muted); text-decoration: none; cursor: default; }
+
+/* The Open row: the title takes the room, the place (Inbox, page number or date) sits at the right edge in muted ink. */
+.open-row .paper-body { flex: 1 1 auto; min-width: 0; }
+.open-place {
+  flex: none;
+  align-self: flex-start;
+  color: var(--paper-muted);
+  font: italic var(--text-weight) 14px/24px var(--font-text);
+  white-space: nowrap;
+}
+
+/* The search field sits in the text column like the Inbox add field. */
+.search-input { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 0 8px 0 var(--text-col); }
+.search-slot { padding-top: 4px; }
+
+/* A search result is a plain row that can be tapped: bullet, text, and where it stands at the right. */
+.search-row {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 0 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: var(--text-weight) 17px/24px var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+.search-row .paper-sym { flex: none; margin-left: 0; }
+.search-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.search-where {
+  flex: none;
+  color: var(--paper-muted);
+  font: italic var(--text-weight) 14px/24px var(--font-text);
+  white-space: nowrap;
+}
+html.ak-base .search-row:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
