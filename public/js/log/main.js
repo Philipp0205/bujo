@@ -91,10 +91,14 @@
     L.scan.flow.start({ day: date, view: 'daily', pinned: true, picked: true, onApplied: applied, autoCapture: true });
   }
 
-  /** Scans the pages the summary named again: one page on its own day, several as a plain scan (each photo names its own day). */
+  /** Starts the scan flow for a rescan of pages (scan/rescan.js adds the options), landing where an apply lands. */
+  function openRescan(options) {
+    L.scan.flow.start(Object.assign({ onApplied: applied }, options));
+  }
+
+  /** Scans the pages the summary named again, one page at a time, each targeted at its page number. */
   function rescanPages(places) {
-    if (places.length === 1) rescanDay(places[0].date);
-    else L.scan.flow.start({ day: places[0].date, view: 'daily', onApplied: applied, autoCapture: true });
+    L.scan.rescan.begin(places, openRescan);
   }
 
   /** Scans a saved note again: the camera opens in note mode and the review offers to update that note. */
@@ -114,7 +118,7 @@
   function reviewScan(id) {
     BujoScanq.queue.init().then(function () {
       var job = BujoScanq.queue.beginReview(id);
-      if (job) L.scan.flow.review(job, applied);
+      if (job) L.scan.flow.review(job, applied, function (params) { L.scan.rescan.reviewed(params, openRescan); });
     });
   }
 

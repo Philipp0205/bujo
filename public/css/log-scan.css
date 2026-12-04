@@ -84,6 +84,12 @@ html[data-ak-scheme="dark"] { --mark-new: #7fa6d6; --mark-type: #b79ad6; }
   font-synthesis: none;
 }
 
+/* The page a targeted rescan is about, under the title: the page named, then the step of the pages in quiet ink. */
+.scan-target { flex: none; width: 100%; max-width: 360px; text-align: center; }
+.scan-target p { margin: 0; }
+.scan-target-page { font: italic var(--text-weight) 24px/32px var(--font-text); color: var(--paper-ink); }
+.scan-target-step { font: 14px/24px var(--font-ui); color: var(--paper-muted); }
+
 .scan-frame {
   flex: 1;
   min-height: 0;

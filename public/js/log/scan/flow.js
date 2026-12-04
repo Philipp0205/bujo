@@ -56,8 +56,15 @@
     var guess = options.replaceNote ? { type: 'note', source: 'rescan' } : options.addTo ? { type: 'note', source: 'picked' } : answer.draft.guess;
     return {
       draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: startType(guess), noteKind: null,
-      state: L.scan.model.fromDraft(answer.draft), sheet: null, status: 'pending', error: '', noteValues: null
+      state: stateOf(answer.draft, options), sheet: null, status: 'pending', error: '', noteValues: null
     };
+  }
+
+  /** The review state of a draft. A targeted rescan (options.targetPage) fills the notebook page number with its page when the photo shows none. */
+  function stateOf(draft, options) {
+    var state = L.scan.model.fromDraft(draft);
+    if (options.targetPage && state.paperText === '') L.scan.model.setPaperText(state, String(options.targetPage));
+    return state;
   }
 
   /** A page that could not be read: it keeps its file and the message, and shows as a failed page in the review. */
@@ -98,23 +105,27 @@
     return shrunk.then(function (kept) { return pageOf(answer, kept, file, options, shrunk); });
   }
 
-  /** What the review of a stored scan runs with: the options the scan was started with, where the lines land, and what to do once the review ends. */
-  function reviewOptions(job, onApplied) {
+  /** What the review of a stored scan runs with: the options the scan was started with, where the lines land, and what to do once the review ends.
+   * onEnded (optional) runs after the review of the scan is over, whether it was applied or not (the next page of a targeted rescan opens from it). */
+  function reviewOptions(job, onApplied, onEnded) {
     var params = job.params;
     return {
-      day: params.day, view: params.view, pinned: params.pinned, picked: params.picked, replaceNote: params.replaceNote, addTo: params.addTo,
+      day: params.day, view: params.view, pinned: params.pinned, picked: params.picked, replaceNote: params.replaceNote, addTo: params.addTo, targetPage: params.targetPage,
       onApplied: onApplied,
-      onFinished: function () { BujoScanq.queue.finishReview(job.id); }
+      onFinished: function () {
+        BujoScanq.queue.finishReview(job.id);
+        if (onEnded) onEnded(job.params);
+      }
     };
   }
 
   /**
    * Opens the review of a finished scan of the queue (a job that beginReview gave out). onApplied({ view, date, month }) runs once after the review
    * is done and says where the lines landed. The stored photos and answers go when the review ends. A lone page that has nothing to review fails the
-   * scan instead (the indicator shows it with Retry), since a review of nothing helps no one.
+   * scan instead (the indicator shows it with Retry), since a review of nothing helps no one. onEnded(params) (optional) runs when the review ends.
    */
-  function review(job, onApplied) {
-    var options = reviewOptions(job, onApplied);
+  function review(job, onApplied, onEnded) {
+    var options = reviewOptions(job, onApplied, onEnded);
     var read = function (file) { return readPage(file, job.params.day, options, job.params.picked); };
     return Promise.all(job.files.map(function (file, index) { return pageOfResult(file, job.results[index], options); })).then(function (pages) {
       if (pages.length === 1 && pages[0].status === 'failed') {
@@ -134,7 +145,10 @@
       kind: 'log',
       path: L.scan.api.scanPath(day, options.view, options.pinned, picked),
       files: files.map(L.scan.model.uploadable),
-      params: { day: day, view: options.view || null, pinned: !!options.pinned, picked: picked, replaceNote: options.replaceNote || null, addTo: options.addTo || null }
+      params: {
+        day: day, view: options.view || null, pinned: !!options.pinned, picked: picked, replaceNote: options.replaceNote || null, addTo: options.addTo || null,
+        targetPage: options.target ? options.target.number : null, sequence: !!options.sequence
+      }
     });
   }
 
@@ -147,6 +161,8 @@
    * note being scanned again: the review opens on the note type and has that note chosen as the one to update. options.addTo ({ id, name }) is a
    * collection the pages are added to: the review opens on the Collection type with that collection chosen, and the camera keeps its tray.
    * The photos go to the queue and the camera closes; the review opens later from the indicator (review above), with these options kept in the job.
+   * options.target ({ number, at, of, skipped }) is a targeted rescan of a notebook page: the camera names it and the review's page number starts on it.
+   * options.sequence marks a scan with more pages to rescan after it (its review ends with onEnded, see review), options.onStopped() runs when the camera is closed by hand.
    */
   function start(options) {
     var camera = null;
@@ -176,7 +192,11 @@
     }
 
     camera = L.scan.camera.open({
-      day: options.day, onPhotos: onPhotos, onClose: function () { camera.close(); }, autoCapture: !!options.autoCapture,
+      day: options.day, onPhotos: onPhotos, autoCapture: !!options.autoCapture, target: options.target || null,
+      onClose: function () {
+        camera.close();
+        if (options.onStopped) options.onStopped();
+      },
       single: !!(options.pinned || options.replaceNote)
     });
   }

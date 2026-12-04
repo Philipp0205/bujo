@@ -95,7 +95,7 @@
       ? button(Q.copy.review, 'scanq-notice-review', function () { hideNotice(); Q.open.review(job); })
       : button(Q.copy.retry, 'scanq-notice-retry', function () { hideNotice(); Q.queue.retry(job.id); });
     hideNotice();
-    var notice = h('div', { class: 'scanq-notice', 'data-testid': 'scanq-notice', 'data-state': job.status, role: ready ? 'status' : 'alert' },
+    var notice = h('div', { class: 'scanq-notice', 'data-testid': 'scanq-notice', 'data-state': job.status, 'data-job': job.id, role: ready ? 'status' : 'alert' },
       h('span', { class: 'scanq-text' }, ready ? Q.copy.notice.ready : Q.copy.notice.failed), action);
     root.insertBefore(notice, root.firstChild);
     root.hidden = false;
@@ -125,10 +125,22 @@
     else if (held) holdTimer = window.setTimeout(function () { release(latest); }, HOLD_POLL_MS);
   }
 
+  /** Drops the notice of a scan that is no longer waiting (its review was opened from the pill, or it was discarded), and any notice while a review is open
+   * (the pill still says another scan is ready), so a notice never sits over the review. */
+  function dropStaleNotice(jobs) {
+    var notice = root.querySelector('.scanq-notice');
+    if (!notice) return;
+    var id = notice.getAttribute('data-job');
+    var waiting = jobs.some(function (job) { return job.id === id && (job.status === 'ready' || job.status === 'failed'); });
+    var reviewing = jobs.some(function (job) { return job.status === 'reviewing'; });
+    if (!waiting || reviewing) hideNotice();
+  }
+
   function onJobs(jobs) {
     var ended = finished(jobs);
     seen = {};
     jobs.forEach(function (job) { seen[job.id] = job.status; });
+    dropStaleNotice(jobs);
     draw(jobs);
     if (ended.length) held = ended[ended.length - 1].id;
     release(jobs);

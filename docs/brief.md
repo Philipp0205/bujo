@@ -144,9 +144,11 @@ Done in the "Four tabs" change:
 
 ### Known gaps (from #160)
 
-- Adding to the Inbox needs a connection. The offline queue went away with the editor.
-- "Rescan these pages" opens a normal scan, not one per page.
-- In review, the "scan ready" pill covers the bottom line a little.
+All three are fixed.
+
+- Adding to the Inbox works offline. A line typed without a connection, or when the server answers with a network miss, a timeout or a 5xx, waits in a queue in `localStorage` and shows in the Inbox at once with a "not synced yet" mark. It counts in the list and in Copy all, and can only be deleted until it is sent. Each queued line has a client UUID that `POST /api/entries` takes as the entry id, so a retry never adds a duplicate, also after a reload in the middle of a send. The queue is sent in order when the connection returns (the `online` event), when the Inbox opens and when its list is read. A 4xx is not queued: the field keeps the text and the failure is said.
+- "Rescan these pages" opens the scan on the notebook page number of each moved place, one page at a time, with "Rescan of page N" and "Page 2 of 3" on the camera screen and the review's page number starting on N. The next page is offered when the review of the one before is over (applied or not), and closing the camera stops. A place with no page number yet is skipped, and the camera says so.
+- In review, the "scan ready" pill no longer covers the bottom line: while the pill is up, the scroll area of the sheets under it ends with room for it.
 
 ### Not in this scope
 

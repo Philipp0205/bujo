@@ -74,6 +74,17 @@
     return { row: h('div', { class: 'scan-actions' }, gallery, shutter), gallery: gallery, shutter: shutter };
   }
 
+  /** The lines under the title of a targeted rescan: the page named, the step of the pages ("Page 2 of 3", several pages only) and the places skipped. Null without a target. */
+  function targetBlock(copy, target) {
+    if (!target) return null;
+    var lines = [
+      target.number ? h('p', { class: 'scan-target-page', 'data-testid': 'scan-target' }, copy.target(target.number)) : null,
+      target.of > 1 ? h('p', { class: 'scan-target-step', 'data-testid': 'scan-target-step' }, copy.targetStep(target.at, target.of)) : null,
+      target.skipped ? h('p', { class: 'scan-target-step', 'data-testid': 'scan-target-skipped' }, copy.targetSkipped(target.skipped)) : null
+    ];
+    return h('div', { class: 'scan-target' }, lines.filter(Boolean));
+  }
+
   /** The handle the flow drives: an error line and close. */
   function controls(node, slot) {
     return {
@@ -91,6 +102,7 @@
    * with the shutter once Done is tapped, or the gallery's pick) and the day the person picked on this screen (null when they did not), options.onClose() the close button.
    * With options.single (a rescan of one page or note) a shutter photo goes straight to onPhotos, as there is nothing to collect.
    * With options.autoCapture the camera input opens at once (call it inside a tap, or the browser may refuse); the screen stays up under it.
+   * options.target ({ number, at, of, skipped }) names the page of a targeted rescan under the title.
    */
   function open(options) {
     var copy = L.copy.scan.camera;
@@ -114,7 +126,7 @@
     }
     tray = L.scan.tray.create({ onDone: function (files) { options.onPhotos(files, pickDay.pick()); }, onChange: sync });
     var node = h('div', { class: 'scan-screen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-title', 'data-testid': 'scan-screen' },
-      h('div', { class: 'scan-top' }, close, title), guide, slot, pickDay.node, tray.node, buttons.row, hint, cameraInput, galleryInput);
+      h('div', { class: 'scan-top' }, close, title), targetBlock(copy, options.target), guide, slot, pickDay.node, tray.node, buttons.row, hint, cameraInput, galleryInput);
 
     /** The pages the person adds: they wait in the tray for Done, and a pick past the max says so. */
     function take(files) {

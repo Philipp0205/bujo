@@ -153,7 +153,9 @@
       addFailed: 'Could not add it. Try again.',
       saveFailed: 'Could not save it. Try again.',
       removeFailed: 'Could not delete it. Try again.',
-      writtenFailed: 'Could not mark it. Try again.'
+      writtenFailed: 'Could not mark it. Try again.',
+      /** The mark of a line that waits for a connection. */
+      pending: 'not synced yet'
     },
     /** The notebook chooser shared by the note sheet and the collection page. */
     notebookChoice: {

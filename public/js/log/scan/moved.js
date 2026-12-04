@@ -36,5 +36,16 @@
     return numbers.filter(function (number, at) { return numbers.indexOf(number) === at; }).sort(function (a, b) { return a - b; });
   }
 
-  L.scan.moved = { HINT_FROM: HINT_FROM, movedBefore: movedBefore, destinations: destinations, numbersOf: numbersOf };
+  /** The pages a rescan can open: { pages: [{ date, number }], skipped }. A page is targeted by its notebook number (and its day, for a daily page); a place
+   * with no number yet cannot be, so it is counted as skipped. The same page is listed once. */
+  function targets(places) {
+    var pages = [];
+    places.forEach(function (place) {
+      var known = place.number !== null && pages.some(function (page) { return page.date === place.date && page.number === place.number; });
+      if (place.number !== null && !known) pages.push({ date: place.date, number: place.number });
+    });
+    return { pages: pages, skipped: places.filter(function (place) { return place.number === null; }).length };
+  }
+
+  L.scan.moved = { HINT_FROM: HINT_FROM, movedBefore: movedBefore, destinations: destinations, numbersOf: numbersOf, targets: targets };
 })();

@@ -339,6 +339,7 @@ test("after an apply that moved tasks, a summary names the page and Rescan these
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), summary.getByRole("button", { name: "Rescan these pages" }).click()]);
   expect(chooser).toBeTruthy();
   await expect(page.getByTestId("scan-screen")).toBeVisible();
+  await expect(page.getByTestId("scan-target")).toHaveText("Rescan of page 12");
   await expect(summary).toHaveCount(0);
 });
 

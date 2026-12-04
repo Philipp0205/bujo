@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-04-paper-first-gaps",
+    "date": "2026-12-04",
+    "title": "Offline Inbox and page by page rescan",
+    "bullets": [
+      "The Inbox works offline. Lines you add wait on your phone and sync later.",
+      "Rescan these pages opens each page for you, one after the other.",
+      "The scan ready pill no longer covers the review."
+    ]
+  },
+  {
     "id": "2026-12-04-read-only-notes",
     "date": "2026-12-04",
     "title": "Notes are read-only",
