@@ -71,11 +71,6 @@ export function pinnedLastDay(ahead: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Switches an open saved note sheet from its rendered preview to the textarea. A sheet already in edit mode is left alone. */
-export async function openNoteEditor(sheet: import("@playwright/test").Locator): Promise<void> {
-  if ((await sheet.locator(".note-editor").getAttribute("data-state")) !== "edit") await sheet.locator('[data-action="note-edit"]').click();
-}
-
 /** Opens a notebook from the list on the Notes tab (the active one, the first row, unless a name is given) and waits for its detail. */
 export async function openNotebook(page: Page, name?: string): Promise<void> {
   const rows = page.getByTestId("notebook-row");
@@ -123,11 +118,12 @@ export async function openNoteCard(page: Page, title: string): Promise<void> {
   }
   if (!(await page.getByTestId("notebook-title").isVisible())) await openNotebook(page);
   const free = page.getByTestId("note-list").getByTestId("note-row").filter({ hasText: title });
-  if (await free.count()) await free.click();
+  const listed = await page.request.get(`${new URL(page.url()).origin}/api/entries?kind=notes`);
+  const note = ((await listed.json()).entries as Array<{ title: string; collectionId: string | null }>).find((entry) => entry.title === title);
+  // A free note waits for its row (the list may still be drawing); a filed one opens its collection first.
+  if (!note?.collectionId) await free.click();
   else {
-    const listed = await page.request.get(`${new URL(page.url()).origin}/api/entries?kind=notes`);
-    const note = ((await listed.json()).entries as Array<{ title: string; collectionId: string | null }>).find((entry) => entry.title === title);
-    await page.locator(`[data-testid=collection-row][data-id="${note!.collectionId}"]`).click();
+    await page.locator(`[data-testid=collection-row][data-id="${note.collectionId}"]`).click();
     await onPage.click();
   }
   await page.getByTestId("note-sheet").waitFor();

@@ -190,8 +190,7 @@
   /** Opens the free-note sheet of a page, which holds the photo until the person saves. A save settles the page as saved: the Notes tab shows it,
    * opened on the collection when the scan was started from that collection's Add page. */
   function openNote(session, page, closed) {
-    return L.note.sheet.open({
-      mode: 'review',
+    return L.note.review.open({
       values: page.noteValues || L.note.model.fromSuggestion(page.note, L.copy.note.untitled),
       photo: page.photo,
       match: offeredNote(page, session.options),

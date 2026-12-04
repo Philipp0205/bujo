@@ -44,7 +44,7 @@
       B.view.noteList(cards, openNote));
   }
 
-  /** The start buttons of the active notebook: the plugins' actions (New note, New collection), in order. */
+  /** The start buttons of the active notebook: the plugins' actions (New collection), in order. */
   function startActions() {
     var ctx = { detail: state.detail, refresh: refreshDetail, openCollection: handlers.onOpenCollection };
     var items = N.actions.list([]).map(function (item) {
@@ -103,7 +103,7 @@
   /** Opens the sheet of one note; the detail is read again after a save or a delete. */
   function openNote(id) {
     var entry = state.detail.notes.filter(function (item) { return item.id === id; })[0];
-    if (entry) L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(entry), onSaved: refreshDetail });
+    if (entry) L.note.read.open({ values: L.note.model.fromEntry(entry), onSaved: refreshDetail });
   }
 
   /** Asks for a name and a page count, then starts the notebook and shows the list with it on top. */

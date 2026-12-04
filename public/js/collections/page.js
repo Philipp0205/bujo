@@ -133,7 +133,7 @@
 
   /** Opens the note sheet of a note row. The page is read again after a save. */
   function openNote(entry) {
-    L.note.sheet.open({ mode: 'saved', values: L.note.model.fromEntry(entry), onSaved: reload });
+    L.note.read.open({ values: L.note.model.fromEntry(entry), onSaved: reload });
   }
 
   /** Opens the retry sheet of an entry whose sync failed. The page is read again after a retry. */

@@ -1,5 +1,5 @@
 /*
- * Pure model of a free note on the client: the values the sheet edits, their checks and the bodies sent to /api/entries.
+ * Pure model of a free note on the client: the values the scan review checks and a saved note shows, their checks and the bodies sent to /api/entries.
  * No DOM, no fetch, no strings to show (problems are keys that copy.js words).
  */
 (function () {
@@ -11,11 +11,6 @@
   /** The sheet values for a scan: the server's suggestion, with a fallback title when the page gave none. */
   function fromSuggestion(suggestion, fallbackTitle) {
     return { id: null, title: suggestion.title || fallbackTitle, date: suggestion.date, body: suggestion.body };
-  }
-
-  /** The sheet values for a note written by hand: nothing typed yet, on this day. */
-  function blank(today) {
-    return { id: null, title: '', date: today, body: '' };
   }
 
   /** The sheet values for a saved note. A collection page keeps its kind and collection, so the sheet knows to show no day. */
@@ -45,5 +40,5 @@
     return fields;
   }
 
-  L.note.model = { blank: blank, fromSuggestion: fromSuggestion, fromEntry: fromEntry, isNote: isNote, problem: problem, payload: payload };
+  L.note.model = { fromSuggestion: fromSuggestion, fromEntry: fromEntry, isNote: isNote, problem: problem, payload: payload };
 })();

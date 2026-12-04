@@ -10,7 +10,6 @@
 
   L.collections.copy = {
     indexHeading: 'Collections',
-    newNote: 'New note',
     newCollection: 'New collection',
     openLabel: 'Open collection',
     count: function (n) { return n === 1 ? '1 entry' : n + ' entries'; },

@@ -1,7 +1,9 @@
 /*
- * The free-note sheet (mock 06 without Obsidian): one paper sheet to review a scanned note and to view or edit a saved one.
- * It edits title, day and markdown, saves through /api/entries (and stores the scan photo with the note), and copies the markdown.
- * Dismissing writes nothing. Needs ak-dom.js, ak-sheet.js, nav/overlays.js, core.js, copy.js, dates.js, glyph.js, api.js, note/model.js, note/photo.js, note/remove.js, note/notebook.js and note/editor/view.js (and note/match.js for a scan that looks like a saved note).
+ * The scan review sheet (mock 06 without Obsidian): one paper sheet to check a scanned note before it is saved. This is how a note enters
+ * or changes, since a saved note is read-only (note/read.js). It checks title, day and text, saves through /api/entries (new note, or the
+ * saved note it updates) and stores the scan photo with the note. Dismissing writes nothing.
+ * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, core.js, copy.js, dates.js, glyph.js, api.js, note/model.js, note/photo.js, note/remove.js,
+ * note/notebook.js and note/match.js.
  */
 (function () {
   'use strict';
@@ -11,14 +13,13 @@
   L.note = L.note || {};
 
   var FORM_ID = 'note-form';
-  var COPIED_MS = 2000;
 
   /** A labelled field of the sheet. The label wraps the control so a tap on it focuses the control. */
   function field(label, control) {
     return h('label', { class: 'ak-field' }, h('span', { class: 'ak-label' }, label), control);
   }
 
-  /** The title input, the day input and the markdown textarea, filled from the values. */
+  /** The title input, the day input and the plain text area of the scanned markdown, filled from the values. */
   function controls(values) {
     var copy = L.copy.note;
     return {
@@ -28,17 +29,11 @@
     };
   }
 
-  /** The markdown editor: a saved note opens as rendered preview, a scan or a new note opens in edit mode. */
-  function editorView(inputs, options) {
-    return L.note.editor.view.create({ area: inputs.body, field: field(L.copy.note.body, inputs.body), editing: options.mode !== 'saved' });
-  }
-
   /** The values to send, read from the controls. noteKind is the collection kind a scan was saved as (options.noteKind(), set by the type picker), else left out. */
   function readValues(id, inputs, options) {
     var values = { id: id, title: inputs.title.value, date: inputs.date.value, body: inputs.body.value };
     if (options.noteKind) values.noteKind = options.noteKind();
-    // A saved note moves at once (note/notebook.js); a review keeps the notebook it was given until the save.
-    if (options.mode !== 'saved' && options.values.notebookId) values.notebookId = options.values.notebookId;
+    if (options.values.notebookId) values.notebookId = options.values.notebookId;
     return values;
   }
 
@@ -57,41 +52,21 @@
     return !!options.target || !!options.values.noteKind || !!options.values.collectionId;
   }
 
-  /** The Copy button: copies the markdown as it is on screen and says "Copied" for a moment. */
-  function copyButton(inputs) {
-    var copy = L.copy.note;
-    var button = h('button', { class: 'paper-link note-copy', type: 'button', 'data-action': 'copy-note', 'aria-live': 'polite' }, copy.copy);
-    var timer = null;
-    function say(text) {
-      button.textContent = text;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(function () { button.textContent = copy.copy; }, COPIED_MS);
-    }
-    button.addEventListener('click', function () {
-      AppKit.copyText(inputs.body.value).then(function (ok) { say(ok ? copy.copied : copy.copyFailed); });
-    });
-    return button;
-  }
-
-  /** The head: grabber, title, a line under it, and Cancel when the note is not saved yet. mode is 'review' (a scan), 'new' (typed by hand) or 'saved'. */
-  function head(options, onCancel) {
-    var copy = L.copy.note;
+  /** The head: grabber, title, a line under it, and Cancel. */
+  function head(onCancel) {
     var scan = L.copy.scan.note;
-    var cancel = options.mode === 'review'
-      ? h('button', { class: 'note-cancel', type: 'button', 'data-action': 'note-cancel', onclick: onCancel }, scan.cancel)
-      : null;
-    var words = { review: [scan.reviewHeading, scan.reviewSub], new: [copy.newHeading, copy.newSub], saved: [copy.savedHeading, copy.savedSub] }[options.mode];
+    var cancel = h('button', { class: 'note-cancel', type: 'button', 'data-action': 'note-cancel', onclick: onCancel }, scan.cancel);
     // The kit's head captures the pointer for its swipe, which would swallow the click of a button inside it.
-    if (cancel) cancel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+    cancel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
     return h('div', { class: 'ak-sheet-head' },
       h('div', { class: 'ak-grabber' }),
-      h('h2', { class: 'sheet-title', id: 'note-title' }, words[0]),
-      h('p', { class: 'sheet-sub', 'data-testid': 'note-sub' }, words[1]),
+      h('h2', { class: 'sheet-title', id: 'note-title' }, scan.reviewHeading),
+      h('p', { class: 'sheet-sub', 'data-testid': 'note-sub' }, scan.reviewSub),
       cancel);
   }
 
   /**
-   * Sends the values: a POST for a scanned note, a PATCH for a saved one. A photo not stored yet goes up after the note, once.
+   * Sends the values: a POST for a new note, a PATCH for the saved note being updated. A photo not stored yet goes up after the note, once.
    * The new note's id is kept in options.values, so a retry after a failed photo upload edits that note and adds no second one.
    * filed ({ collection, page }, or null) files the note on that collection.
    */
@@ -134,22 +109,9 @@
     return { title: copy.titleRequired, date: copy.dateRequired, body: copy.bodyRequired }[key] || '';
   }
 
-  /** The photo field of the sheet: the one waiting to be saved, else the stored one, else nothing. */
+  /** The photo field of the sheet: the one waiting to be saved, else nothing. */
   function photoField(options) {
-    var values = options.values;
-    if (options.photo) return L.note.photo.field(options.photo.url);
-    if (values.id !== null && values.hasPhoto) return L.note.photo.field(L.api.photoUrl(values.id));
-    return null;
-  }
-
-  /** The Scan again button of a saved note: closes the sheet and starts the note camera for it, through options.onRescan(values) or, off the log (the Notes tab), by opening the log's scan. */
-  function rescanButton(options, close) {
-    if (options.mode !== 'saved' || (!options.onRescan && !(window.BujoNav && BujoNav.router))) return null;
-    var rescan = options.onRescan || function (values) { BujoNav.router.scan({ replaceNote: values }); };
-    return h('button', {
-      class: 'paper-link note-rescan', type: 'button', 'data-action': 'rescan-note',
-      onclick: function () { close(); rescan(options.values); }
-    }, L.copy.note.scanAgain);
+    return options.photo ? L.note.photo.field(options.photo.url) : null;
   }
 
   /** Removes a saved note on the server, then closes the sheet and tells the host. Rejects (the confirm says so) when the server refuses. */
@@ -163,15 +125,12 @@
   }
 
   /**
-   * What the Delete link does for this sheet, or null when none is offered: a saved note is removed (host: options.onDeleted, else onSaved),
-   * a scan review that updates a saved note (options.match) removes that note and applies nothing (host: onDeleted), and any other review
-   * discards the scan without creating a note (host: onDiscarded). Only the discard words differ: a scan that is not saved has nothing to delete.
+   * What the Delete link does for this review: when it updates a saved note (options.match) it removes that note and applies nothing
+   * (host: onDeleted), else it discards the scan without creating a note (host: onDiscarded). Only the discard words differ.
    */
   function deletion(options) {
     var values = options.values;
     var none = function () {};
-    if (options.mode === 'saved' && values.id !== null) return { title: values.title, discard: false, run: removing(values.id, values, options.onDeleted || options.onSaved) };
-    if (options.mode !== 'review') return null;
     if (options.match) return { title: options.match.title, discard: false, run: removing(options.match.id, values, options.onDeleted || none) };
     return { title: values.title, discard: true, run: function (close) { close(); (options.onDiscarded || none)(); return Promise.resolve(); } };
   }
@@ -179,7 +138,6 @@
   /** The Delete note link (a 44px paper link): asks first (the confirm in note/remove.js), then deletes or discards as `deletion` says. */
   function deleteButton(options, close) {
     var plan = deletion(options);
-    if (!plan) return null;
     return h('button', {
       class: 'paper-link note-delete', type: 'button', 'data-action': 'delete-note', 'data-testid': 'note-delete',
       onclick: function () { L.note.remove.open({ title: plan.title, discard: plan.discard, onConfirm: function () { return plan.run(close); } }); }
@@ -203,32 +161,34 @@
     return node;
   }
 
+  /** The save button: "Save" in the dock, which says "Saving" while the note is sent. */
+  function saveButton() {
+    return h('button', { class: 'ak-btn ak-btn-accent', type: 'submit', form: FORM_ID, 'data-action': 'save-note' }, L.copy.scan.note.save);
+  }
+
   /**
-   * Opens the sheet. options.mode is 'review' (a scan, not saved yet), 'new' (a note typed by hand, not saved yet) or 'saved'. options.values come from the model.
-   * options.photo is { blob, url } for the page photo of a scan, saved with the note. options.onSaved(entry, filed) runs after a successful save: filed is
-   * { collection, page } when the page was filed on a collection, else null.
+   * Opens the review sheet. options.values come from the model. options.photo is { blob, url } for the page photo of a scan, saved with the note.
+   * options.onSaved(entry, filed) runs after a successful save: filed is { collection, page } when the page was filed on a collection, else null.
    * options.target ({ number, collection? }) turns the review into a collection page: the day row gives way to the collection rows (new or existing
-   * collection, page number) and the save files the page there. options.match is the saved note a scan looks like ({ id, title, date, keepDate, explicit }): the review offers to update it. options.onRescan(values)
-   * adds Scan again to a saved note. options.typeRow is the type picker node of a scan, shown above the form; options.noteKind() (optional) says
-   * the collection kind (list, tracker, project, misc) the note is saved with.
-   * options.onClosed() (optional) runs when the sheet closes, however it closes. options.onDeleted(values) (optional) runs after a saved note is deleted (default: onSaved). options.onMoved(values) (optional) runs after a saved note moved to another notebook (default: onSaved).
-   * options.onDiscarded() (optional) runs after a review is discarded with Delete. In a review, options.values.notebookId is the notebook the note will be filed in (null: the active one). The returned handle has values(): the form as it is now.
+   * collection, page number) and the save files the page there. options.match is the saved note a scan looks like ({ id, title, date, keepDate, explicit }): the review offers to update it.
+   * options.typeRow is the type picker node of a scan, shown above the form; options.noteKind() (optional) says the collection kind (list, tracker, project, misc) the note is saved with.
+   * options.onClosed() (optional) runs when the sheet closes, however it closes. options.onDeleted(values) (optional) runs after the matched saved note is deleted.
+   * options.onDiscarded() (optional) runs after a review is discarded with Delete. options.values.notebookId is the notebook the note will be filed in (null: the active one).
+   * The returned handle has values(): the form as it is now.
    */
   function open(options) {
     var copy = L.copy.note;
     var inputs = controls(options.values);
     var pending = { blob: options.photo ? options.photo.blob : null };
     var slot = h('div', { class: 'sheet-slot', 'aria-live': 'polite' });
-    var save = h('button', { class: 'ak-btn ak-btn-accent', type: 'submit', form: FORM_ID, 'data-action': 'save-note' },
-      options.mode === 'review' ? L.copy.scan.note.save : copy.save);
+    var save = saveButton();
     var sheet = null;
     var memory = { filed: null };
     var target = options.target ? L.collections.target.create({ title: inputs.title, number: options.target.number, collection: options.target.collection }) : null;
 
     function busy(on) {
       save.disabled = on;
-      if (on) save.textContent = copy.saving;
-      else save.textContent = options.mode === 'review' ? L.copy.scan.note.save : copy.save;
+      save.textContent = on ? copy.saving : L.copy.scan.note.save;
     }
 
     /** Saves the note (and the page on its collection): the page photo is kept on the collection page after the note, never blocking the save. */
@@ -256,17 +216,17 @@
       });
     }
 
+    var close = function () { sheet.close(); };
     var top = isCollectionPage(options) ? (target ? target.node : null) : dayRow(inputs, copy.dayHint);
     var form = h('form', { class: 'detail-form', id: FORM_ID, novalidate: true, onsubmit: function (event) {
       event.preventDefault();
       submit();
     } },
-      top, field(copy.title, inputs.title), editorView(inputs, options), photoField(options), copyButton(inputs),
-      rescanButton(options, function () { sheet.close(); }), L.note.notebook.controls(options, function () { sheet.close(); }),
-      deleteButton(options, function () { sheet.close(); }));
+      top, field(copy.title, inputs.title), field(copy.body, inputs.body), photoField(options),
+      L.note.notebook.review(options), deleteButton(options, close));
     var offer = matchRow(options, inputs, function (update) { if (target) target.setVisible(!update); });
-    var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan sheet-note', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'note-title', 'data-testid': 'note-sheet', 'data-mode': options.mode },
-      head(options, function () { sheet.close(); }),
+    var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan sheet-note', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'note-title', 'data-testid': 'note-sheet', 'data-mode': 'review' },
+      head(close),
       h('div', { class: 'ak-sheet-scroll' }, slot, options.typeRow, offer, form),
       h('div', { class: 'ak-sheet-dock' }, save));
     sheet = BujoNav.overlays.showSheet(node, { onClose: options.onClosed });
@@ -277,5 +237,5 @@
     return sheet;
   }
 
-  L.note.sheet = { open: open };
+  L.note.review = { open: open };
 })();

@@ -1,7 +1,7 @@
 {
   "name": "bujo",
   "short_name": "bujo",
-  "description": "Hybrid paper and digital bullet journal. Backlog from Nextcloud Tasks.",
+  "description": "Digital companion to your paper bullet journal: scan pages, inbox, open items, journal",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

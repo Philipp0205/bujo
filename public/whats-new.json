@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-04-read-only-notes",
+    "date": "2026-12-04",
+    "title": "Notes are read-only",
+    "bullets": [
+      "Notes are now read-only in the app. You can read, copy, move and delete them.",
+      "Notes come in through a scan and review. To change one, scan the page again."
+    ]
+  },
+  {
     "id": "2026-12-04-four-tabs",
     "date": "2026-12-04",
     "title": "Inbox, Open, Journal",

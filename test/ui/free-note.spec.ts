@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deflateSync } from "node:zlib";
 import { line } from "../fake-ocr.ts";
-import { openNoteCard, openNoteEditor, openSavedNote, pinClock, pinnedDay, useBujo } from "./harness.ts";
+import { openNoteCard, openSavedNote, pinClock, pinnedDay, useBujo } from "./harness.ts";
 import { openScan, reviewWhenReady, scanPill, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -110,7 +110,7 @@ test("a page with no readable text fails the scan in the indicator with a messag
   await expect(sheet(page)).toHaveCount(0);
 });
 
-test("edit title and markdown, save, land on the Notes tab (not the log), open it, copy it, edit it again", async ({ page }) => {
+test("edit title and markdown in the review, save, land on the Notes tab (not the log), open it read-only, copy it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -128,24 +128,17 @@ test("edit title and markdown, save, land on the Notes tab (not the log), open i
 
   await openNoteCard(page, "Garten im Frühjahr");
   await expect(sheet(page)).toHaveAttribute("data-mode", "saved");
-  await expect(sheet(page).locator('[data-field="title"]')).toHaveValue("Garten im Frühjahr");
+  await expect(sheet(page).getByTestId("note-title")).toHaveText("Garten im Frühjahr");
   await expect(sheet(page).locator(".sync-mark, [data-testid=sync-line]")).toHaveCount(0);
   await expect(sheet(page)).not.toContainText(/not synced/i);
-  await openNoteEditor(sheet(page));
-  await expect(sheet(page).locator('[data-field="body"]')).toHaveValue(`${MARKDOWN}\n- Kompost umschichten`);
+  await expect(sheet(page).locator("input, textarea")).toHaveCount(0);
+  await expect(sheet(page).getByTestId("note-preview")).toContainText("Kompost umschichten");
 
   const copy = sheet(page).locator('[data-action="copy-note"]');
   await expect(copy).toHaveText("Copy markdown");
   await copy.click();
   await expect(copy).toHaveText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${MARKDOWN}\n- Kompost umschichten`);
-
-  await sheet(page).locator('[data-field="body"]').fill("# Neu\n- nur das");
-  await sheet(page).locator('[data-action="save-note"]').click();
-  await expect(sheet(page)).toHaveCount(0);
-  await openNoteCard(page, "Garten im Frühjahr");
-  await openNoteEditor(sheet(page));
-  await expect(sheet(page).locator('[data-field="body"]')).toHaveValue("# Neu\n- nur das");
   expect(errors).toEqual([]);
 });
 
@@ -254,23 +247,18 @@ test("a tap on the photo opens it full size; the close button, a tap and Escape 
   await expect(sheet(page)).toBeVisible();
 });
 
-test("saving a saved note again keeps its photo, and a note with no photo shows none", async ({ page }) => {
+test("a saved note keeps its photo, and a note with no photo shows none", async ({ page }) => {
   await scanNote(page);
   await sheet(page).locator('[data-action="save-note"]').click();
   await expect(sheet(page)).toHaveCount(0);
   await openNoteCard(page, "Küchengarten, Frühjahr");
-  await sheet(page).locator('[data-action="note-edit"]').click();
-  await sheet(page).locator('[data-field="body"]').fill("# Neu\n- nur das");
-  await sheet(page).locator('[data-action="save-note"]').click();
-  await expect(sheet(page)).toHaveCount(0);
-  await openNoteCard(page, "Küchengarten, Frühjahr");
   await expect(sheet(page).getByTestId("note-photo")).toBeVisible();
+  await expect(sheet(page).getByTestId("note-preview")).toContainText("Rucola");
 
   const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: localDay(), type: "note", title: "Ohne Foto", body: "# nur Text" } });
   expect(made.status()).toBe(201);
   await openSavedNote(page, app.baseUrl, "Ohne Foto");
-  await openNoteEditor(sheet(page));
-  await expect(sheet(page).locator('[data-field="body"]')).toHaveValue("# nur Text");
+  await expect(sheet(page).getByTestId("note-preview")).toContainText("nur Text");
   await expect(sheet(page).getByTestId("note-photo")).toHaveCount(0);
 });
 

@@ -35,12 +35,11 @@ test("Plugins page lists Notes with a switch that is on", async ({ page }) => {
   await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "true");
 });
 
-test("with bujo.notes off a notebook has no New note and no note cards, and with it on again both are back", async ({ page }) => {
+test("with bujo.notes off a notebook has no note cards, and with it on again they are back", async ({ page }) => {
   await seed(page);
   await page.goto(`${app.baseUrl}/plugins`);
   await page.locator("[data-plugin-id='bujo.notes']").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
-  await expect(page.getByTestId("new-note")).toHaveCount(0);
   await expect(page.getByTestId("note-list")).toHaveCount(0);
   await expect(page.getByTestId("new-collection")).toBeVisible();
   await expect(page.getByTestId("collection-row").filter({ hasText: "Lesestoff" })).toBeVisible();
@@ -49,7 +48,7 @@ test("with bujo.notes off a notebook has no New note and no note cards, and with
   await page.locator("[data-plugin-id='bujo.notes']").getByRole("switch").click();
   await gotoNotebook(page, app.baseUrl);
   const buttons = page.locator(".notes-actions button");
-  await expect(buttons).toHaveText(["New note", "New collection"]);
+  await expect(buttons).toHaveText(["New collection"]);
   await expect(card(page)).toBeVisible();
   await card(page).click();
   await expect(page.getByTestId("note-sheet")).toBeVisible();

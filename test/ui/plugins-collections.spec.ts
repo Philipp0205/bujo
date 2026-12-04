@@ -18,9 +18,9 @@ test("Plugins page lists Collections as Always on with no switch", async ({ page
   await expect(row.getByRole("switch")).toHaveCount(0);
 });
 
-test("the start row shows New note then New collection, and New collection asks for a name and opens the page", async ({ page }) => {
+test("the start row shows New collection only, and it asks for a name and opens the page", async ({ page }) => {
   await gotoNotebook(page, app.baseUrl);
-  await expect(page.locator(".notes-actions button")).toHaveText(["New note", "New collection"]);
+  await expect(page.locator(".notes-actions button")).toHaveText(["New collection"]);
   await page.getByTestId("new-collection").click();
   await page.getByTestId("collection-name").fill("Plugin Probe");
   await page.locator("[data-action=create-collection]").click();

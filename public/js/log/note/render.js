@@ -8,7 +8,6 @@
 
   var L = window.BujoLog = window.BujoLog || {};
   L.note = L.note || {};
-  L.note.editor = L.note.editor || {};
 
   var HEADING = /^(#{1,6})\s+(.+)$/;
   var ITEM = /^(\s*)([-*]|\d+\.) (\[([ xX])\] )?(.*)$/;
@@ -121,5 +120,5 @@
     return html;
   }
 
-  L.note.editor.render = render;
+  L.note.render = render;
 })();
