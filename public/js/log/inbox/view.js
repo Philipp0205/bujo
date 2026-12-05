@@ -23,13 +23,20 @@
     return h('button', { class: 'inbox-action', type: 'button', 'data-action': name, onclick: onClick }, label);
   }
 
-  /** The three actions of a row: edit its text, delete it, or say it is written down. */
+  /** The three actions of a row: edit its text, delete it, or say it is written down. A line that is not sent yet can only be deleted. */
   function actions(entry, handlers, onEdit) {
     var copy = L.copy.inbox;
+    var remove = action('inbox-delete', copy.remove, function () { handlers.remove(entry); });
+    if (entry.pending) return h('span', { class: 'inbox-actions' }, remove);
     return h('span', { class: 'inbox-actions' },
       action('inbox-edit', copy.edit, onEdit),
-      action('inbox-delete', copy.remove, function () { handlers.remove(entry); }),
+      remove,
       action('mark-written', copy.written, function () { handlers.written(entry); }));
+  }
+
+  /** The quiet mark after the title of a line that waits for a connection: it is on this phone only, not synced yet. */
+  function pendingMark(entry) {
+    return entry.pending ? h('span', { class: 'inbox-pending', 'data-testid': 'inbox-pending' }, L.copy.inbox.pending) : null;
   }
 
   /** The row of an entry being edited: its text in a field, with Save and Cancel. Enter saves, Escape cancels. */
@@ -51,10 +58,10 @@
   function row(entry, handlers) {
     var kind = L.ink.bulletModel.kindOf(entry);
     var body = h('span', { class: 'paper-body' });
-    var node = h('div', { class: 'todo-row', 'data-id': entry.id, 'data-type': entry.type, 'data-testid': 'inbox-row' },
+    var node = h('div', { class: 'todo-row', 'data-id': entry.id, 'data-type': entry.type, 'data-pending': entry.pending ? 'true' : null, 'data-testid': 'inbox-row' },
       h('span', { class: 'paper-sym', role: 'img', 'aria-label': L.copy.bulletName(kind) }, L.ink.bullet.node(kind, entry.id)), body);
     function show() {
-      body.replaceChildren.apply(body, [h('span', { class: 'paper-title' }, entry.title), pills(entry), actions(entry, handlers, edit)].filter(Boolean));
+      body.replaceChildren.apply(body, [h('span', { class: 'paper-title' }, entry.title), pendingMark(entry), pills(entry), actions(entry, handlers, edit)].filter(Boolean));
     }
     function edit() {
       var form = editRow(entry, handlers, show);

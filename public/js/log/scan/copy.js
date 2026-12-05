@@ -34,7 +34,11 @@
       count: function (count, max) { return count + ' of ' + max + ' pages'; },
       done: 'Done',
       stripLabel: 'Pages taken',
-      remove: function (number) { return 'Remove page ' + number; }
+      remove: function (number) { return 'Remove page ' + number; },
+      /** The lines of a targeted rescan (Rescan these pages): the page named, which step of the pages it is, and the places that had no page number. */
+      target: function (number) { return 'Rescan of page ' + number; },
+      targetStep: function (at, of) { return 'Page ' + at + ' of ' + of; },
+      targetSkipped: function (count) { return count === 1 ? '1 place has no page number yet and is skipped.' : count + ' places have no page number yet and are skipped.'; }
     },
     note: {
       reviewHeading: 'Free note',

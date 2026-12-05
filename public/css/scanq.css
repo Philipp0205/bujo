@@ -94,3 +94,8 @@ html.has-scanpill.has-tabbar .paper-page:not(.daily-page),
 html.has-scanpill.has-tabbar .bj-app,
 html.has-scanpill.has-tabbar .index-page,
 html.has-scanpill.has-tabbar .notebook-grid:last-child { padding-bottom: calc(var(--ak-tab, 0px) + 96px); }
+
+/* The pill sits above the sheets too (the review, the note and the summary). Their scroll area ends with room for it, so the last line
+   can always be scrolled up clear of the pill and the dock. */
+html.has-scanpill .sheet-scan .ak-sheet-scroll,
+html.has-scanpill .sheet-entry .ak-sheet-scroll { padding-bottom: 96px; }

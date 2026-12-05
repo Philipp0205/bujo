@@ -87,6 +87,8 @@
 }
 .todo-row .paper-sym { margin-left: 0; }
 .todo-row .paper-title { color: var(--paper-ink); }
+/* A line that waits for a connection says so quietly, in the muted ink after its title. */
+.inbox-pending { margin-left: 8px; color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
 .todo-row[data-type="done"] .paper-title { color: var(--paper-done); text-decoration: line-through; text-decoration-thickness: 0.75px; }
 
 .todo-note {

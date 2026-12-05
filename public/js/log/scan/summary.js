@@ -1,6 +1,6 @@
 /*
  * The sheet after a scan was applied that moved open tasks onto a page: how many, the notebook pages they went to (or the days, when a page has no
- * number yet), and Rescan these pages, which opens the scan. When the monthly-log nudge is due it follows under the pages, with its own buttons
+ * number yet), and Rescan these pages, which opens the scan page by page (scan/rescan.js). When the monthly-log nudge is due it follows under the pages, with its own buttons
  * (open the monthly log, remind me later, not now); the nudge is done for today once the sheet closes. It builds nodes and calls back, it fetches nothing.
  * Needs ak-dom.js, nav/overlays.js, copy.js, scan/copy.js, dates.js, scan/moved.js, remind/store.js and remind/snooze-view.js.
  * options: moved (the places from scan/moved.js destinations), today, onRescan(places), onOpenMonth().

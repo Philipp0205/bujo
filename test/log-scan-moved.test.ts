@@ -10,6 +10,7 @@ type Moved = {
   movedBefore(item: Item): { count: number; hint: boolean };
   destinations(pages: Page[]): Array<{ date: string; number: number | null; count: number }>;
   numbersOf(places: Array<{ number: number | null }>): number[];
+  targets(places: Array<{ date: string; number: number | null; count: number }>): { pages: Array<{ date: string; number: number }>; skipped: number };
 };
 
 /** The real moved rules with the scan model (the page number field) in a page-like sandbox. */
@@ -55,4 +56,16 @@ test("destinations lists the applied pages that took carried tasks, with their n
 
 test("numbersOf gives the notebook numbers once each, ascending", () => {
   assert.deepEqual(plain(moved.numbersOf([{ number: 14 }, { number: null }, { number: 12 }, { number: 14 }])), [12, 14]);
+});
+
+test("targets keeps the places with a page number as pages to rescan in order, and counts the ones without a number as skipped", () => {
+  const places = [
+    { date: "2026-11-25", number: 12, count: 2 },
+    { date: "2026-11-26", number: null, count: 1 },
+    { date: "2026-11-27", number: 14, count: 1 },
+    { date: "2026-11-25", number: 12, count: 1 },
+  ];
+  assert.deepEqual(plain(moved.targets(places)), { pages: [{ date: "2026-11-25", number: 12 }, { date: "2026-11-27", number: 14 }], skipped: 1 });
+  assert.deepEqual(plain(moved.targets([{ date: "2026-11-26", number: null, count: 1 }])), { pages: [], skipped: 1 });
+  assert.deepEqual(plain(moved.targets([])), { pages: [], skipped: 0 });
 });
