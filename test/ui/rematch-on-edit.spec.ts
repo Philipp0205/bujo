@@ -141,3 +141,19 @@ test("Moved n times before follows the title: another carried task, or none when
   await titleField(page).fill("");
   await expect(moved).toBeHidden();
 });
+
+test("Apply during the rematch pause keeps a confirmed typo as the same task, not a second entry", async ({ page }) => {
+  const id = await seed(page, pinnedDay(-5), "Zahnarzt anrufen");
+  await scanLines(page, ["Zahnarzt Termin vereinbaren"]);
+  await suggest(page).locator('[data-field="suggest-confirm"]').click();
+  await expect(firstRow(page)).toHaveAttribute("data-match", "matched");
+  await titleField(page).fill("Zahnarzt Termin vereinbaren n");
+  await apply(page).click();
+  await expect(review(page)).toBeHidden({ timeout: 15_000 });
+  const response = await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedDay(-60)}&to=${pinnedDay(5)}`);
+  const entries = (await response.json()).entries as Array<{ id: string; title: string }>;
+  const of = entries.filter((entry) => /Zahnarzt|Termin/.test(entry.title));
+  // A carried match keeps the app's wording; the typo must not add a second entry.
+  expect(of.map((entry) => entry.id)).toEqual([id]);
+  expect(of[0].title).toBe("Zahnarzt anrufen");
+});

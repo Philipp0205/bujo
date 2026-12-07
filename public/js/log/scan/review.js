@@ -259,9 +259,13 @@
 
     function say(message) { Bujo.say(slot, message); }
 
+    var rematchDue = false;
+    var checkWait = null;
+
     /** Rematches the edited lines REMATCH_DELAY ms after the last keystroke (the blur does it at once, see recheck). */
     function scheduleRematch() {
       clearTimeout(rematchTimer);
+      rematchDue = true;
       rematchTimer = setTimeout(recheck, REMATCH_DELAY);
     }
 
@@ -284,20 +288,26 @@
      * An answer is applied to the lines whose title is still the one asked about. A confirmed match kept after an edit is asked once more, bound. */
     function recheck() {
       clearTimeout(rematchTimer);
+      rematchDue = false;
       refreshAll();
       var asked = L.scan.model.titlesOf(state);
-      handlers.check(state).then(function (answer) {
+      checkWait = handlers.check(state).then(function (answer) {
         var again = L.scan.model.mergeChecks(state, answer, asked);
         refreshAll();
-        if (again) recheck();
-      }, function () { /* the apply step checks again, so a missed hint is harmless */ });
+        if (again) return recheck();
+      }, function () { /* a missed hint is harmless: Apply waits for this, then the apply step checks again */ });
+      return checkWait;
     }
 
+    /** Apply waits for a pending rematch, so a tap during the pause does not write the line as a new entry. */
     function submit() {
       if (busy || L.scan.model.problem(state)) return;
       busy = true;
       refreshAll();
-      handlers.apply(state).then(function (result) {
+      var ready = rematchDue ? recheck() : (checkWait || Promise.resolve());
+      ready.then(function () {
+        return handlers.apply(state);
+      }).then(function (result) {
         sheet.close();
         handlers.done(result);
       }, function (error) {
