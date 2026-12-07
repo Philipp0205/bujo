@@ -11,6 +11,8 @@
   L.scan = L.scan || {};
 
   var ICON = { viewBox: '0 0 16 16', width: 16, height: 16 };
+  /** How long after the last keystroke in a title the line is matched again. */
+  var REMATCH_DELAY = 300;
 
   /** The un-match control: a small pen icon ending the note line. Turns a matched line into a new entry, or a line that was un-matched back into a match. */
   function matchToggle(item, onToggle) {
@@ -68,9 +70,14 @@
     return input;
   }
 
-  /** The title field inside its hand-drawn loop: a pen scribble behind the input, colored by the row's marker state. */
-  function titlePill(item, onChange) {
+  /** The title field inside its hand-drawn loop: a pen scribble behind the input, colored by the row's marker state.
+   * Typing also tells onTyped(), which rematches the line once the person pauses. */
+  function titlePill(item, onChange, onTyped) {
     var input = textInput(item, 'title', { 'aria-label': L.copy.scan.review.titleLabel }, onChange);
+    input.addEventListener('input', function () {
+      L.scan.suggest.edited(item);
+      onTyped();
+    });
     return { node: h('div', { class: 'scan-pill', role: 'group', 'data-testid': 'scan-pill' }, L.scan.marker.pill(item.id), input) };
   }
 
@@ -119,7 +126,7 @@
     var picker = typePicker(item, L.scan.model.allowsEvent(state.kind), function () { hooks.changed(true); });
     var keep = keepToggle(item, function () { hooks.changed(false); });
     var place = L.scan.kind.placeField(state, item, hooks.moved, hooks.typed);
-    var title = titlePill(item, hooks.changed);
+    var title = titlePill(item, hooks.changed, hooks.typedTitle);
     var suggest = L.scan.suggestView.build(item, hooks.changed);
     var moved = L.scan.movedView.build(item);
     var under = h('div', { class: 'scan-under' }, note, past, unmatch.node);
@@ -243,12 +250,20 @@
     var rows = rowsView(state, {
       changed: function (check, leave) { if (check || leave) recheck(); else refreshAll(); },
       typed: function () { refreshAll(); },
+      typedTitle: function () { refreshAll(); scheduleRematch(); },
       moved: function () { rows.relayout(); recheck(); }
     });
     var busy = false;
     var sheet = null;
+    var rematchTimer = null;
 
     function say(message) { Bujo.say(slot, message); }
+
+    /** Rematches the edited lines REMATCH_DELAY ms after the last keystroke (the blur does it at once, see recheck). */
+    function scheduleRematch() {
+      clearTimeout(rematchTimer);
+      rematchTimer = setTimeout(recheck, REMATCH_DELAY);
+    }
 
     /** Redraws the counts, the rows, the period and the apply button from the state. */
     function refreshAll() {
@@ -265,12 +280,16 @@
       rows.refresh();
     }
 
-    /** Asks the server about the page and the edited lines, then redraws. A failed check keeps what is on screen. */
+    /** Asks the server about the page and the edited lines, then redraws. A failed check keeps what is on screen.
+     * An answer is applied to the lines whose title is still the one asked about. A confirmed match kept after an edit is asked once more, bound. */
     function recheck() {
+      clearTimeout(rematchTimer);
       refreshAll();
+      var asked = L.scan.model.titlesOf(state);
       handlers.check(state).then(function (answer) {
-        L.scan.model.mergeChecks(state, answer);
+        var again = L.scan.model.mergeChecks(state, answer, asked);
         refreshAll();
+        if (again) recheck();
       }, function () { /* the apply step checks again, so a missed hint is harmless */ });
     }
 
@@ -294,7 +313,10 @@
       h('div', { class: 'ak-sheet-scroll' }, slot, handlers.typeRow, date.node, number.node, rows.node),
       h('div', { class: 'ak-sheet-dock' }, apply));
     refreshAll();
-    sheet = BujoNav.overlays.showSheet(node, { onClose: handlers.closed });
+    sheet = BujoNav.overlays.showSheet(node, { onClose: function () {
+      clearTimeout(rematchTimer);
+      if (handlers.closed) handlers.closed();
+    } });
     if (sheet) {
       sheet.refresh = function () { rows.relayout(); recheck(); };
       sheet.say = say;

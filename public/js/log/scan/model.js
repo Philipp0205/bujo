@@ -240,30 +240,41 @@
     return !!item.target && item.status !== 'new' && item.target.id === item.bindTo;
   }
 
-  /** Takes the server's answer for a day. A line the person ticked or unticked by hand keeps their choice, except an unchanged one. The pages follow the day. */
-  function mergeChecks(state, answer) {
+  /** Takes the server's answer for a day. A line the person ticked or unticked by hand keeps their choice, except an unchanged one. The pages follow the day.
+   * `sent` (optional) maps a line id to the title the check was asked with: a line edited since is skipped, its own rematch is on the way.
+   * Returns true when a confirmed match was kept after a title edit: the caller asks once more, now with the binding. */
+  function mergeChecks(state, answer, sent) {
     if (answer.pages) state.pages = answer.pages.slice();
+    var again = false;
     answer.items.forEach(function (check) {
       var item = state.items.filter(function (candidate) { return candidate.id === check.id; })[0];
-      if (!item) return;
-      item.status = check.status;
-      item.target = check.target;
-      item.before = check.before;
-      item.after = check.after;
-      item.contested = check.contested;
-      item.moveTo = check.moveTo || null;
-      item.traced = check.traced === true;
-      item.movedFrom = check.movedFrom || null;
-      item.offPaper = check.offPaper === true;
-      Object.assign(item, L.scan.suggest.read(check));
-      if (item.bindTo && !boundBy(item)) item.bindTo = null;
-      if (item.status === 'unchanged') {
-        item.include = false;
-        item.touched = false;
-      } else if (!item.touched) {
-        item.include = defaultInclude(item);
-      }
+      if (!item || (sent && sent[check.id] !== undefined && sent[check.id] !== item.title)) return;
+      var kept = L.scan.suggest.retitled(item) && L.scan.suggest.settle(item, check);
+      if (kept) again = true;
+      mergeOne(item, check, kept);
     });
+    return again;
+  }
+
+  /** Writes one line's answer into its item. A binding the answer does not confirm is let go, except one just kept by a rematch (its check was asked without it). */
+  function mergeOne(item, check, kept) {
+    item.status = check.status;
+    item.target = check.target;
+    item.before = check.before;
+    item.after = check.after;
+    item.contested = check.contested;
+    item.moveTo = check.moveTo || null;
+    item.traced = check.traced === true;
+    item.movedFrom = check.movedFrom || null;
+    item.offPaper = check.offPaper === true;
+    Object.assign(item, L.scan.suggest.read(check));
+    if (item.bindTo && !kept && !boundBy(item)) item.bindTo = null;
+    if (item.status === 'unchanged') {
+      item.include = false;
+      item.touched = false;
+    } else if (!item.touched) {
+      item.include = defaultInclude(item);
+    }
   }
 
   /** What a line is matched to: { kind: 'entry', title }, { kind: 'trace' }, { kind: 'moved', date } or null. An un-matched line is matched to nothing. */
@@ -389,7 +400,8 @@
     if (state.kind === 'future') body.month = item.month;
     if (state.kind === 'month-task' && item.section) body.section = item.section;
     if (item.unmatched) body.unmatched = true;
-    if (item.bindTo && !item.unmatched) body.bindTo = item.bindTo;
+    // A confirmed match whose title was edited is rematched: the check is asked without it (see suggest.settle for the keep-or-drop rule).
+    if (item.bindTo && !item.unmatched && !L.scan.suggest.retitled(item)) body.bindTo = item.bindTo;
     if (indentOf(state, item) === 1) body.indent = 1;
     if (item.important) body.important = true;
     // Only a task line speaks for the flag: a ^ sets it, a plain bullet clears it. An x, > or < says nothing, so the entry keeps what it has.
@@ -480,7 +492,15 @@
     };
   }
 
+  /** The title of every line by id: what a check is asked with, so its answer can be matched to the text it was about. */
+  function titlesOf(state) {
+    var titles = {};
+    state.items.forEach(function (item) { titles[item.id] = item.title; });
+    return titles;
+  }
+
   L.scan.model = {
+    titlesOf: titlesOf,
     photoProblem: photoProblem,
     uploadable: uploadable,
     defaultInclude: defaultInclude,
