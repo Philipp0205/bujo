@@ -171,6 +171,25 @@
   white-space: nowrap;
   pointer-events: none;
 }
+.paper-toast-action { bottom: calc(var(--ak-tab, 64px) + 40px); display: flex; align-items: center; gap: 16px; padding-right: 8px; pointer-events: auto; }
+.paper-toast-button {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: inherit;
+  font-variation-settings: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.75px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+html.ak-base .paper-toast-button:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -4px; }
 .paper-toast[role="alert"] { color: var(--paper-today); border-color: var(--paper-today); }
 
 /* The symbol column is as tall as one title line, so the glyph sits on the title's first line. */
