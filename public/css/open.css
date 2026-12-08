@@ -25,6 +25,30 @@
   white-space: nowrap;
 }
 
+/* The right edge of a row: the place and the Close button side by side, or the confirm. The 44px tap targets overlap the row padding, not its height. */
+.open-end, .open-confirm { flex: none; display: flex; align-items: flex-start; gap: 4px; }
+.open-confirm { align-items: center; }
+.open-ask { color: var(--paper-muted); font: italic var(--text-weight) 14px/24px var(--font-text); white-space: nowrap; }
+.open-action {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -8px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+  text-decoration: underline;
+  text-decoration-thickness: 0.75px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.open-end .open-action { color: var(--paper-muted); margin-left: 0; }
+html.ak-base .open-action:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -4px; }
+
 /* The search field sits in the text column like the Inbox add field. */
 .search-input { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 0 8px 0 var(--text-col); }
 .search-slot { padding-top: 4px; }

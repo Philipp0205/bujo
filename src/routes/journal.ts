@@ -11,7 +11,7 @@ const SEARCH_LIMIT = 50;
 const QUERY_MAX = 100;
 
 /**
- * The read-only routes of the Open and Journal tabs. Browser sessions only.
+ * The read-only routes of the Open and Journal tabs. Browser sessions only. (Closing an open item by hand is PATCH /api/entries/:id with type dropped, see public/js/open/actions.js.)
  *   GET /api/open?today=<day>  { entries }: every open task of the daily log dated up to that day, of any age (the inbox's tasks included, told apart by onPaper false), oldest day first. A missing or bad day is a 400.
  *   GET /api/search?q=<text>   { results }: entries and free notes whose title or note body holds the text, ignoring case (umlauts too), newest day first, at most 50. Each is an entry as the entry routes answer it (date, horizon, page, collectionId, type, title, body). A blank text finds nothing.
  */

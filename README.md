@@ -4,7 +4,7 @@ Private hybrid bullet journal: paper day pages, a phone Inbox, an Open list, a r
 
 Built as an app-kit PWA (pinned to v0.7.0), in the same shape as Hangry (free-now). The product brief lives in `docs/brief.md`.
 
-What it does now: three tabs (Inbox, Open, Journal) and a Scan button in the middle, one sign-in, agent tokens, and a JSON API plus an MCP endpoint so an AI agent can read and change tasks. Nothing can be deleted through bujo.
+What it does now: three tabs (Inbox, Open, Journal) and a Scan button in the middle, one sign-in, agent tokens, and a JSON API plus an MCP endpoint so an AI agent can read and change tasks. Nothing can be deleted through bujo. The Open tab can close a stale item by hand: it becomes a `dropped` entry (VTODO `STATUS:CANCELLED`, never completed), and Undo sets it back to a task (`NEEDS-ACTION`).
 
 ## Run
 

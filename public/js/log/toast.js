@@ -31,5 +31,15 @@
     timer = window.setTimeout(hide, SHOW_MS);
   }
 
-  L.toast = { show: show };
+  /** Shows a line with one button (Undo) for a few seconds. It takes taps, unlike the plain toast. Replaces the toast already there. */
+  function showAction(text, label, onAction, ms) {
+    hide();
+    node = h('div', { class: 'paper-toast paper-toast-action', role: 'status', 'data-testid': 'undo-toast' },
+      h('span', null, text),
+      h('button', { class: 'paper-toast-button', type: 'button', onclick: function () { hide(); onAction(); } }, label));
+    document.body.appendChild(node);
+    timer = window.setTimeout(hide, ms);
+  }
+
+  L.toast = { show: show, showAction: showAction };
 })();

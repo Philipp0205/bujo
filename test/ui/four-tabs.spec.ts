@@ -73,7 +73,7 @@ test("the tabs switch in place and each tab has a Settings link", async ({ page 
   await expect(page).toHaveURL(`${app.baseUrl}/`);
 });
 
-test("the Open tab groups by age, shows the page or date or Inbox, and has no controls", async ({ page }) => {
+test("the Open tab groups by age, shows the page or date or Inbox, and only a close button per row", async ({ page }) => {
   const make = (date: string, title: string, extra: object = {}) => page.request.post(`${app.baseUrl}/api/entries`, { data: { date, type: "task", title, ...extra } });
   const written = async (title: string, date: string) => {
     const made = await make(date, title);
@@ -94,7 +94,8 @@ test("the Open tab groups by age, shows the page or date or Inbox, and has no co
   await expect(groups.filter({ hasText: "Yesterday" }).getByTestId("open-place")).toHaveText("Sat 14.11");
   await expect(groups.filter({ hasText: "Older" }).getByTestId("open-place")).toHaveText(/\d\d\.\d\d/);
   await expect(page.getByText("erledigt")).toHaveCount(0);
-  await expect(page.getByTestId("open-page").locator("button, a, input, [role=button]")).toHaveCount(0);
+  await expect(page.getByTestId("open-page").locator("button, a, input, [role=button]")).toHaveCount(await page.getByTestId("open-row").count());
+  await expect(page.getByTestId("open-page").locator("button:not([data-testid=open-close])")).toHaveCount(0);
   await page.getByTestId("open-row").first().dispatchEvent("click");
   await page.getByTestId("open-row").first().dispatchEvent("contextmenu");
   await expect(page.getByTestId("open-page").locator("[data-state=editing], .ak-sheet")).toHaveCount(0);
