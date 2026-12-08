@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-07-rematch-on-edit",
+    "date": "2026-12-07",
+    "title": "Corrections update the match",
+    "bullets": [
+      "When you correct a line in the scan review, its match suggestion updates.",
+      "A match you confirmed stays while the new text still fits it."
+    ]
+  },
+  {
     "id": "2026-12-07-close-open",
     "date": "2026-12-07",
     "title": "Close an open item by hand",
