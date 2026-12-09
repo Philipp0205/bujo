@@ -18,6 +18,7 @@ import { handlePageIndex } from "./routes/page-index.ts";
 import { handlePagePhotos } from "./routes/page-photos.ts";
 import { handleNotebookRoutes } from "./routes/notebooks.ts";
 import { handleLogScan, type LogScanDeps } from "./routes/log-scan.ts";
+import { MIGRATE_MAX_PAGES } from "./log/scan/migrate-request.ts";
 import { handleMcp } from "./routes/mcp.ts";
 import { handleScan, type ScanDeps } from "./routes/scan.ts";
 import { handleTokenRoutes } from "./routes/tokens.ts";
@@ -111,7 +112,7 @@ export function createApp(options: AppOptions): http.RequestListener {
   const ocr = options.ocr ?? createOcrClient(process.env.OCR_URL);
   const now = options.now ?? Date.now;
   const scan: ScanDeps = { ocr, drafts: options.drafts ?? createDraftStore({ now: options.now }), now };
-  const logScan: LogScanDeps = { ocr, drafts: createDraftStore({ now: options.now }), now };
+  const logScan: LogScanDeps = { ocr, drafts: createDraftStore({ now: options.now, max: MIGRATE_MAX_PAGES }), now };
   const accounts = createAccounts({
     db: options.db,
     origin,

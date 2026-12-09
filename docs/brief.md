@@ -12,6 +12,8 @@ Paper is where actions happen. The app learns every change (done, moved, retyped
 
 There are no in-app entry actions on the log: no tap to mark done, no type picker, no swipe migrate, no inline editing or deleting, no drag reorder, no migration sheet. A small phone Inbox holds things added during the day. Copy them to paper later. They leave the Inbox when a scan matches them, or by hand with Written down. The review shows how often a carried task was moved before, and after an apply that moved tasks a summary offers to rescan those pages.
 
+Migrate mode of the scan camera (Pages | Migrate): photograph yesterday's page (its `>` marks), today's page and every page items were moved to, each photo with a role chip (Yesterday, Today, Other page). One review shows each `>` line paired, through the forgiving matcher, with its new line on any of those pages (daily, monthly, future log or a collection), and one Apply moves the tasks (same entry, `>` trace left, migrations count up) with the destination pages applied first and yesterday's page last, so the photo order never matters. A `>` the app cannot pair stays open until the person picks a line or leaves it open.
+
 ## Purpose
 
 During the day the app is opened to:

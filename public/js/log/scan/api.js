@@ -52,5 +52,16 @@
     return post(draftPath(id, 'apply'), body);
   }
 
-  L.scan.api = { scanPath: scanPath, scan: scan, answerOf: answerOf, setKind: setKind, check: check, apply: apply };
+  /** Pairs the > lines of yesterday's page with lines of the pages its tasks went to. body is { source, destinations, pairs } (see scan/migrate.js requestBody).
+   * Resolves with { migrations, spots, pages }. Writes nothing. */
+  function migrateCheck(body) {
+    return post('/api/log/scan/migrate/check', body);
+  }
+
+  /** Applies a migration: the destination pages first, yesterday's page last. Resolves with { migrations, pages: [{ draftId, kind, date, month, page, results }] }. */
+  function migrateApply(body) {
+    return post('/api/log/scan/migrate/apply', body);
+  }
+
+  L.scan.api = { scanPath: scanPath, scan: scan, answerOf: answerOf, setKind: setKind, check: check, apply: apply, migrateCheck: migrateCheck, migrateApply: migrateApply };
 })();

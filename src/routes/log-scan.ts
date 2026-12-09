@@ -1,25 +1,22 @@
 import { HttpError, readJson, sendJson } from "../app-kit/http.ts";
 import { isoDate } from "../app-kit/time.ts";
 import { createEntryStore } from "../log/store.ts";
-import { createTraceStore } from "../log/trace.ts";
 import { applyLogDraft } from "../log/scan/apply.ts";
-import { buildLogDraft, checkPlaced, pagesOf, startReview, type LogDraft } from "../log/scan/draft.ts";
+import { checkAnswer } from "../log/scan/check.ts";
+import { buildLogDraft, startReview } from "../log/scan/draft.ts";
 import { suggestNote } from "../log/scan/note.ts";
 import { matchNote } from "../log/scan/note-match.ts";
-import { pageReader, type SlotReader } from "../log/scan/plan.ts";
-import { storeReader } from "../log/scan/reader.ts";
-import { parseReview, placeReview, type SentReview } from "../log/scan/request.ts";
+import { parseReview } from "../log/scan/request.ts";
 import { isPageKind, VIEW_HINTS, type ViewHint } from "../log/scan/types.ts";
 import { isValidDate } from "../log/validation.ts";
-import type { OcrClient } from "../scan/ocr-client.ts";
 import { readPhoto } from "../scan/photo.ts";
 import { TIME_ZONE } from "../scan/draft.ts";
-import { DRAFT_TTL_MS, type DraftStore } from "../scan/store.ts";
+import { DRAFT_TTL_MS } from "../scan/store.ts";
 import { requireSession, type RouteContext } from "./context.ts";
+import { draftOf, readerOf, REVIEW_BODY_MAX, syncResults, type LogScanDeps } from "./log-scan-shared.ts";
+import { checkMigration, applyMigration } from "./log-scan-migrate.ts";
 
-const REVIEW_BODY_MAX = 256 * 1024;
-
-export type LogScanDeps = { ocr: OcrClient; drafts: DraftStore<LogDraft>; now: () => number };
+export type { LogScanDeps };
 
 function methodNotAllowed(allow: string): never {
   throw new HttpError(405, `method not allowed (use ${allow})`);
@@ -39,18 +36,6 @@ function viewHint(ctx: RouteContext): ViewHint | null {
   if (asked === null) return null;
   if (!(VIEW_HINTS as readonly string[]).includes(asked)) throw new HttpError(400, `view must be one of ${VIEW_HINTS.join(", ")}`);
   return asked as ViewHint;
-}
-
-/** The draft of a request, or a 404 when it expired or never existed. */
-function draftOf(deps: LogScanDeps, id: string): LogDraft {
-  const draft = deps.drafts.get(id);
-  if (!draft) throw new HttpError(404, "This scan is gone. Drafts are kept for 24 hours.");
-  return draft;
-}
-
-/** The slot reader of a request: entries and traces of the signed-in user, read once per slot. */
-function readerOf(ctx: RouteContext, userId: string) {
-  return storeReader(createEntryStore(ctx.accounts.db), createTraceStore(ctx.accounts.db), userId);
 }
 
 /** POST /api/log/scan: reads the photo once, keeps a draft in memory and answers the log review plus the note reading of the same text. Writes nothing. */
@@ -93,21 +78,12 @@ async function switchKind(ctx: RouteContext, deps: LogScanDeps, id: string): Pro
   sendJson(ctx.res, 200, { draft: startReview(draft, readerOf(ctx, session.user.id), body.kind) });
 }
 
-/** The pages a daily review's day has paper for, so the page picker follows a day the person changed. Empty for any other kind. */
-function existingPages(review: SentReview, reader: SlotReader, fallbackDate: string): number[] {
-  if (review.kind !== "daily") return [];
-  return pagesOf(reader.entries({ horizon: "day", date: review.date ?? fallbackDate }));
-}
-
 /** POST /api/log/scan/:id/check: tells the review which lines are new, edited or unchanged in their slots, with before and after for edits. */
 async function checkSlots(ctx: RouteContext, deps: LogScanDeps, id: string): Promise<void> {
   const session = requireSession(ctx.who);
   const draft = draftOf(deps, id);
   const review = parseReview(await readJson(ctx.req, { max: REVIEW_BODY_MAX }), draft);
-  const reader = readerOf(ctx, session.user.id);
-  const items = checkPlaced(placeReview(review, draft.fallbackDate), pageReader(reader, review.page));
-  const extra = review.kind === "daily" ? {} : { kind: review.kind, month: review.month };
-  sendJson(ctx.res, 200, { date: review.date, page: review.page, pages: existingPages(review, reader, draft.fallbackDate), items, ...extra });
+  sendJson(ctx.res, 200, checkAnswer(readerOf(ctx, session.user.id), review, draft.fallbackDate));
 }
 
 /** POST /api/log/scan/:id/apply: adds the kept new lines and updates the kept edited ones. Once per draft. Never deletes. */
@@ -117,8 +93,7 @@ async function applyReview(ctx: RouteContext, deps: LogScanDeps, id: string): Pr
   const review = parseReview(await readJson(ctx.req, { max: REVIEW_BODY_MAX }), draft);
   const store = createEntryStore(ctx.accounts.db);
   const results = applyLogDraft(ctx.accounts.db, store, readerOf(ctx, session.user.id), session.user.id, draft, review, ctx.accounts.now());
-  const synced = ctx.sync ? results.map(({ unflag, ...result }) => ({ ...result, entry: ctx.sync!.enqueue(session.user.id, result.entry, { unflag }) })) : results.map(({ unflag, ...result }) => result);
-  sendJson(ctx.res, 200, { kind: review.kind, date: review.date, month: review.month, page: review.page, results: synced });
+  sendJson(ctx.res, 200, { kind: review.kind, date: review.date, month: review.month, page: review.page, results: syncResults(ctx, session.user.id, results) });
 }
 
 /**
@@ -146,6 +121,8 @@ async function applyReview(ctx: RouteContext, deps: LogScanDeps, id: string): Pr
  *                                   "updated") and files them on the page, in the order of the paper. A page left out is page 1.
  *                                   Skipped lines may be sent so unchanged ones are recorded. Once per draft.
  *                                   An entry no line names is never touched, and nothing is deleted.
+ *   POST /api/log/scan/migrate/check   { source, destinations, pairs? }: the migrate mode (see routes/log-scan-migrate.ts). Read only.
+ *   POST /api/log/scan/migrate/apply   the same body. Destination pages first, then yesterday's page, in one transaction.
  * The review answers paperNumber (the notebook page number the OCR read, or null). check and apply take an optional paperNumber (a whole
  * number 1..9999 or null; left out or null leaves what the page has, anything else is a 400). Apply keeps it for the day's physical page,
  * the month log or the future log (its first month), replacing an earlier number. It is listed by GET /api/index.
@@ -160,6 +137,14 @@ export async function handleLogScan(ctx: RouteContext, deps: LogScanDeps): Promi
   }
   if (pathname === "/api/log/scan/note") {
     await scanNote(ctx, deps);
+    return true;
+  }
+  if (pathname === "/api/log/scan/migrate/check") {
+    await checkMigration(ctx, deps);
+    return true;
+  }
+  if (pathname === "/api/log/scan/migrate/apply") {
+    await applyMigration(ctx, deps);
     return true;
   }
   const match = /^\/api\/log\/scan\/([^/]+)\/(check|apply|kind)$/.exec(pathname);

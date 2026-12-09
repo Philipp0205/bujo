@@ -38,7 +38,75 @@
       /** The lines of a targeted rescan (Rescan these pages): the page named, which step of the pages it is, and the places that had no page number. */
       target: function (number) { return 'Rescan of page ' + number; },
       targetStep: function (at, of) { return 'Page ' + at + ' of ' + of; },
-      targetSkipped: function (count) { return count === 1 ? '1 place has no page number yet and is skipped.' : count + ' places have no page number yet and are skipped.'; }
+      targetSkipped: function (count) { return count === 1 ? '1 place has no page number yet and is skipped.' : count + ' places have no page number yet and are skipped.'; },
+      /** The switch at the top of the camera screen: pages as they are, or a migration (yesterday, today and the pages items went to). */
+      modes: { group: 'Kind of scan', pages: 'Pages', migrate: 'Migrate' },
+      /** The role chip on each photo of a migration, and what is missing before Done works. */
+      roles: { yesterday: 'Yesterday', today: 'Today', other: 'Other page' },
+      roleLabel: function (role, number) { return 'Page ' + number + ', ' + { yesterday: 'yesterday', today: 'today', other: 'another page' }[role] + '. Tap to change.'; },
+      migrateHint: 'Photograph yesterday, today and every page you moved items to.',
+      needYesterday: 'Mark exactly one page as Yesterday.',
+      needOther: 'Add today or another page.',
+      yesterdayLabel: 'Day of yesterday\u2019s page',
+      yesterday: function (heading) { return 'Yesterday: ' + heading; }
+    },
+    /** The migrate review: one sheet for yesterday's page and the pages its tasks went to. */
+    migrate: {
+      title: 'Migrate',
+      sub: function (heading, pages) { return heading + ' \u00b7 ' + (pages === 1 ? '1 page' : pages + ' pages'); },
+      strip: 'Pages of this migration',
+      roles: { yesterday: 'Yesterday', today: 'Today', other: 'Other' },
+      thumb: function (role, number) { return 'Page ' + number + ', ' + role; },
+      noSource: 'Yesterday\u2019s page is needed to migrate. Retry reading it.',
+      noDestination: 'There is no page left to move items to.',
+      moved: 'Moved',
+      done: 'Done',
+      created: 'New',
+      unchanged: function (count) { return count === 1 ? '1 line is unchanged or already on paper.' : count + ' lines are unchanged or already on paper.'; },
+      noMoves: 'No > lines on yesterday\u2019s page.',
+      titleLabel: 'Title of the moved line',
+      /** Where a moved line went: "To Today: <line>", "To Monthly 2026-11: <line>". */
+      to: function (place, title) { return 'To ' + place + ': ' + title; },
+      today: 'Today',
+      day: function (heading) { return heading; },
+      month: function (month) { return 'Monthly ' + month; },
+      future: function (month) { return 'Future ' + month; },
+      collection: 'a collection',
+      which: 'Which one?',
+      notFound: 'Not found on your pages',
+      pickLine: 'Pick a line',
+      leaveOpen: 'Leave open',
+      leftOpen: 'Left open on yesterday',
+      matchAgain: 'Match again',
+      candidates: 'Lines it could be',
+      freeLines: 'Lines on your pages',
+      noFreeLines: 'No free lines on your pages.',
+      status: { matched: 'Paired', ambiguous: 'Needs a pick', unmatched: 'Not found', kept: 'Left open' },
+      doneNote: 'will be marked done',
+      /** The line over the Apply button says what applying does ("3 moved, 2 done, 1 new"); the button says Apply migration. */
+      counts: function (counts) {
+        var parts = [];
+        if (counts.moved) parts.push(counts.moved + ' moved');
+        if (counts.done) parts.push(counts.done + ' done');
+        if (counts.created) parts.push(counts.created + ' new');
+        return parts.length ? parts.join(', ') : 'Nothing to apply';
+      },
+      apply: 'Apply migration',
+      applying: 'Applying\u2026',
+      waiting: 'Matching again\u2026',
+      pickFirst: 'Pick a line or leave it open for each row that asks.',
+      /** The place of an other page, under its role: where its lines are filed. Change opens the card that picks one. */
+      otherAt: function (place) { return 'Other: ' + place; },
+      placeNone: 'pick a place',
+      placeDaily: function (heading) { return heading; },
+      placeMonthly: function (month) { return 'Monthly ' + month; },
+      placeFuture: 'Future',
+      change: 'Change',
+      changeLabel: function (number) { return 'Change the place of page ' + number; },
+      placeFirst: 'Pick a place for every other page first.',
+      notFiled: function (count) { return (count === 1 ? '1 line on a collection page is' : count + ' lines on collection pages are') + ' not added: only moved tasks go there.'; },
+      place: { title: 'Where did these items go?', collection: 'Collection', day: 'Day', month: 'Month', use: 'Use', cancel: 'Cancel' },
+      failed: 'Could not migrate. Try again.'
     },
     note: {
       reviewHeading: 'Free note',
@@ -190,7 +258,6 @@
         pick: 'Pick another',
         keepNew: 'New',
         list: 'Open tasks',
-        option: function (title, date) { return title + ', ' + shortDate(date); },
         dated: shortDate
       },
       /** What applying does to the matched entry, by the kind of change the paper carries. */

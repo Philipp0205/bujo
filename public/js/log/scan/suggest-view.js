@@ -14,13 +14,14 @@
     return h('button', { class: 'scan-suggest-action', type: 'button', 'data-field': field, onclick: onclick }, label);
   }
 
-  /** One open task of the list: its title and day, a tap confirms it. */
-  function option(candidate, onPick) {
+  /** One open task of the list: its title and day (or the `side` text given instead of the day), a tap confirms it. */
+  function option(candidate, onPick, side) {
     var copy = L.copy.scan.review.suggest;
+    var aside = side === undefined ? copy.dated(candidate.date) : side;
     return h('li', { class: 'scan-suggest-item' },
-      h('button', { class: 'scan-suggest-option', type: 'button', 'data-field': 'suggest-option', 'data-id': candidate.entryId, 'aria-label': copy.option(candidate.title, candidate.date), onclick: function () { onPick(candidate.entryId); } },
+      h('button', { class: 'scan-suggest-option', type: 'button', 'data-field': 'suggest-option', 'data-id': candidate.entryId, 'aria-label': candidate.title + ', ' + aside, onclick: function () { onPick(candidate.entryId); } },
         h('span', { class: 'scan-suggest-title' }, candidate.title),
-        h('span', { class: 'scan-suggest-date' }, copy.dated(candidate.date))));
+        h('span', { class: 'scan-suggest-date' }, aside)));
   }
 
   /** The block of one row. onChange(true) asks the server again (a confirmed or dismissed suggestion changes the row). Returns its node and show(). */
@@ -50,5 +51,5 @@
     return { node: node, show: show };
   }
 
-  L.scan.suggestView = { build: build };
+  L.scan.suggestView = { build: build, option: option };
 })();

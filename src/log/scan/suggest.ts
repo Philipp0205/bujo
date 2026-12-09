@@ -12,7 +12,7 @@ export const MAX_SHOWN = 4;
 const isOpenTask = (entry: ScanEntry): boolean => entry.type === "task" && entry.horizon === "day" && entry.collectionId === null;
 
 /** The ids of the entries the lines already took (a match, or a task carried over). */
-function claimedIds(resolved: ReadonlyMap<string, Planned>): Set<string> {
+export function claimedIds(resolved: ReadonlyMap<string, Planned>): Set<string> {
   const ids = new Set<string>();
   for (const resolution of resolved.values()) {
     if (resolution.target) ids.add(resolution.target.id);
@@ -25,7 +25,7 @@ function claimedIds(resolved: ReadonlyMap<string, Planned>): Set<string> {
  * The open tasks a new line may be, of any age: the unclaimed tasks of its own day, the open tasks of the carry window and the
  * (bounded) open tasks older than it. Each task once.
  */
-function openPool(slot: Slot, reader: SlotReader, claimed: ReadonlySet<string>): ScanEntry[] {
+export function openPool(slot: Slot, reader: SlotReader, claimed: ReadonlySet<string>): ScanEntry[] {
   const pool = new Map<string, ScanEntry>();
   const add = (entry: ScanEntry): void => {
     if (!claimed.has(entry.id) && isOpenTask(entry)) pool.set(entry.id, entry);
@@ -37,7 +37,7 @@ function openPool(slot: Slot, reader: SlotReader, claimed: ReadonlySet<string>):
 }
 
 /** The open tasks of a pool scored against a line's key, as the review shows them: best first, newest first on a tie. */
-function rankPool(key: string, pool: readonly ScanEntry[]): Suggested[] {
+export function rankPool(key: string, pool: readonly ScanEntry[]): Suggested[] {
   return pool
     .map((entry) => ({ entryId: entry.id, title: entry.title, date: entry.date, score: suggestionScore(key, matchKey(entry.title)) }))
     .sort((a, b) => b.score - a.score || b.date.localeCompare(a.date) || a.entryId.localeCompare(b.entryId));

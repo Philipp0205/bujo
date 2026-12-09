@@ -335,5 +335,5 @@
     return sheet;
   }
 
-  L.scan.review = { open: open };
+  L.scan.review = { open: open, keepToggle: keepToggle };
 })();
