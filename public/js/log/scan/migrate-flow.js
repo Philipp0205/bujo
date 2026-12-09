@@ -4,7 +4,7 @@
  * is read or skipped, yesterday's and today's pages are read as daily pages of their days, the server pairs the > lines (migrate/check) and the one
  * migrate review opens (scan/migrate-view.js). Apply sends the whole set at once (migrate/apply), keeps the photos like a normal scan and lands once.
  * A dismissed sheet ends the flow, which drops the stored photos (options.onFinished), as in scan/session.js.
- * Needs scan/migrate.js, scan/migrate-view.js, scan/status.js, scan/steps.js, scan/api.js, scan/model.js and scan/keep.js.
+ * Needs scan/migrate.js, scan/migrate-view.js, scan/status.js, scan/steps.js, scan/api.js, scan/model.js, scan/picker/model.js and scan/keep.js.
  */
 (function () {
   'use strict';
@@ -102,7 +102,7 @@
     live.forEach(function (page) { page.draftId = page.draft.id; });
     return Promise.all(live.filter(function (page) { return page.role !== 'other'; }).map(function (page) { return dailyPage(run, page); })).then(function () {
       var bare = L.scan.migrate.create({ migrations: [], spots: [] }, live);
-      return L.scan.api.migrateCheck(L.scan.migrate.requestBody(bare, false)).then(function (answer) {
+      return checkSet(bare).then(function (answer) {
         var state = L.scan.migrate.create(answer, live);
         L.scan.migrate.merge(state, answer, L.scan.migrate.askedOf(state));
         return state;
@@ -110,18 +110,36 @@
     });
   }
 
-  /** Keeps the photo of every page that was applied, for the paper page its apply wrote (it never blocks or fails the apply). */
-  function keepPhotos(state, answer) {
-    answer.pages.forEach(function (result) {
-      var page = state.pages.filter(function (candidate) { return candidate.draftId === result.draftId; })[0];
-      if (page) L.scan.keep.upload(page.shrunk, page.state, result);
+  /** Asks the server to pair the set. A page with no place is left out of the request, and with no page placed at all nothing can be paired. */
+  function checkSet(state) {
+    var body = L.scan.migrate.requestBody(state, false);
+    return body.destinations.length ? L.scan.api.migrateCheck(body) : Promise.resolve(L.scan.migrate.nothingPaired(state));
+  }
+
+  /** Reads an other page again for the place the person picked: a log kind needs the draft read as that kind (a collection or no place keeps its lines as read). */
+  function placePage(page, place) {
+    var kind = L.scan.migrate.logKindOf(place);
+    var read = !kind || page.state.kind === kind ? Promise.resolve() : L.scan.api.setKind(page.draft.id, kind).then(function (draft) { L.scan.model.replaceDraft(page.state, draft); });
+    return read.then(function () {
+      L.scan.migrate.setPlace(page, place);
+      // A future page files its lines that name no month on the current month, as the type picker does.
+      if (place.kind === 'future') L.scan.picker.model.setTarget(page.state, L.pages.model.monthOf(L.dates.todayIso()));
     });
   }
 
-  /** The handlers of the migrate review: ask the server again, apply the set and land once. */
+  /** Keeps the photo of every log page that was applied, for the paper page its apply wrote (it never blocks or fails the apply). A collection page keeps none. */
+  function keepPhotos(state, answer) {
+    answer.pages.forEach(function (result) {
+      var page = state.pages.filter(function (candidate) { return candidate.draftId === result.draftId; })[0];
+      if (page && !L.scan.migrate.onCollection(page)) L.scan.keep.upload(page.shrunk, page.state, result);
+    });
+  }
+
+  /** The handlers of the migrate review: ask the server again, apply the set, read a page for a new place and land once. */
   function handlersOf(run) {
     return {
-      check: function (state) { return L.scan.api.migrateCheck(L.scan.migrate.requestBody(state, false)); },
+      check: checkSet,
+      place: placePage,
       apply: function (state) {
         return L.scan.api.migrateApply(L.scan.migrate.requestBody(state, true)).then(function (answer) {
           keepPhotos(state, answer);

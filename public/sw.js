@@ -195,6 +195,7 @@ AppKitSW.setup({
     '/js/log/scan/status.js',
     '/js/log/scan/session.js',
     '/js/log/scan/migrate.js',
+    '/js/log/scan/migrate-place.js',
     '/js/log/scan/migrate-view.js',
     '/js/log/scan/migrate-flow.js',
     '/js/log/scan/flow.js',

@@ -95,6 +95,17 @@
       applying: 'Applying\u2026',
       waiting: 'Matching again\u2026',
       pickFirst: 'Pick a line or leave it open for each row that asks.',
+      /** The place of an other page, under its role: where its lines are filed. Change opens the card that picks one. */
+      otherAt: function (place) { return 'Other: ' + place; },
+      placeNone: 'pick a place',
+      placeDaily: function (heading) { return heading; },
+      placeMonthly: function (month) { return 'Monthly ' + month; },
+      placeFuture: 'Future',
+      change: 'Change',
+      changeLabel: function (number) { return 'Change the place of page ' + number; },
+      placeFirst: 'Pick a place for every other page first.',
+      notFiled: function (count) { return (count === 1 ? '1 line on a collection page is' : count + ' lines on collection pages are') + ' not added: only moved tasks go there.'; },
+      place: { title: 'Where did these items go?', collection: 'Collection', day: 'Day', month: 'Month', use: 'Use', cancel: 'Cancel' },
       failed: 'Could not migrate. Try again.'
     },
     note: {

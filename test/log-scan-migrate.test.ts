@@ -162,7 +162,7 @@ test("migrate.js: the pairs sent hold picks and Leave open", () => {
 });
 
 /** A review state as the scan model reads a draft with the given lines. */
-function pageOfLines(log: Record<string, any>, role: string, draftId: string, items: Item[]) {
+function pageOfLines(log: Record<string, any>, role: string, draftId: string, items: Item[]): Item {
   const draft = { id: draftId, kind: "daily", detected: { kind: "daily" }, date: TODAY, pageDate: null, fallbackDate: TODAY, picked: false, continues: null, month: null, page: 1, pages: [], paperNumber: null, items };
   return { role, draftId, status: "pending", state: log.scan.model.fromDraft(draft) };
 }
@@ -210,4 +210,60 @@ test("roles: the first photo is yesterday, the second today, the rest other page
   assert.equal(roles.problem(["yesterday", "yesterday", "other"]), "yesterday");
   assert.equal(roles.problem(["yesterday", "today", "other"]), "");
   assert.equal(roles.yesterdayOf("2026-11-01"), "2026-10-31");
+});
+
+const READING = { id: "c1", name: "Reading list" };
+const withGuess = (page: Item, type: string): Item => ({ ...page, guess: { type, source: "llm" } });
+
+/** Yesterday, today, an other page read as monthly tasks and an other page the scan guessed as a note. */
+function fourPages(log: Record<string, any>) {
+  const source = pageOfLines(log, "yesterday", "s", [draftLine("l1", "migrated", "Dune lesen", "edited")]);
+  const today = pageOfLines(log, "today", "t", [draftLine("l1", "task", "Milch")]);
+  const month = withGuess(pageOfLines(log, "other", "m", [draftLine("l1", "task", "Steuer")]), "log");
+  month.state.kind = "month-task";
+  const note = withGuess(pageOfLines(log, "other", "n", [draftLine("l1", "task", "Dune lesen"), draftLine("l2", "task", "Krieg und Frieden")]), "note");
+  return { source, today, month, note, state: log.scan.migrate.create({ migrations: [], spots: [] }, [source, today, month, note]) };
+}
+
+test("places: an other page starts on the kind its draft read, or on no place when the scan guessed a note or collection", () => {
+  const { today, month, note } = fourPages(load());
+  assert.deepEqual([today.place.kind, month.place.kind, note.place.kind], ["daily", "month-task", "none"]);
+  assert.equal(note.place.collection, null);
+});
+
+test("places: Apply waits while an other page has no place, and the page is left out of the request until it has one", () => {
+  const log = load();
+  const { note, state } = fourPages(log);
+  const model = log.scan.migrate;
+  assert.equal(model.blocked(state), "place");
+  assert.deepEqual(model.requestBody(state, false).destinations.map((page: Item) => page.draftId), ["t", "m"]);
+  model.setPlace(note, { kind: "collection", collection: READING });
+  assert.equal(model.blocked(state), "");
+  const body = JSON.parse(JSON.stringify(model.requestBody(state, true)));
+  assert.deepEqual(body.destinations.map((page: Item) => [page.draftId, page.collectionId ?? null]), [["t", null], ["m", null], ["n", "c1"]]);
+});
+
+test("places: the lines of a collection page, and of a page with no place, are never listed as new, and the quiet count says how many are not added", () => {
+  const log = load();
+  const { note, state } = fourPages(log);
+  const model = log.scan.migrate;
+  const titles = () => model.sections(state).created.map((entry: Item) => entry.item.title);
+  assert.deepEqual(JSON.parse(JSON.stringify(titles())), ["Milch", "Steuer"]);
+  assert.equal(model.sections(state).notFiled, 0);
+  model.setPlace(note, { kind: "collection", collection: READING });
+  assert.deepEqual(JSON.parse(JSON.stringify(titles())), ["Milch", "Steuer"]);
+  assert.equal(model.sections(state).notFiled, 2);
+});
+
+test("places: a daily or monthly pick sets the day or month of the page, a place with no real choice says so", () => {
+  const log = load();
+  const { month, state } = fourPages(log);
+  const model = log.scan.migrate;
+  model.setPlace(month, { kind: "month-task", month: "2026-12" });
+  assert.equal(month.state.month, "2026-12");
+  model.setPlace(month, { kind: "daily", date: "2026-11-20" });
+  assert.equal(month.state.date, "2026-11-20");
+  assert.equal(model.logKindOf({ kind: "collection", collection: READING }), null);
+  assert.equal(model.logKindOf({ kind: "future" }), "future");
+  assert.equal(state.pages.length, 4);
 });

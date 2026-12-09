@@ -4,7 +4,7 @@
  * "New" (lines to add, a tap on Keep leaves one out), a line for what is unchanged, and the sticky Apply button with the counts.
  * Rows are updated in place, never rebuilt, so a title keeps focus while the person types. The rules are in scan/migrate.js, the words in scan/copy.js.
  * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/migrate.js, scan/review.js (keepToggle), scan/suggest-view.js (option),
- * scan/moved-view.js, scan/marker.js, scan/note.js, scan/thumb-url.js, note/photo.js, ink/bullet model, dates.js and glyph.js.
+ * scan/moved-view.js, scan/marker.js, scan/note.js, scan/thumb-url.js, scan/migrate-place.js, note/photo.js, ink/bullet model, dates.js and glyph.js.
  */
 (function () {
   'use strict';
@@ -18,31 +18,54 @@
   /** The marker colour of a row by what it counts as: paired in ink, a row that needs a look in ochre, a left-open row dashed. */
   var MARKS = { matched: 'matched', ambiguous: 'updated', unmatched: 'updated', kept: 'skipped' };
 
-  /** The place a line goes to in words: Today, a day, a month of the monthly tasks, a month of the future log or a collection. */
+  /** The place a line goes to in words: Today, a day, a month of the monthly tasks, a month of the future log or the name of a collection. */
   function placeText(state, spot) {
     var copy = L.copy.scan.migrate;
     var page = state.pages.filter(function (candidate) { return candidate.draftId === spot.draftId; })[0];
     var place = spot.place;
-    if (place.kind === 'collection') return copy.collection;
+    if (place.kind === 'collection') return page.place.collection.name;
     if (place.kind === 'month-task') return copy.month(L.copy.scan.review.monthLabel(place.month));
     if (place.kind === 'future') return copy.future(L.copy.scan.review.monthLabel(place.month));
     return page && page.role === 'today' ? copy.today : copy.day(L.dates.dayHeading(place.date));
   }
 
-  /** The strip of the pages: a small photo with the role under it. A tap opens the photo over the sheet. */
-  function strip(state) {
+  /** Where a page files, in a few words: its day, its month, Future, the name of its collection, or "pick a place". */
+  function placeLabel(page) {
     var copy = L.copy.scan.migrate;
-    var items = state.pages.map(function (page, at) {
-      var img = h('img', { alt: '', hidden: true });
-      var button = h('button', { class: 'scan-mthumb', type: 'button', 'data-testid': 'migrate-thumb', 'data-role': page.role, 'aria-label': copy.thumb(copy.roles[page.role], at + 1) }, img);
-      L.scan.thumbUrl.dataUrl(page.file).then(function (url) {
-        img.src = url;
-        img.hidden = false;
-        button.addEventListener('click', function () { L.note.photo.openView(url, button); });
-      }, function () { img.hidden = true; });
-      return h('li', { class: 'scan-mpage' }, button, h('span', { class: 'scan-mrole' }, copy.roles[page.role]));
-    });
-    return h('ul', { class: 'scan-mstrip', 'aria-label': copy.strip, 'data-testid': 'migrate-strip' }, items);
+    var kind = page.place.kind;
+    if (kind === 'none') return copy.placeNone;
+    if (kind === 'collection') return page.place.collection.name;
+    if (kind === 'future') return copy.placeFuture;
+    if (kind === 'daily') return copy.placeDaily(L.dates.dayHeading(page.state.date));
+    return copy.placeMonthly(L.copy.scan.review.monthLabel(page.state.month));
+  }
+
+  /** One page of the strip: a small photo (a tap opens it over the sheet), its role and, for another page, where it files with a Change link. */
+  function pageItem(page, at, hooks) {
+    var copy = L.copy.scan.migrate;
+    var img = h('img', { alt: '', hidden: true });
+    var button = h('button', { class: 'scan-mthumb', type: 'button', 'data-testid': 'migrate-thumb', 'data-role': page.role, 'aria-label': copy.thumb(copy.roles[page.role], at + 1) }, img);
+    L.scan.thumbUrl.dataUrl(page.file).then(function (url) {
+      img.src = url;
+      img.hidden = false;
+      button.addEventListener('click', function () { L.note.photo.openView(url, button); });
+    }, function () { img.hidden = true; });
+    var role = h('span', { class: 'scan-mrole', 'data-testid': 'migrate-role' });
+    var change = page.role === 'other'
+      ? h('button', { class: 'scan-mchange', type: 'button', 'data-testid': 'migrate-change', 'aria-label': copy.changeLabel(at + 1), onclick: function () { hooks.change(page); } }, copy.change)
+      : null;
+    return {
+      node: h('li', { class: 'scan-mpage' }, button, role, change),
+      refresh: function () { role.textContent = page.role === 'other' ? copy.otherAt(placeLabel(page)) : copy.roles[page.role]; }
+    };
+  }
+
+  /** The strip of the pages. Returns its node and refresh(), which words the places again after a Change. */
+  function strip(state, hooks) {
+    var items = state.pages.map(function (page, at) { return pageItem(page, at, hooks); });
+    items.forEach(function (item) { item.refresh(); });
+    var node = h('ul', { class: 'scan-mstrip', 'aria-label': L.copy.scan.migrate.strip, 'data-testid': 'migrate-strip' }, items.map(function (item) { return item.node; }));
+    return { node: node, refresh: function () { items.forEach(function (item) { item.refresh(); }); } };
   }
 
   /** The glyph column of a row: the bullet of the line. */
@@ -174,8 +197,9 @@
   }
 
   /**
-   * Opens the sheet. state is the migrate state (scan/migrate.js). handlers.check(state) asks the server again and handlers.apply(state) applies, both
-   * return promises; handlers.done(place) runs after an apply and handlers.closed() when the sheet closes, however it closes.
+   * Opens the sheet. state is the migrate state (scan/migrate.js). handlers.check(state) asks the server again, handlers.apply(state) applies and
+   * handlers.place(page, place) reads an other page for its new place, all return promises; handlers.done(place) runs after an apply and
+   * handlers.closed() when the sheet closes, however it closes.
    */
   function open(state, handlers) {
     var copy = L.copy.scan.migrate;
@@ -184,6 +208,7 @@
     var apply = h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-action': 'apply' });
     var tally = h('p', { class: 'scan-mcounts', 'data-testid': 'migrate-counts' });
     var footer = h('p', { class: 'scan-mfoot', 'data-testid': 'migrate-unchanged' });
+    var filed = h('p', { class: 'scan-mfoot', 'data-testid': 'migrate-not-filed' });
     var busy = false;
     var timer = null;
     var sheet = null;
@@ -207,14 +232,17 @@
       var why = L.scan.migrate.blocked(state);
       subtitle.textContent = copy.sub(L.dates.dayHeading(L.scan.migrate.pageOfRole(state, 'yesterday').state.date), state.pages.length);
       moved.refresh();
+      pages.refresh();
       done.refresh(found.done);
       created.refresh(found.created);
+      filed.hidden = found.notFiled === 0;
+      filed.textContent = found.notFiled ? copy.notFiled(found.notFiled) : '';
       footer.hidden = found.unchanged === 0;
       footer.textContent = found.unchanged ? copy.unchanged(found.unchanged) : '';
       apply.textContent = busy ? copy.applying : copy.apply;
       tally.textContent = copy.counts(counts);
       apply.disabled = busy || why !== '' || counts.moved + counts.done + counts.created === 0;
-      Bujo.say(slot, { pending: copy.waiting, ambiguous: copy.pickFirst }[why] || '');
+      Bujo.say(slot, { pending: copy.waiting, place: copy.placeFirst, ambiguous: copy.pickFirst }[why] || '');
     }
 
     /** Asks the server about the whole set again and redraws. Apply waits meanwhile. A pick kept after a title edit is asked once more, now with the pick. */
@@ -235,6 +263,22 @@
       });
     }
 
+    /** Opens the card that picks where an other page files. The page is read as that kind (the flow asks the server), then the whole set is paired again. */
+    function changePlace(page) {
+      L.scan.migratePlace.open(page, function (place) {
+        state.inflight += 1;
+        refreshAll();
+        handlers.place(page, place).then(function () {
+          state.inflight -= 1;
+          recheck();
+        }, function (error) {
+          state.inflight -= 1;
+          refreshAll();
+          Bujo.say(slot, error && error.message ? error.message : copy.failed);
+        });
+      });
+    }
+
     /** Sends the set. Apply is disabled while a rematch is on the way, so the answer it sends is the one on screen. */
     function submit() {
       if (busy || L.scan.migrate.blocked(state)) return;
@@ -251,9 +295,10 @@
     }
 
     apply.addEventListener('click', submit);
+    var pages = strip(state, { change: changePlace });
     var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan sheet-migrate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'migrate-title', 'data-testid': 'migrate-review' },
       h('div', { class: 'ak-sheet-head' }, h('div', { class: 'ak-grabber' }), h('h2', { class: 'sheet-title', id: 'migrate-title' }, copy.title), subtitle),
-      h('div', { class: 'ak-sheet-scroll' }, slot, strip(state), moved.node, done.node, created.node, footer),
+      h('div', { class: 'ak-sheet-scroll' }, slot, pages.node, moved.node, done.node, created.node, filed, footer),
       h('div', { class: 'ak-sheet-dock' }, tally, apply));
     refreshAll();
     sheet = BujoNav.overlays.showSheet(node, { onClose: function () {

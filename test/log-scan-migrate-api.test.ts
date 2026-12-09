@@ -92,6 +92,20 @@ test("apply to today moves the entry: same id, new date, a > trace on yesterday,
   });
 });
 
+test("a collection page moves the task onto the collection and creates nothing else, on any day or on the collection", async () => {
+  await withScan(async (ctx) => {
+    const id = await seed(ctx, YESTERDAY, "Dune lesen");
+    const collection = (await api(ctx.base, "POST", "/api/collections", { body: { name: "Reading list" }, headers: ctx.signed.headers })).json.collection.id as string;
+    const source = await scan(ctx, [header(YESTERDAY), line(">", "Dune lesen")]);
+    const books = await scan(ctx, [header(TODAY), line("•", "Dune lesen"), line("•", "Krieg und Frieden"), line("x", "Fertig")]);
+    const res = await post(ctx, "apply", { source: pageOf(source, { date: YESTERDAY }), destinations: [pageOf(books, { collectionId: collection })] });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const onCollection = (await api(ctx.base, "GET", `/api/entries?collection=${collection}`, { headers: ctx.signed.headers })).json.entries as Entry[];
+    assert.deepEqual(onCollection.map((entry) => entry.id), [id]);
+    assert.deepEqual((await listed(ctx)).entries, []);
+  });
+});
+
 test("apply to a collection page files the entry on the collection and leaves a trace", async () => {
   await withScan(async (ctx) => {
     const id = await seed(ctx, YESTERDAY, "Dune lesen");

@@ -151,6 +151,62 @@ test("a page that could not be read waits for Retry, and the review opens once i
   await expect(rowOf(page, "Post abholen")).toHaveAttribute("data-status", "matched");
 });
 
+test("an other page read as a collection asks for a place, and picking a collection files the moved task there and creates nothing on any day", async ({ page }) => {
+  await seed(page, YESTERDAY, "Dune lesen");
+  await seed(page, TODAY, "Milch kaufen");
+  const made = await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Reading list" } });
+  const collection = (await made.json()).collection.id as string;
+  app.ocr.script([
+    { lines: [headerLine(YESTERDAY), line(">", "Dune lesen")] },
+    { lines: [headerLine(TODAY), line("•", "Milch kaufen")] },
+    { lines: [line("none", "Reading list"), line("•", "Dune lesen"), line("•", "Krieg und Frieden")] },
+  ]);
+  await addThreePhotos(page);
+  await doneButton(page).click();
+  await reviewButton(page).click();
+  await expect(review(page)).toBeVisible();
+  await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: pick a place");
+  await expect(apply(page)).toBeDisabled();
+  await expect(page.locator(".sheet-slot")).toContainText("Pick a place for every other page first.");
+  await expect(rows(page).first()).toHaveAttribute("data-status", "unmatched");
+
+  await review(page).getByTestId("migrate-change").click();
+  await page.locator("[data-field=place-collection]").click();
+  await page.getByTestId("collection-choice").filter({ hasText: "Reading list" }).click();
+  await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: Reading list");
+  await expect(rows(page).first().getByTestId("migrate-where")).toHaveText("To Reading list: Dune lesen");
+  await expect(review(page).getByTestId("migrate-new-row")).toHaveCount(0);
+  await expect(review(page).getByTestId("migrate-not-filed")).toContainText("2 lines on collection pages are not added");
+  await expect(apply(page)).toBeEnabled();
+
+  await apply(page).click();
+  await expect(review(page)).toHaveCount(0);
+  const onCollection = (await (await page.request.get(`${app.baseUrl}/api/entries?collection=${collection}`)).json()).entries as Entry[];
+  expect(onCollection.map((entry) => entry.title)).toEqual(["Dune lesen"]);
+  const after = await listed(page);
+  expect(after.entries.map((entry) => entry.title)).toEqual(["Milch kaufen"]);
+  expect(after.traces.some((trace) => trace.title === "Dune lesen" && trace.date === YESTERDAY)).toBe(true);
+});
+
+test("Change offers Daily, Monthly, Future and the collections, and a pick words the place under the page", async ({ page }) => {
+  await seed(page, YESTERDAY, "Post abholen");
+  app.ocr.script(PAGES);
+  await addThreePhotos(page);
+  await doneButton(page).click();
+  await reviewButton(page).click();
+  await expect(review(page)).toBeVisible();
+  const role = review(page).getByTestId("migrate-role").nth(2);
+  await expect(role).toHaveText(/^Other: \w+day 16\.11$/);
+
+  await review(page).getByTestId("migrate-change").click();
+  await page.locator("[data-field=place-monthly]").click();
+  await page.locator("[data-field=place-use]").click();
+  await expect(role).toHaveText("Other: Monthly November 2026");
+  await review(page).getByTestId("migrate-change").click();
+  await page.locator("[data-field=place-future]").click();
+  await expect(role).toHaveText("Other: Future");
+});
+
 test("Apply moves the tasks to today, leaves a > trace on yesterday, marks x done, and the left-open task stays open", async ({ page }) => {
   await openReview(page);
   const before = (await listed(page)).entries.filter((entry) => entry.title === "Post abholen");

@@ -16,6 +16,35 @@
     return state.pages.filter(function (page) { return page.role === role; })[0];
   }
 
+  /** The place a page starts on. Yesterday's and today's pages are daily pages. Another page starts on the kind its draft read, unless the scan
+   * guessed it as a note or a collection: then it has no place yet (kind 'none') and the person picks one. A place is { kind, date, month, collection }. */
+  function defaultPlace(page) {
+    var guessedNote = page.role === 'other' && !!page.guess && page.guess.type === 'note';
+    return { kind: page.role !== 'other' ? 'daily' : (guessedNote ? 'none' : page.state.kind), collection: null };
+  }
+
+  /** True for a page whose place is a collection. */
+  function onCollection(page) {
+    return page.place.kind === 'collection';
+  }
+
+  /** True for a page that has a place: only these pages take part in the pairing and the apply. */
+  function placed(page) {
+    return page.place.kind !== 'none';
+  }
+
+  /** The log page kind a place files as ('daily', 'calendar', 'month-task' or 'future'), or null for a collection or no place. */
+  function logKindOf(place) {
+    return place.kind === 'none' || place.kind === 'collection' ? null : place.kind;
+  }
+
+  /** Sets the place of a page. A log kind needs the page read as that kind first (the flow asks the server), then its day or month is set here. */
+  function setPlace(page, place) {
+    page.place = { kind: place.kind, collection: place.collection || null };
+    if (place.kind === 'daily' && place.date) L.scan.model.setDate(page.state, place.date);
+    if ((place.kind === 'month-task' || place.kind === 'calendar') && place.month) L.scan.model.setMonth(page.state, place.month);
+  }
+
   /** The line of yesterday's page with this id, or undefined. */
   function sourceItem(state, id) {
     var page = pageOfRole(state, 'yesterday');
@@ -33,9 +62,10 @@
     };
   }
 
-  /** The state of a migration from the server's first answer { migrations, spots } and its pages. */
+  /** The state of a migration from the server's first answer { migrations, spots } and its pages. Every page without a place gets its default one. */
   function create(answer, pages) {
     var state = { pages: pages || [], rows: [], spots: answer.spots || [], inflight: 0 };
+    state.pages.forEach(function (page) { if (!page.place) page.place = defaultPlace(page); });
     state.rows = answer.migrations.map(function (check) { return rowOf(state, check, null); });
     return state;
   }
@@ -126,15 +156,19 @@
 
   /**
    * What applying does besides the moves: the x lines of yesterday that mark a task done, and the lines that are new on any page (or change an
-   * entry). Lines that match as they are, or a trace, are only counted.
+   * entry). Lines that match as they are, or a trace, are only counted. A collection page, or a page with no place yet, adds no lines of its own
+   * (only moved tasks go to a collection): its lines are not listed, and `notFiled` counts the ones of a collection page that are left out.
    */
   function sections(state) {
-    var out = { done: [], created: [], unchanged: 0 };
+    var out = { done: [], created: [], unchanged: 0, notFiled: 0 };
     var moved = movedKeys(state);
     state.pages.forEach(function (page) {
+      var files = placed(page) && !onCollection(page);
       (page.state ? page.state.items : []).forEach(function (item) {
         if (item.status === 'unchanged') out.unchanged += 1;
-        else if (!hidden(page, item, moved)) (page.role === 'yesterday' && item.type === 'done' ? out.done : out.created).push({ page: page, item: item });
+        else if (hidden(page, item, moved)) return;
+        else if (!files) out.notFiled += onCollection(page) ? 1 : 0;
+        else (page.role === 'yesterday' && item.type === 'done' ? out.done : out.created).push({ page: page, item: item });
       });
     });
     return out;
@@ -147,9 +181,10 @@
     return { moved: movingRows(state).length, done: kept(found.done), created: kept(found.created) };
   }
 
-  /** Why Apply waits, as a key: 'pending' (a rematch is due or on the way), 'ambiguous' (a row has to be picked or left open), else ''. */
+  /** Why Apply waits, as a key: 'pending' (a rematch is due or on the way), 'place' (an other page has no place yet), 'ambiguous' (a row has to be picked or left open), else ''. */
   function blocked(state) {
     if (state.inflight > 0 || state.rows.some(function (row) { return row.pending; })) return 'pending';
+    if (state.pages.some(function (page) { return !placed(page); })) return 'place';
     return state.rows.some(function (row) { return effective(row) === 'ambiguous'; }) ? 'ambiguous' : '';
   }
 
@@ -163,24 +198,34 @@
     return pairs;
   }
 
-  /** One page as the server reads it: the page's own body, with the draft id. A > line of yesterday never writes, so it is sent skipped. */
+  /** One page as the server reads it: the page's own body, with the draft id (and the collection it files on, if it is one). A > line of yesterday never writes, so it is sent skipped. */
   function pageBody(page, applying) {
     var body = applying ? L.scan.model.applyBody(page.state) : L.scan.model.checkBody(page.state);
     body.draftId = page.draftId;
+    if (onCollection(page)) body.collectionId = page.place.collection.id;
     if (applying && page.role === 'yesterday') {
       body.items = body.items.map(function (item) { return item.type === 'migrated' ? Object.assign({}, item, { include: false }) : item; });
     }
     return body;
   }
 
-  /** The body of a check (or, with applying, of the apply): yesterday's page, the pages it went to and the picks. */
+  /** The body of a check (or, with applying, of the apply): yesterday's page, the pages it went to and the picks. A page with no place is left out until it has one. */
   function requestBody(state, applying) {
-    var destinations = state.pages.filter(function (page) { return page.role !== 'yesterday'; });
+    var destinations = state.pages.filter(function (page) { return page.role !== 'yesterday' && placed(page); });
     return {
       source: pageBody(pageOfRole(state, 'yesterday'), applying),
       destinations: destinations.map(function (page) { return pageBody(page, applying); }),
       pairs: pairsBody(state)
     };
+  }
+
+  /** The answer of a check when no page has a place yet: nothing can be paired, so every > line of yesterday (with its task, when a row knows it) is unmatched. */
+  function nothingPaired(state) {
+    var migrations = pageOfRole(state, 'yesterday').state.items.filter(function (item) { return item.type === 'migrated' && item.title.trim() !== ''; }).map(function (item) {
+      var row = rowById(state, item.id);
+      return { sourceLineId: item.id, entry: row ? row.entry : null, status: 'unmatched', destination: null, candidates: [] };
+    });
+    return { migrations: migrations, spots: [], pages: [] };
   }
 
   /** What a check is asked with, to match its answer to the texts it was about: the title of every row and of every line of every page. */
@@ -234,16 +279,18 @@
   /** The places the moved tasks went to on daily pages: [{ date, number, count }], as the summary after an apply wants them. */
   function movedPlaces(state) {
     var found = movingRows(state);
-    return state.pages.filter(function (page) { return page.state && page.state.kind === 'daily'; }).map(function (page) {
+    return state.pages.filter(function (page) { return page.place.kind === 'daily'; }).map(function (page) {
       var count = found.filter(function (row) { return destinationOf(state, row).draftId === page.draftId; }).length;
       return { date: page.state.date, number: L.scan.model.paperNumberOf(page.state).value, count: count };
     }).filter(function (place) { return place.count > 0; });
   }
 
-  /** Where the person lands after the apply: the place of today's page (else the last page it filed on), with the moved tasks for the summary. */
+  /** Where the person lands after the apply: the place of today's page (else the last log page it filed on, else the collection), with the moved tasks for the summary. */
   function landing(state, answer) {
-    var pages = state.pages.filter(function (page) { return page.role !== 'yesterday'; });
-    var last = pageOfRole(state, 'today') || pages[pages.length - 1];
+    var pages = state.pages.filter(function (page) { return page.role !== 'yesterday' && placed(page); });
+    var logPages = pages.filter(function (page) { return !onCollection(page); });
+    var last = pageOfRole(state, 'today') || logPages[logPages.length - 1];
+    if (!last) return { view: 'notes', collection: pages[pages.length - 1].place.collection.id, moved: [] };
     var result = answer.pages.filter(function (page) { return page.draftId === last.draftId; })[0];
     var place = L.scan.model.landing(last.state, result);
     place.moved = movedPlaces(state);
@@ -261,6 +308,7 @@
   L.scan.migrate = {
     create: create, rowById: rowById, effective: effective, destinationOf: destinationOf, retitled: retitled, setTitle: setTitle, settled: settled,
     pick: pick, leaveOpen: leaveOpen, reopen: reopen, toggleList: toggleList, sections: sections, counts: counts, blocked: blocked, pairsBody: pairsBody,
-    requestBody: requestBody, askedOf: askedOf, merge: merge, landing: landing, gate: gate, pageOfRole: pageOfRole
+    requestBody: requestBody, nothingPaired: nothingPaired, askedOf: askedOf, merge: merge, landing: landing, gate: gate, pageOfRole: pageOfRole,
+    placed: placed, onCollection: onCollection, logKindOf: logKindOf, setPlace: setPlace
   };
 })();
