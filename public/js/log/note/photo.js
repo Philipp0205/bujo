@@ -54,5 +54,5 @@
     return h('div', { class: 'ak-field note-photo-field' }, h('span', { class: 'ak-label' }, copy.photoLabel), button);
   }
 
-  L.note.photo = { field: field };
+  L.note.photo = { field: field, openView: openView };
 })();

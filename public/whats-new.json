@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-09-migrate-scan",
+    "date": "2026-12-09",
+    "title": "Migrate with photos",
+    "bullets": [
+      "Photograph yesterday, today and every page you moved items to.",
+      "The app pairs each > with its new line, you check it, then apply."
+    ]
+  },
+  {
     "id": "2026-12-09-inbox-default",
     "date": "2026-12-09",
     "title": "The app opens on the Inbox",

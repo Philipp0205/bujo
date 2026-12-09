@@ -168,7 +168,8 @@ function storePaperNumber(db: Db, userId: string, review: SentReview, plan: read
  * the paper's line order after earlier pages, so a rescan of page 1 keeps page 2 and a first scan of page 2 appends to the day.
  * The whole request is checked first, the slots are read again here (the client's status
  * is not trusted), and the writes share one transaction: all or nothing, the notebook page number included (see storePaperNumber). A draft can be applied once.
- * Throws 409 when it was applied, 400 for a bad request or when no kept line would add or change anything.
+ * Throws 409 when it was applied, 400 for a bad request or when no kept line would add or change anything (unless `allowEmpty`: a page of a
+ * migration may only hold lines that are handled elsewhere).
  */
 export function applyLogDraft(
   db: Db,
@@ -178,6 +179,7 @@ export function applyLogDraft(
   draft: LogDraft,
   review: SentReview,
   now: number,
+  allowEmpty = false,
 ): ApplyOutcome[] {
   if (draft.applied) throw new HttpError(409, "This scan was already applied.");
   const paged = pageReader(reader, review.page);
@@ -185,7 +187,7 @@ export function applyLogDraft(
   checkKept(plan);
   checkBindings(plan);
   const confirms = plan.some(({ resolution }) => needsStamp(resolution));
-  if (!plan.some(isWrite) && !confirms && !reorders(paged, review, plan, draft.fallbackDate)) throw new HttpError(400, "nothing to apply: keep at least one new or changed line");
+  if (!allowEmpty && !plan.some(isWrite) && !confirms && !reorders(paged, review, plan, draft.fallbackDate)) throw new HttpError(400, "nothing to apply: keep at least one new or changed line");
   const outcomes = inTransaction(db, () => {
     plan.forEach((planned) => stampUnchanged(store, userId, now, planned));
     const done = plan.filter(isWrite).map((planned) => writeOne(db, store, userId, now, planned));

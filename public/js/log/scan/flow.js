@@ -8,6 +8,8 @@
  * Each page starts its own shrink of its photo (keep.begin) when its review opens: a note keeps the shrunk photo in its sheet, and after a log apply
  * the session uploads that page's photo for its own paper page (keep.js), so every page of a batch keeps its own photo. A Retry reads and shrinks anew.
  * It joins camera.js, session.js, keep.js and api.js. Needs every scan/ file (kinds.js for the starting type), note/ and photo/, and scanq/.
+ * A migrate job (params.mode 'migrate': one role per photo, see scan/migrate-roles.js) is read the same way, one draft per page, but its review is
+ * the one migrate review of scan/migrate-flow.js instead of the session of pages.
  */
 (function () {
   'use strict';
@@ -128,6 +130,11 @@
     var options = reviewOptions(job, onApplied, onEnded);
     var read = function (file) { return readPage(file, job.params.day, options, job.params.picked); };
     return Promise.all(job.files.map(function (file, index) { return pageOfResult(file, job.results[index], options); })).then(function (pages) {
+      if (job.params.mode === 'migrate') {
+        pages.forEach(function (page, index) { page.role = job.params.roles[index]; });
+        L.scan.migrateFlow.open(pages, { today: job.params.day, yesterday: job.params.yesterday, read: read, onApplied: onApplied, onFinished: options.onFinished });
+        return;
+      }
       if (pages.length === 1 && pages[0].status === 'failed') {
         BujoScanq.queue.fail(job.id, { status: 422, message: pages[0].error });
         return;
@@ -137,8 +144,9 @@
   }
 
   /** Puts the photos in the background queue. Resolves with { ok: true } or { ok: false, reason } ('jobs', 'bytes' or 'storage').
-   * pickedDay is the day the person picked on the camera screen (it beats the date on the page), else null. */
-  function enqueue(files, pickedDay, options) {
+   * pickedDay is the day the person picked on the camera screen (it beats the date on the page), else null.
+   * migrate ({ roles, yesterday }) makes the job a migration: one role per photo, and the day of yesterday's page. */
+  function enqueue(files, pickedDay, options, migrate) {
     var day = pickedDay || options.day;
     var picked = !!pickedDay || !!options.picked;
     return BujoScanq.queue.add({
@@ -147,7 +155,8 @@
       files: files.map(L.scan.model.uploadable),
       params: {
         day: day, view: options.view || null, pinned: !!options.pinned, picked: picked, replaceNote: options.replaceNote || null, addTo: options.addTo || null,
-        targetPage: options.target ? options.target.number : null, sequence: !!options.sequence
+        targetPage: options.target ? options.target.number : null, sequence: !!options.sequence,
+        mode: migrate ? 'migrate' : 'pages', roles: migrate ? migrate.roles : null, yesterday: migrate ? migrate.yesterday : null
       }
     });
   }
@@ -168,7 +177,7 @@
     var camera = null;
     var working = false;
 
-    function onPhotos(files, pickedDay) {
+    function onPhotos(files, pickedDay, migrate) {
       if (working) return;
       if (L.scan.batch.exceeds(files.length)) {
         camera.error(L.copy.scan.errors.tooMany(L.scan.batch.MAX_PAGES));
@@ -181,7 +190,7 @@
       }
       working = true;
       camera.error('');
-      enqueue(files, pickedDay, options).then(function (outcome) {
+      enqueue(files, pickedDay, options, migrate).then(function (outcome) {
         if (outcome.ok) {
           camera.close();
           return;
@@ -197,7 +206,8 @@
         camera.close();
         if (options.onStopped) options.onStopped();
       },
-      single: !!(options.pinned || options.replaceNote)
+      single: !!(options.pinned || options.replaceNote),
+      modes: !(options.pinned || options.replaceNote || options.addTo || options.target)
     });
   }
 
