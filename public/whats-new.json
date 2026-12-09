@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-09-inbox-default",
+    "date": "2026-12-09",
+    "title": "The app opens on the Inbox",
+    "bullets": [
+      "Opening the app from your home screen starts on the Inbox, ready to type."
+    ]
+  },
+  {
     "id": "2026-12-07-rematch-on-edit",
     "date": "2026-12-07",
     "title": "Corrections update the match",

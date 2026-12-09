@@ -8,7 +8,7 @@
  * element, show runs each time the tab comes to the front (ctx.open asks the Journal for a place), leave runs when another tab is about
  * to replace it (it drops its Back layers). scan and review are what the Scan button and the scan indicator do; only the Journal has them,
  * since the scan flow's results land in the log. boot() runs last (nav/boot.js): it mounts the bar and shows the tab of the address.
- * Needs nav/tabs.js, ak-tabbar.js. Nothing here knows what a tab looks like.
+ * Needs nav/tabs.js, nav/launch.js, ak-tabbar.js. Nothing here knows what a tab looks like.
  */
 (function () {
   'use strict';
@@ -102,6 +102,7 @@
 
   /** The one-time setup of the document, after every tab registered: theme colour, service worker, the bar, Back, then the first show. */
   function boot() {
+    N.launch.apply();
     var link = takeLink();
     var first = link.scan || link.review ? 'journal' : startTab();
     AppKit.themeColor.start();
