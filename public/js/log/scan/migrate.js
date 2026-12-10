@@ -17,13 +17,14 @@
   }
 
   /** The place a page starts on. Yesterday's and today's pages are daily pages. Another page starts on the kind its draft read, unless the scan
-   * guessed it as a note or a collection: then it has no place yet (kind 'none') and the person picks one. A place is { kind, date, month, collection }. */
+   * guessed it as a note or a collection: then it has no place yet (kind 'none') and the person picks one. A place is { kind, date, month, collection },
+   * collection being { id, name } or, for one still to be made, { id: null, name, isNew: true }. */
   function defaultPlace(page) {
     var guessedNote = page.role === 'other' && !!page.guess && page.guess.type === 'note';
     return { kind: page.role !== 'other' ? 'daily' : (guessedNote ? 'none' : page.state.kind), collection: null };
   }
 
-  /** True for a page whose place is a collection. */
+  /** True for a page whose place is a collection (an existing one, or a new name made by the apply). */
   function onCollection(page) {
     return page.place.kind === 'collection';
   }
@@ -202,7 +203,11 @@
   function pageBody(page, applying) {
     var body = applying ? L.scan.model.applyBody(page.state) : L.scan.model.checkBody(page.state);
     body.draftId = page.draftId;
-    if (onCollection(page)) body.collectionId = page.place.collection.id;
+    if (onCollection(page)) {
+      var collection = page.place.collection;
+      if (collection.id) body.collectionId = collection.id;
+      else body.newCollection = collection.name;
+    }
     if (applying && page.role === 'yesterday') {
       body.items = body.items.map(function (item) { return item.type === 'migrated' ? Object.assign({}, item, { include: false }) : item; });
     }
@@ -285,12 +290,19 @@
     }).filter(function (place) { return place.count > 0; });
   }
 
+  /** The collection a page filed on, as the notebook opens it: the one it was placed on, or (a new name) the one the apply answer says it made. */
+  function filedCollection(page, answer) {
+    var result = answer.pages.filter(function (item) { return item.draftId === page.draftId; })[0];
+    var made = page.place.collection.id ? page.place.collection : (result && result.collection);
+    return { id: made.id, name: made.name, count: 0, pages: [] };
+  }
+
   /** Where the person lands after the apply: the place of today's page (else the last log page it filed on, else the collection), with the moved tasks for the summary. */
   function landing(state, answer) {
     var pages = state.pages.filter(function (page) { return page.role !== 'yesterday' && placed(page); });
     var logPages = pages.filter(function (page) { return !onCollection(page); });
     var last = pageOfRole(state, 'today') || logPages[logPages.length - 1];
-    if (!last) return { view: 'notes', collection: pages[pages.length - 1].place.collection.id, moved: [] };
+    if (!last) return { view: 'notes', collection: filedCollection(pages[pages.length - 1], answer), moved: [] };
     var result = answer.pages.filter(function (page) { return page.draftId === last.draftId; })[0];
     var place = L.scan.model.landing(last.state, result);
     place.moved = movedPlaces(state);

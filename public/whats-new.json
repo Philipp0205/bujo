@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-10-new-collection",
+    "date": "2026-12-10",
+    "title": "New collection while migrating",
+    "bullets": [
+      "Name a new collection right in the place picker of a migration.",
+      "It is only made when you apply."
+    ]
+  },
+  {
     "id": "2026-12-09-migrate-scan",
     "date": "2026-12-09",
     "title": "Migrate with photos",

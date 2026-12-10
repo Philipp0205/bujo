@@ -1,18 +1,22 @@
 import { HttpError } from "../../app-kit/http.ts";
 import { inTransaction, type Db } from "../../db.ts";
+import { createCollectionStore } from "../collections.ts";
 import { updateEntry } from "../move.ts";
 import type { EntryStore } from "../store.ts";
 import type { EntryChange } from "../types.ts";
 import { applyLogDraft, type ApplyOutcome } from "./apply.ts";
 import { snapshotOf } from "./fields.ts";
 import { pairMigration, type Migration, type MigrationRow, type Spot } from "./migrate.ts";
-import type { MigratePage, MigrateRequest } from "./migrate-request.ts";
+import { isCollectionPage, type MigratePage, type MigrateRequest } from "./migrate-request.ts";
 import type { SlotReader } from "./plan.ts";
 import { placeReview, toLine, type SentItem } from "./request.ts";
 import type { Slot } from "./types.ts";
 
-/** One page of the answer of an apply: where it filed and what was written on it (the moved tasks included). */
-export type MigratedPage = { draftId: string; kind: string; date: string | null; month: string | null; page: number; results: ApplyOutcome[] };
+/** One page of the answer of an apply: where it filed and what was written on it (the moved tasks included). A collection page also names its collection. */
+export type MigratedPage = { draftId: string; kind: string; date: string | null; month: string | null; page: number; results: ApplyOutcome[]; collection?: { id: string; name: string } };
+
+/** A page as the apply writes it: the collection it files on is real now (made when its name was new), or null for a log page. */
+type Filed = { page: MigratePage; collection: { id: string; name: string } | null };
 
 /** A pair that moves a task: the task the app has and the line it moves onto. */
 type Move = MigrationRow & { entry: NonNullable<MigrationRow["entry"]>; destination: Spot };
@@ -24,7 +28,7 @@ export function migrationOf(set: MigrateRequest, reader: SlotReader): Migration 
   const source = { draftId: set.source.draft.id, date: set.source.review.date!, lines: set.source.review.items.map((item) => toLine(item)) };
   const destinations = set.destinations.map((page) => ({
     draftId: page.draft.id,
-    place: { kind: page.collectionId ? ("collection" as const) : page.review.kind, date: page.review.date, month: page.review.month, collectionId: page.collectionId },
+    place: { kind: isCollectionPage(page) ? ("collection" as const) : page.review.kind, date: page.review.date, month: page.review.month, collectionId: page.collectionId },
     placed: placeReview(page.review, page.draft.fallbackDate),
   }));
   return pairMigration(source, destinations, set.picks, reader);
@@ -75,17 +79,26 @@ function moveOne(db: Db, store: EntryStore, userId: string, now: number, move: M
 type Env = { db: Db; store: EntryStore; readerFor: () => SlotReader; userId: string; now: number };
 
 /** Applies one page and answers where it filed. A collection page files nothing but the tasks moved onto it. */
-function applyPage(env: Env, page: MigratePage, moved: ApplyOutcome[]): MigratedPage {
+function applyPage(env: Env, { page, collection }: Filed, moved: ApplyOutcome[]): MigratedPage {
   const { review, draft } = page;
-  const written = page.collectionId ? [] : applyLogDraft(env.db, env.store, env.readerFor(), env.userId, draft, review, env.now, true);
+  const written = collection ? [] : applyLogDraft(env.db, env.store, env.readerFor(), env.userId, draft, review, env.now, true);
   draft.applied = true;
-  return { draftId: draft.id, kind: page.collectionId ? "collection" : review.kind, date: review.date, month: review.month, page: review.page, results: [...moved, ...written] };
+  const answer = { draftId: draft.id, kind: collection ? "collection" : review.kind, date: review.date, month: review.month, page: review.page, results: [...moved, ...written] };
+  return collection ? { ...answer, collection } : answer;
+}
+
+/** The collection a page files on, made now when its name is new (the store hands back the one the person has under that name, ignoring case). Null for a log page. */
+function collectionFor(env: Env, page: MigratePage): Filed {
+  const store = createCollectionStore(env.db);
+  const found = page.newCollection ? store.create(env.userId, page.newCollection, env.now) : page.collectionId ? store.get(env.userId, page.collectionId) : undefined;
+  if (!found) return { page, collection: null };
+  return { page: { ...page, collectionId: found.id, newCollection: null }, collection: { id: found.id, name: found.name } };
 }
 
 /**
- * Applies a migration in one transaction: the tasks move onto their new lines, then every destination page is applied, then yesterday's page last,
- * so the result never depends on the order of the photos. The > lines of yesterday close nothing (their trace is the record), x lines mark done as
- * in a normal scan. A draft applies once (409). On a failure nothing stays written and no draft is used up.
+ * Applies a migration in one transaction: the collections that are new are made, the tasks move onto their new lines, then every destination page is
+ * applied, then yesterday's page last, so the result never depends on the order of the photos. The > lines of yesterday close nothing (their trace is
+ * the record), x lines mark done as in a normal scan. A draft applies once (409). On a failure nothing stays written (no collection either) and no draft is used up.
  */
 export function applyMigration(env: Env, set: MigrateRequest): { migrations: MigrationRow[]; pages: MigratedPage[] } {
   const all = [set.source, ...set.destinations];
@@ -95,9 +108,10 @@ export function applyMigration(env: Env, set: MigrateRequest): { migrations: Mig
   const moves = movesIn(migration);
   try {
     const pages = inTransaction(env.db, () => {
-      const movedTo = (page: MigratePage): ApplyOutcome[] => moves.filter((move) => move.destination.draftId === page.draft.id).map((move) => moveOne(env.db, env.store, env.userId, env.now, move, page));
-      const done = prepared.destinations.map((page) => applyPage(env, page, movedTo(page)));
-      return [...done, applyPage(env, prepared.source, [])];
+      const filed = prepared.destinations.map((page) => collectionFor(env, page));
+      const movedTo = ({ page }: Filed): ApplyOutcome[] => moves.filter((move) => move.destination.draftId === page.draft.id).map((move) => moveOne(env.db, env.store, env.userId, env.now, move, page));
+      const done = filed.map((one) => applyPage(env, one, movedTo(one)));
+      return [...done, applyPage(env, { page: prepared.source, collection: null }, [])];
     });
     return { migrations: migration.rows, pages };
   } catch (error) {
