@@ -1,8 +1,8 @@
 /*
  * The card that picks where an other page of a migration files: Daily (with its day), Monthly (with its month), Future, or one of the person's
- * collections. The log kinds come from scan/kinds.js (the same choices as the type picker), the collections from the collection chooser the scan
- * already uses. A paper card on a veil like the collection chooser (a sheet would replace the migrate sheet under it). A tap on the veil, or
- * Cancel, closes it with no pick. Needs ak-dom.js, scan/copy.js, scan/kinds.js, scan/model.js, pages/model.js, dates.js and collections/chooser.js.
+ * collections. The log kinds come from scan/kinds.js (the same choices as the type picker), the collections (and New collection) from
+ * scan/migrate-collection.js. A paper card on a veil like the collection chooser (a sheet would replace the migrate sheet under it). A tap on the veil, or
+ * Cancel, closes it with no pick. Needs ak-dom.js, scan/copy.js, scan/kinds.js, scan/model.js, scan/migrate-collection.js, pages/model.js and dates.js.
  */
 (function () {
   'use strict';
@@ -64,8 +64,7 @@
     });
     if (L.scan.kinds.types().indexOf('collection') >= 0) {
       choices.push(choice(copy.collection, 'place-collection', function () {
-        close();
-        L.collections.chooser.askExisting(function (collection) { onPick({ kind: 'collection', collection: { id: collection.id, name: collection.name } }); });
+        slot.replaceChildren(L.scan.migrateCollection.step(function (collection) { picked({ kind: 'collection', collection: collection }); }));
       }));
     }
     var cancel = h('button', { class: 'collection-leave', type: 'button', 'data-field': 'place-cancel', onclick: close }, copy.cancel);

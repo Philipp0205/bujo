@@ -209,3 +209,115 @@ test("validation: shape errors are 400 and name the field, an unknown draft is 4
     assert.match(bad.json.error, /items/);
   });
 });
+
+const collectionsOf = async (ctx: Ctx): Promise<Array<{ id: string; name: string }>> => (await api(ctx.base, "GET", "/api/collections", { headers: ctx.signed.headers })).json.collections;
+const named = (name: string) => ({ newCollection: name });
+const isCollection = (page: { kind: string }): boolean => page.kind === "collection";
+
+/** Yesterday's > line for "Dune lesen" and a collection page of the given place that lists the same task, plus an extra line. */
+async function toCollection(ctx: Ctx, place: Record<string, unknown>) {
+  const id = await seed(ctx, YESTERDAY, "Dune lesen");
+  const source = await scan(ctx, [header(YESTERDAY), line(">", "Dune lesen")]);
+  const books = await scan(ctx, [line("none", "Books"), line("•", "Dune lesen"), line("•", "Krieg und Frieden")]);
+  return { id, sourcePage: pageOf(source, { date: YESTERDAY }), booksPage: pageOf(books, place) };
+}
+
+test("new collection: newCollection is checked like a collection name, only on destinations, never with collectionId", async () => {
+  await withScan(async (ctx) => {
+    const { sourcePage, booksPage } = await toCollection(ctx, named("Books"));
+    const check = (page: unknown, source: unknown = sourcePage) => post(ctx, "check", { source, destinations: [page] });
+    assert.equal((await check(booksPage)).status, 200);
+    for (const bad of ["", "   ", "x".repeat(61), "two\u0001lines", 7]) {
+      const res = await check({ ...booksPage, newCollection: bad });
+      assert.equal(res.status, 400, JSON.stringify(bad));
+      assert.match(res.json.error, /^destinations\[0\]\.newCollection: /);
+    }
+    assert.match((await check({ ...booksPage, newCollection: "  " })).json.error, /newCollection: name is required/);
+    const both = await check({ ...booksPage, collectionId: "c1" });
+    assert.equal(both.status, 400);
+    assert.match(both.json.error, /newCollection/);
+    assert.equal((await check(booksPage, { ...sourcePage, newCollection: "Books" })).status, 400, "not on the source");
+  });
+});
+
+test("new collection: a check writes no collection, and a name in other case resolves to the existing one", async () => {
+  await withScan(async (ctx) => {
+    const { sourcePage, booksPage } = await toCollection(ctx, named("Books"));
+    const res = await post(ctx, "check", { source: sourcePage, destinations: [booksPage] });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(res.json.migrations[0].status, "matched");
+    assert.equal(res.json.migrations[0].destination.place.kind, "collection");
+    assert.deepEqual(await collectionsOf(ctx), []);
+    const made = (await api(ctx.base, "POST", "/api/collections", { body: { name: "Books" }, headers: ctx.signed.headers })).json.collection.id as string;
+    const again = await post(ctx, "check", { source: sourcePage, destinations: [{ ...booksPage, newCollection: "bOOKS" }] });
+    assert.equal(again.status, 200);
+    assert.equal(again.json.migrations[0].destination.place.collectionId, made);
+    assert.equal((await collectionsOf(ctx)).length, 1);
+  });
+});
+
+test("new collection: apply creates it once, files the moved task on it with a > trace, and creates no entries from its lines", async () => {
+  await withScan(async (ctx) => {
+    const { id, sourcePage, booksPage } = await toCollection(ctx, named("  Reading   list "));
+    const res = await post(ctx, "apply", { source: sourcePage, destinations: [booksPage] });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const made = await collectionsOf(ctx);
+    assert.deepEqual(made.map((collection) => collection.name), ["Reading list"]);
+    assert.deepEqual(res.json.pages.find(isCollection).collection, { id: made[0].id, name: "Reading list" });
+    assert.equal(res.json.pages.find((page: { kind: string }) => !isCollection(page)).collection, undefined);
+    assert.equal((await get(ctx, id, made[0].id)).collectionId, made[0].id);
+    const all = await listed(ctx);
+    assert.deepEqual(all.entries, []);
+    assert.deepEqual(all.traces.map((trace: { entryId: string; kind: string }) => [trace.entryId, trace.kind]), [[id, "migrated"]]);
+    const onPage = (await api(ctx.base, "GET", `/api/entries?collection=${made[0].id}`, { headers: ctx.signed.headers })).json.entries as Entry[];
+    assert.deepEqual(onPage.map((entry) => entry.title), ["Dune lesen"]);
+  });
+});
+
+test("new collection: a name the person has (other case) is reused, with no duplicate", async () => {
+  await withScan(async (ctx) => {
+    const existing = (await api(ctx.base, "POST", "/api/collections", { body: { name: "Books" }, headers: ctx.signed.headers })).json.collection.id as string;
+    const { id, sourcePage, booksPage } = await toCollection(ctx, named("BOOKS"));
+    const res = await post(ctx, "apply", { source: sourcePage, destinations: [booksPage] });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.deepEqual((await collectionsOf(ctx)).map((collection) => collection.id), [existing]);
+    assert.equal((await get(ctx, id, existing)).collectionId, existing);
+    assert.equal(res.json.pages.find(isCollection).collection.id, existing);
+  });
+});
+
+test("new collection: two pages with the same new name (any case) end on one collection", async () => {
+  await withScan(async (ctx) => {
+    const first = await toCollection(ctx, named("Books"));
+    const second = await scan(ctx, [line("none", "More"), line("•", "Etwas anderes")]);
+    const res = await post(ctx, "apply", { source: first.sourcePage, destinations: [first.booksPage, pageOf(second, named("BOOKS"))] });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal((await collectionsOf(ctx)).length, 1);
+    const ids = res.json.pages.filter(isCollection).map((page: { collection: { id: string } }) => page.collection.id);
+    assert.equal(ids.length, 2);
+    assert.equal(ids[0], ids[1]);
+  });
+});
+
+test("new collection: a second apply is a 409 and creates nothing", async () => {
+  await withScan(async (ctx) => {
+    const { sourcePage, booksPage } = await toCollection(ctx, named("Books"));
+    assert.equal((await post(ctx, "apply", { source: sourcePage, destinations: [booksPage] })).status, 200);
+    const again = await post(ctx, "apply", { source: sourcePage, destinations: [{ ...booksPage, newCollection: "Other" }] });
+    assert.equal(again.status, 409);
+    assert.deepEqual((await collectionsOf(ctx)).map((collection) => collection.name), ["Books"]);
+  });
+});
+
+test("new collection: a failure after the collection was made rolls it back and leaves the drafts unapplied", async () => {
+  await withScan(async (ctx) => {
+    const { sourcePage, booksPage } = await toCollection(ctx, named("Books"));
+    const today = await scan(ctx, [header(TODAY), line("•", "Milch kaufen")]);
+    const broken = { ...pageOf(today, { date: TODAY }), items: pageOf(today, {}).items.map((item) => ({ ...item, include: true, tags: "nope" })) };
+    const res = await post(ctx, "apply", { source: sourcePage, destinations: [booksPage, broken] });
+    assert.equal(res.status, 400, JSON.stringify(res.json));
+    assert.deepEqual(await collectionsOf(ctx), []);
+    const fixed = await post(ctx, "apply", { source: sourcePage, destinations: [booksPage] });
+    assert.equal(fixed.status, 200, "the drafts were not used up");
+  });
+});

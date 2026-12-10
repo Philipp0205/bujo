@@ -10,7 +10,12 @@ import { draftOf, readerOf, REVIEW_BODY_MAX, syncResults, type LogScanDeps } fro
 /** The request body checked, with the drafts and collections of the signed-in person. */
 async function requestOf(ctx: RouteContext, deps: LogScanDeps, userId: string): Promise<MigrateRequest> {
   const collections = createCollectionStore(ctx.accounts.db);
-  return parseMigrate(await readJson(ctx.req, { max: REVIEW_BODY_MAX }), { draft: (id) => draftOf(deps, id), collection: (id) => !!collections.get(userId, id) });
+  const lookup = {
+    draft: (id: string) => draftOf(deps, id),
+    collection: (id: string) => !!collections.get(userId, id),
+    collectionNamed: (name: string) => collections.list(userId).find((one) => one.name.toLowerCase() === name.toLowerCase())?.id ?? null,
+  };
+  return parseMigrate(await readJson(ctx.req, { max: REVIEW_BODY_MAX }), lookup);
 }
 
 /**
@@ -31,7 +36,8 @@ export async function checkMigration(ctx: RouteContext, deps: LogScanDeps): Prom
 /**
  * POST /api/log/scan/migrate/apply, the same body: moves the paired tasks (id and sync link kept, a > trace left on yesterday), applies every destination
  * page, then yesterday's page last, in one transaction. Answers { migrations, pages: [{ draftId, kind, date, month, page, results }] }, the destinations
- * first. Once per draft (409). Nothing is deleted.
+ * first. Once per draft (409). Nothing is deleted. A destination with `newCollection` (a name) makes that collection in the same transaction (or reuses the
+ * one of that name, ignoring case); a collection page answers its `collection` { id, name }.
  */
 export async function applyMigration(ctx: RouteContext, deps: LogScanDeps): Promise<void> {
   const session = requireSession(ctx.who);

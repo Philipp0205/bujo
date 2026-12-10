@@ -26,10 +26,12 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-/** Every test starts from an empty log: all entries of the throwaway account go. */
+/** Every test starts from an empty log: all entries and collections of the throwaway account go. */
 test.afterEach(async ({ page }) => {
   const response = await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedDay(-60)}&to=${pinnedDay(5)}`);
   for (const entry of (await response.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
+  const collections = (await (await page.request.get(`${app.baseUrl}/api/collections`)).json()).collections as Array<{ id: string }>;
+  for (const collection of collections) await page.request.delete(`${app.baseUrl}/api/collections/${collection.id}`);
 });
 
 type Entry = { id: string; date: string; type: string; title: string };
@@ -186,6 +188,109 @@ test("an other page read as a collection asks for a place, and picking a collect
   const after = await listed(page);
   expect(after.entries.map((entry) => entry.title)).toEqual(["Milch kaufen"]);
   expect(after.traces.some((trace) => trace.title === "Dune lesen" && trace.date === YESTERDAY)).toBe(true);
+});
+
+/** The review of a migration whose other page is a collection page (no place yet), with "Reading list" as an existing collection. Returns that collection's id. */
+async function openCollectionReview(page: Page): Promise<string> {
+  await seed(page, YESTERDAY, "Dune lesen");
+  await seed(page, TODAY, "Milch kaufen");
+  const made = await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Reading list" } });
+  app.ocr.script([
+    { lines: [headerLine(YESTERDAY), line(">", "Dune lesen")] },
+    { lines: [headerLine(TODAY), line("•", "Milch kaufen")] },
+    { lines: [line("none", "Seed vault"), line("•", "Dune lesen"), line("•", "Krieg und Frieden")] },
+  ]);
+  await addThreePhotos(page);
+  await doneButton(page).click();
+  await reviewButton(page).click();
+  await expect(review(page)).toBeVisible();
+  await review(page).getByTestId("migrate-change").click();
+  await page.locator("[data-field=place-collection]").click();
+  return (await made.json()).collection.id as string;
+}
+
+const collectionsNow = async (page: Page) => ((await (await page.request.get(`${app.baseUrl}/api/collections`)).json()).collections as Array<{ id: string; name: string }>);
+
+test("the Collection step lists the collections and New collection, and an existing collection can still be picked", async ({ page }) => {
+  await openCollectionReview(page);
+  await expect(page.getByTestId("collection-choice")).toHaveText([/Reading list/]);
+  await expect(page.locator("[data-field=place-new-collection]")).toHaveText("New collection");
+  await page.getByTestId("collection-choice").filter({ hasText: "Reading list" }).click();
+  await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: Reading list");
+  await expect(apply(page)).toBeEnabled();
+});
+
+test("a new collection name sets the place, sends nothing before Apply, then Apply sends newCollection and lands on the new collection", async ({ page }) => {
+  const sent: Array<{ method: string; url: string; body: string | null }> = [];
+  page.on("request", (request) => { if (request.method() !== "GET") sent.push({ method: request.method(), url: request.url(), body: request.postData() }); });
+  await openCollectionReview(page);
+  await page.locator("[data-field=place-new-collection]").click();
+  const name = page.locator("[data-field=place-collection-name]");
+  await expect(name).toBeFocused();
+
+  await page.locator("[data-field=place-use]").click();
+  await expect(page.getByTestId("migrate-place-hint")).toHaveText("Give the collection a name.");
+  await name.fill("   ");
+  await name.press("Enter");
+  await expect(page.getByTestId("migrate-place")).toBeVisible();
+  await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: pick a place");
+  await expect(apply(page)).toBeDisabled();
+
+  await name.fill("  Seed   vault ");
+  await name.press("Enter");
+  await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: Seed vault");
+  await expect(rows(page).first().getByTestId("migrate-where")).toHaveText("To Seed vault: Dune lesen");
+  await expect(apply(page)).toBeEnabled();
+  expect((await collectionsNow(page)).map((collection) => collection.name)).toEqual(["Reading list"]);
+  expect(sent.filter((request) => request.url.includes("/api/collections"))).toEqual([]);
+  expect(sent.filter((request) => request.url.includes("/migrate/apply"))).toEqual([]);
+
+  await apply(page).click();
+  await expect(review(page)).toHaveCount(0);
+  const apply1 = sent.filter((request) => request.url.includes("/migrate/apply"));
+  expect(apply1).toHaveLength(1);
+  const destinations = JSON.parse(apply1[0].body!).destinations as Array<Record<string, unknown>>;
+  expect(destinations.map((entry) => [entry.newCollection ?? null, "collectionId" in entry])).toContainEqual(["Seed vault", false]);
+  expect(sent.filter((request) => request.url.includes("/api/collections"))).toEqual([]);
+
+  const made = (await collectionsNow(page)).find((collection) => collection.name === "Seed vault")!;
+  expect(made).toBeTruthy();
+  const onPage = (await (await page.request.get(`${app.baseUrl}/api/entries?collection=${made.id}`)).json()).entries as Entry[];
+  expect(onPage.map((entry) => entry.title)).toEqual(["Dune lesen"]);
+});
+
+test("with no log page besides yesterday's, applying a new collection lands on it", async ({ page }) => {
+  await seed(page, YESTERDAY, "Dune lesen");
+  app.ocr.script([{ lines: [headerLine(YESTERDAY), line(">", "Dune lesen")] }, { lines: [line("none", "Seed vault"), line("•", "Dune lesen")] }]);
+  await page.goto(`${app.baseUrl}/journal`);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), scanTab(page).click()]);
+  await chooser.setFiles(photo);
+  await page.locator("#scan-file").setInputFiles([photo]);
+  await mode(page, "migrate").click();
+  await chips(page).nth(1).click();
+  await expect(chips(page)).toHaveText(["Yesterday", "Other page"]);
+  await doneButton(page).click();
+  await reviewButton(page).click();
+  await expect(review(page)).toBeVisible();
+  await review(page).getByTestId("migrate-change").click();
+  await page.locator("[data-field=place-collection]").click();
+  await page.locator("[data-field=place-new-collection]").click();
+  await page.locator("[data-field=place-collection-name]").fill("Seed vault");
+  await page.locator("[data-field=place-use]").click();
+  await apply(page).click();
+  await expect(review(page)).toHaveCount(0);
+  await expect(page.getByTestId("collection-title")).toHaveText("Seed vault");
+});
+
+test("typing the name of an existing collection (other case) reuses it, and the server makes no second one", async ({ page }) => {
+  const existing = await openCollectionReview(page);
+  await page.locator("[data-field=place-new-collection]").click();
+  await page.locator("[data-field=place-collection-name]").fill("reading LIST");
+  await page.locator("[data-field=place-use]").click();
+  await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: Reading list");
+  await apply(page).click();
+  await expect(review(page)).toHaveCount(0);
+  expect((await collectionsNow(page)).map((collection) => collection.id)).toEqual([existing]);
 });
 
 test("Change offers Daily, Monthly, Future and the collections, and a pick words the place under the page", async ({ page }) => {

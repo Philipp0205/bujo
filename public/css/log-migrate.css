@@ -111,6 +111,7 @@
 .scan-mplace-field { display: flex; gap: 8px; align-items: center; }
 .scan-mplace-field .scan-place { flex: 1; min-width: 0; margin: 0; }
 .scan-mplace-field .collection-choice { flex: none; }
+.scan-mcollect, .scan-mcollect-name { display: flex; flex-direction: column; gap: 8px; }
 
 .scan-msection { margin: 0 0 24px; }
 .scan-msection[hidden] { display: none; }

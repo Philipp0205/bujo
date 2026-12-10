@@ -105,7 +105,11 @@
       changeLabel: function (number) { return 'Change the place of page ' + number; },
       placeFirst: 'Pick a place for every other page first.',
       notFiled: function (count) { return (count === 1 ? '1 line on a collection page is' : count + ' lines on collection pages are') + ' not added: only moved tasks go there.'; },
-      place: { title: 'Where did these items go?', collection: 'Collection', day: 'Day', month: 'Month', use: 'Use', cancel: 'Cancel' },
+      place: {
+        title: 'Where did these items go?', collection: 'Collection', day: 'Day', month: 'Month', use: 'Use', cancel: 'Cancel',
+        newCollection: 'New collection', collectionName: 'Name of the new collection', namePlaceholder: 'Name it', nameRequired: 'Give the collection a name.',
+        noCollections: 'No collections yet.', loadingCollections: 'Loading your collections\u2026', collectionsFailed: 'Could not load your collections.'
+      },
       failed: 'Could not migrate. Try again.'
     },
     note: {

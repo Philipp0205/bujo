@@ -267,3 +267,31 @@ test("places: a daily or monthly pick sets the day or month of the page, a place
   assert.equal(model.logKindOf({ kind: "future" }), "future");
   assert.equal(state.pages.length, 4);
 });
+
+const FRESH = { id: null, name: "Seed vault", isNew: true };
+
+test("new collection: a place with a new name is placed, and the request sends newCollection instead of collectionId", () => {
+  const log = load();
+  const { note, state } = fourPages(log);
+  const model = log.scan.migrate;
+  model.setPlace(note, { kind: "collection", collection: FRESH });
+  assert.equal(model.blocked(state), "");
+  assert.equal(model.onCollection(note), true);
+  for (const applying of [false, true]) {
+    const body = JSON.parse(JSON.stringify(model.requestBody(state, applying)));
+    const page = body.destinations.find((entry: Item) => entry.draftId === "n");
+    assert.equal(page.newCollection, "Seed vault");
+    assert.equal("collectionId" in page, false);
+  }
+});
+
+test("new collection: after the apply the person lands on the collection the answer names", () => {
+  const log = load();
+  const source = pageOfLines(log, "yesterday", "s", [draftLine("l1", "migrated", "Dune lesen")]);
+  const note = withGuess(pageOfLines(log, "other", "n", [draftLine("l1", "task", "Dune lesen")]), "note");
+  const model = log.scan.migrate;
+  const state = model.create({ migrations: [], spots: [] }, [source, note]);
+  model.setPlace(note, { kind: "collection", collection: FRESH });
+  const answer = { migrations: [], pages: [{ draftId: "n", kind: "collection", collection: { id: "made-1", name: "Seed vault" } }, { draftId: "s", kind: "daily" }] };
+  assert.deepEqual(JSON.parse(JSON.stringify(model.landing(state, answer))), { view: "notes", collection: { id: "made-1", name: "Seed vault", count: 0, pages: [] }, moved: [] });
+});
