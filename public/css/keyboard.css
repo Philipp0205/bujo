@@ -1,0 +1,16 @@
+/*
+ * Soft keyboard rules of the app, on top of ak-keyboard.css (which hides the tab bar). The class ak-kb-open is set while the keyboard
+ * covers the bar. What floats above the bar (the scan indicator, the missing-page reminder) goes with it, so nothing sits over the field.
+ * A sheet is lifted by the keyboard height and kept inside the visible height, so the input of a sheet stays above the keyboard.
+ */
+
+html.ak-kb-hide-tabbar.ak-kb-open .scanq,
+html.ak-kb-hide-tabbar.ak-kb-open .gap-banner {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html.ak-kb-open .ak-sheet {
+  bottom: var(--ak-kb-offset, 0px);
+  max-height: calc(var(--ak-vv-height, 100dvh) - var(--ak-sheet-margin) - var(--ak-safe-top));
+}

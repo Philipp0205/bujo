@@ -84,7 +84,7 @@ Matching a scanned line to an existing VTODO still prefers a stored UID, then a 
 - **CalDAV client.** The existing client and write/read-back discipline, pointed at `bujo-test` until live lists are okayed, and later at events only after the calendar-bot conventions are agreed.
 - **Agent API / MCP.** Versioned `/api/v1` and the streamable-HTTP MCP server, with the same bearer tokens. These need to grow from "tasks in Nextcloud" to "entries in the app DB, plus sync". Scan apply stays a signed-in-session action unless he later changes that. No deletes without a yes.
 
-The stack stays an app-kit v0.7.0 PWA, `node:sqlite`, deploy on Hetzner via the hetzner ops agent, Tailscale as the network layer.
+The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the hetzner ops agent, Tailscale as the network layer.
 
 ## What changes
 
@@ -165,7 +165,7 @@ A weekly or monthly overview (what got done, what moved again and again, what's 
 
 ## Auth, stack, and deploy
 
-Shape follows Hangry (free-now) and pins **app-kit v0.7.0**. Vendor it with `scripts/sync.sh` into `public/app-kit` and `src/app-kit`. Each tree has a `VERSION` file, is committed, and is never edited locally.
+Shape follows Hangry (free-now) and pins **app-kit v0.9.0**. Vendor it with `scripts/sync.sh` into `public/app-kit` and `src/app-kit`. Each tree has a `VERSION` file, is committed, and is never edited locally.
 
 - `head.html` snippet, `ak-tokens` accent, `ak-sw.js` and `scripts/manifest.mjs`. Skip `ak-view-transitions.css`.
 - Light and dark are required. Dark is the default; light is the warm paper theme, not a bright white system sheet.
