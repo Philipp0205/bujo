@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb, type Db } from "../src/db.ts";
 import { checkPaperPage, createCollectionStore } from "../src/log/collections.ts";
 import { api, signUp, withApp } from "./helpers.ts";
@@ -87,7 +86,7 @@ test("a database made without the column gets it added on open and keeps its col
 });
 
 test("POST /api/collections takes an optional paperPage", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const plain = await api(base, "POST", "/api/collections", { headers, body: { name: "plain" } });
     assert.equal(plain.status, 201);
@@ -103,7 +102,7 @@ test("POST /api/collections takes an optional paperPage", async () => {
 });
 
 test("PATCH /api/collections/:id sets the name and/or the page number, clears it with null, and refuses bad input", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id = (await api(base, "POST", "/api/collections", { headers, body: { name: "films" } })).json.collection.id;
     await api(base, "POST", "/api/collections", { headers, body: { name: "music" } });

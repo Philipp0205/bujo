@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
-import { api, makeToken, signUp, withApp } from "./helpers.ts";
+import { api, signUp, withApp } from "./helpers.ts";
 
 type Signed = Awaited<ReturnType<typeof signUp>>;
 
@@ -17,17 +16,15 @@ async function found(base: string, signed: Signed, q: string): Promise<string[]>
 }
 
 test("GET /api/search needs a browser session and only answers GET", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await api(base, "GET", "/api/search?q=a")).status, 401);
     const signed = await signUp(base);
-    const { token } = await makeToken(base, signed, "read");
-    assert.equal((await api(base, "GET", "/api/search?q=a", { headers: { authorization: `Bearer ${token}` } })).status, 403);
     assert.equal((await api(base, "POST", "/api/search?q=a", { headers: signed.headers, body: {} })).status, 405);
   });
 });
 
 test("search matches part of a title, ignoring case", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { title: "Brot kaufen" });
     await add(base, signed, { title: "Zahnarzt anrufen" });
@@ -38,7 +35,7 @@ test("search matches part of a title, ignoring case", async () => {
 });
 
 test("search folds umlauts in both directions", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { title: "Äpfel für Mama" });
     await add(base, signed, { title: "größere Tasche" });
@@ -50,7 +47,7 @@ test("search folds umlauts in both directions", async () => {
 });
 
 test("search finds free notes by title and by body, and entries on collections", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { type: "note", title: "Garten", body: "# Garten\n- Tomaten pflanzen" });
     const made = await api(base, "POST", "/api/collections", { body: { name: "Bücher" }, headers: signed.headers });
@@ -66,7 +63,7 @@ test("search finds free notes by title and by body, and entries on collections",
 });
 
 test("an empty or blank query finds nothing, and another user's entries are never found", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { title: "Brot kaufen" });
     assert.deepEqual(await found(base, signed, ""), []);
@@ -78,7 +75,7 @@ test("an empty or blank query finds nothing, and another user's entries are neve
 });
 
 test("results are newest day first and capped", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { title: "Plan alt", date: "2026-10-01" });
     await add(base, signed, { title: "Plan neu", date: "2026-11-25" });

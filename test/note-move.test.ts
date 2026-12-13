@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { api, signUp, withApp } from "./helpers.ts";
 
 /** Signs up and starts a second notebook, so the first is old and the second active. */
@@ -15,7 +14,7 @@ async function twoNotebooks(app: { base: string }) {
 const note = (extra: object = {}) => ({ date: "2026-11-18", type: "note", title: "Trip", body: "Plan", ...extra });
 
 test("a new note goes to the notebook asked for, else to the active one", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { call, first, second } = await twoNotebooks(app);
     const chosen = await call("POST", "/api/entries", note({ notebookId: first.id }));
     assert.equal(chosen.status, 201);
@@ -28,7 +27,7 @@ test("a new note goes to the notebook asked for, else to the active one", async 
 });
 
 test("an unknown notebook is a 404, a bad id a 400, and a log entry has no notebook (400)", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { call, first } = await twoNotebooks(app);
     assert.equal((await call("POST", "/api/entries", note({ notebookId: "nope" }))).status, 404);
     assert.equal((await call("POST", "/api/entries", note({ notebookId: 5 }))).status, 400);
@@ -43,7 +42,7 @@ test("an unknown notebook is a 404, a bad id a 400, and a log entry has no noteb
 });
 
 test("a note moves to another notebook: it leaves the old one, shows in the new one, and a later edit keeps it there", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { call, first, second } = await twoNotebooks(app);
     const made = (await call("POST", "/api/entries", note())).json.entry;
     assert.equal(made.notebookId, second.id);
@@ -58,7 +57,7 @@ test("a note moves to another notebook: it leaves the old one, shows in the new 
 });
 
 test("a collection is made in a chosen notebook and moves with its page photos", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { call, first, second } = await twoNotebooks(app);
     const books = (await call("POST", "/api/collections", { name: "Books", paperPage: 12, notebookId: first.id })).json.collection;
     assert.equal(books.notebookId, first.id);
@@ -85,7 +84,7 @@ test("a collection is made in a chosen notebook and moves with its page photos",
 });
 
 test("a collection page number past the end of the new notebook is cleared on the move", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { call, first, second } = await twoNotebooks(app);
     const books = (await call("POST", "/api/collections", { name: "Books", paperPage: 90, notebookId: first.id })).json.collection;
     const moved = await call("PATCH", `/api/collections/${books.id}`, { notebookId: second.id });

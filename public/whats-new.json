@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-13-agent-api-removed",
+    "date": "2026-12-13",
+    "title": "Agent access removed",
+    "bullets": [
+      "The agent API, MCP and agent tokens are gone.",
+      "Sign-in is the only way into bujo now."
+    ]
+  },
+  {
     "id": "2026-12-13-plugins-removed",
     "date": "2026-12-13",
     "title": "Plugins removed",

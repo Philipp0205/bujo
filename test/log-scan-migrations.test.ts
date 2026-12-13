@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr } from "./fake-ocr.ts";
 import { api, signUp, withApp, type Signed } from "./helpers.ts";
@@ -19,7 +18,7 @@ type Item = { title: string; movedFrom?: Moved };
 async function withScan(fn: (base: string, signed: Signed, lines: (items: ReturnType<typeof line>[]) => Promise<Item[]>) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       const scan = async (items: ReturnType<typeof line>[]): Promise<Item[]> => {
         ocr.setLines(items);

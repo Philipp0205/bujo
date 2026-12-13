@@ -1,6 +1,5 @@
 /*
- * bujo settings: account email, then theme, font, sound, agent tokens, what's new and sign out. Plain JS, no build step.
- * The agent token section lives in tokens/; this page only draws again when it asks.
+ * bujo settings: account email, then theme, font, sound, what's new and sign out. Plain JS, no build step.
  * Settings is a page of its own, reached from the Settings link of every tab and left by its Back link. The account is read through AppKit.swr.
  */
 (function () {
@@ -14,7 +13,7 @@
     return Bujo.request(method, path, body, { guarded: true });
   }
 
-  /** The account read, in the shape that is cached (an object, so an older cache that also held tokens still reads). */
+  /** The account read, in the shape that is cached (an object, so an older cache that held more still reads). */
   function fetchAccount() {
     return req('GET', '/api/auth/me').then(function (me) { return { me: me }; });
   }
@@ -89,14 +88,13 @@
       } }, 'Sign out'));
   }
 
-  /** The settings sections in page order: email, theme, font, sound, agent tokens, what's new, sign out. A section a page does not carry is left out. */
+  /** The settings sections in page order: email, theme, font, sound, what's new, sign out. A section a page does not carry is left out. */
   function sections() {
     var found = [
       emailSection,
       function () { return BujoTheme.section.section(); },
       function () { return BujoFont.section.section(); },
       function () { return BujoLog.feel.section.section(); },
-      function () { return BujoTokens.section.section(); },
       function () { return BujoWhatsNew.settingsRow.section(); },
       signOut
     ];
@@ -117,26 +115,15 @@
     if (focus) { var again = document.getElementById(focus); if (again) again.focus(); }
   }
 
-  /** The token section keeps its own list and state. It reads it with the account and asks for a redraw when it changes. */
-  function tokenReads() {
-    var K = window.BujoTokens;
-    return K && K.data ? K.data : null;
-  }
-
   /** Starts the page: the theme colour and service worker, the cached account at once (else the title alone), then a quiet read. */
   function start() {
     AppKit.themeColor.start();
     AppKit.sw.register({ url: '/sw.js', scope: '/' });
     BujoNav.update.start();
     BujoNav.keyboard.start();
-    var tokens = tokenReads();
-    if (tokens) tokens.loadCached();
     render();
     return loadCached();
   }
 
-  function redraw() { if (state.me) render(); }
-
-  if (tokenReads()) tokenReads().onChange(redraw);
   start();
 })();

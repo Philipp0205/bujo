@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb } from "../src/db.ts";
 import { fixedReader, resolveSlots } from "../src/log/scan/plan.ts";
 import { createEntryStore } from "../src/log/store.ts";
@@ -29,7 +28,7 @@ async function openTitles(base: string, signed: Signed): Promise<string[]> {
 }
 
 test("closing by hand is a PATCH to dropped: the row leaves Open, and undo puts it back in the same place", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, "first", "2026-11-10");
     const middle = await add(base, signed, "middle", "2026-11-12");
@@ -45,7 +44,7 @@ test("closing by hand is a PATCH to dropped: the row leaves Open, and undo puts 
 });
 
 test("closing and undoing a task written on paper leaves it on paper", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await add(base, signed, "on the page", "2026-11-12");
     await api(base, "POST", `/api/entries/${id}/written`, { headers: signed.headers });

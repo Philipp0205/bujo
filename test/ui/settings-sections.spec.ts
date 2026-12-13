@@ -16,7 +16,7 @@ const sectionOrder = (page: Page) =>
 test("the settings sections keep their order and there is no Plugins entry", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=feel]")).toBeVisible();
-  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "new-token-form", "whats-new", "sign-out"]);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "whats-new", "sign-out"]);
   await expect(page.locator("[data-action=open-plugins]")).toHaveCount(0);
 });
 
@@ -29,12 +29,4 @@ test("the saved on/off switches of the old Plugins page are dropped once at boot
   await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByTestId("view-daily")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("bujo.plugins.enabled"))).toBeNull();
-});
-
-test("a typed token name survives a scope switch", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/settings`);
-  await page.locator("#token-name").fill("Claude");
-  await page.locator("[data-scope=write]").click();
-  await expect(page.locator("[data-scope=write]")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#token-name")).toHaveValue("Claude");
 });

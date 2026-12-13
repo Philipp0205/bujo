@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb } from "../src/db.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr, type FakeOcr } from "./fake-ocr.ts";
@@ -21,7 +20,7 @@ type Ctx = { base: string; ocr: FakeOcr; signed: Signed; app: TestApp };
 async function withScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async (app) => fn({ app, base: app.base, ocr, signed: await signUp(app.base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
+    await withApp(async (app) => fn({ app, base: app.base, ocr, signed: await signUp(app.base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
   } finally {
     await ocr.close();
   }

@@ -4,7 +4,7 @@
 // signed out, and a redirect must never be stored as the page. Registered only from signed-in pages.
 importScripts('/app-kit/ak-sw.js');
 AppKitSW.setup({
-  version: 'v149',
+  version: 'v150',
   prefix: 'bujo',
   shell: [
     '/index.html',
@@ -207,10 +207,6 @@ AppKitSW.setup({
     '/js/font/copy.js',
     '/js/font/section.js',
     '/js/settings.js',
-    '/js/tokens/copy.js',
-    '/js/tokens/data.js',
-    '/js/tokens/rows.js',
-    '/js/tokens/section.js',
     '/manifest.webmanifest?v=1',
     '/icons/icon-192.png',
     '/app-kit/ak-tokens.css',
@@ -232,6 +228,6 @@ AppKitSW.setup({
     '/app-kit/ak-sw-register.js',
     '/app-kit/ak-keyboard.js'
   ],
-  networkOnly: ['/api/', '/mcp', '/healthz', '/signin', '/signup', '/lost', '/verify', '/recover', '/auth.html', '/js/auth.js'],
+  networkOnly: ['/api/', '/healthz', '/signin', '/signup', '/lost', '/verify', '/recover', '/auth.html', '/js/auth.js'],
   offlineFallback: '/index.html'
 });

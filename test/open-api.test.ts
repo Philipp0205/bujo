@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { api, signUp, withApp } from "./helpers.ts";
 
 type Signed = Awaited<ReturnType<typeof signUp>>;
@@ -18,7 +17,7 @@ async function open(base: string, signed: Signed, today = "2026-11-20") {
 }
 
 test("GET /api/open needs a session, a valid day and GET", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await api(base, "GET", "/api/open?today=2026-11-20")).status, 401);
     const signed = await signUp(base);
     assert.equal((await api(base, "GET", "/api/open", { headers: signed.headers })).status, 400);
@@ -28,7 +27,7 @@ test("GET /api/open needs a session, a valid day and GET", async () => {
 });
 
 test("open lists open tasks of any age up to today, oldest first, and nothing resolved or later", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { date: "2026-09-01", title: "very old" });
     await add(base, signed, { date: "2026-11-19", title: "yesterday" });
@@ -41,7 +40,7 @@ test("open lists open tasks of any age up to today, oldest first, and nothing re
 });
 
 test("open includes inbox items (not on paper) and tells them apart by onPaper", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const kept = await add(base, signed, { date: "2026-11-20", title: "typed on the phone" });
     const entries = await open(base, signed);
@@ -54,7 +53,7 @@ test("open includes inbox items (not on paper) and tells them apart by onPaper",
 });
 
 test("open leaves out free notes and collection entries", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     await add(base, signed, { date: "2026-11-20", title: "free note", type: "note", body: "text" });
     const made = await api(base, "POST", "/api/collections", { body: { name: "Books" }, headers: signed.headers });

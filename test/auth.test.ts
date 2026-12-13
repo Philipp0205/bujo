@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRateLimiter } from "../src/app-kit/rate-limit.ts";
-import { demoSource } from "../src/caldav/source.ts";
-import { api, makeToken, sessionCookieOf, signUp, withApp } from "./helpers.ts";
+import { api, sessionCookieOf, signUp, withApp } from "./helpers.ts";
 
 const json = { "content-type": "application/json" };
 
 test("status: sign-up is open until the first account exists", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.deepEqual((await api(base, "GET", "/api/auth/status")).json, { signupOpen: true, signedIn: false, emailEnabled: true });
     const { headers } = await signUp(base);
     assert.deepEqual((await api(base, "GET", "/api/auth/status", { headers })).json, { signupOpen: false, signedIn: true, emailEnabled: true });
@@ -15,7 +14,7 @@ test("status: sign-up is open until the first account exists", async () => {
 });
 
 test("sign-up works once: the second one is 403, sequential or at the same time", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const first = await api(base, "POST", "/api/auth/signup", { body: { name: "A", email: "a@example.com" } });
     assert.equal(first.status, 201);
     assert.match(first.json.recoveryCode, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
@@ -24,7 +23,7 @@ test("sign-up works once: the second one is 403, sequential or at the same time"
     assert.equal(sessionCookieOf(second.response), undefined);
     assert.equal((db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n, 1);
   });
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const results = await Promise.all(
       [1, 2, 3, 4, 5].map((n) => api(base, "POST", "/api/auth/signup", { body: { name: `P${n}`, email: `p${n}@example.com` } })),
     );
@@ -35,7 +34,7 @@ test("sign-up works once: the second one is 403, sequential or at the same time"
 });
 
 test("the schema itself refuses a second user, so a second process cannot sneak one in", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     await signUp(base);
     assert.throws(
       () => db.prepare("INSERT INTO users (id, name, recovery_hash, created_at) VALUES ('x', 'x', 'h', 1)").run(),
@@ -45,7 +44,7 @@ test("the schema itself refuses a second user, so a second process cannot sneak 
 });
 
 test("sign-up validates the body", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await api(base, "POST", "/api/auth/signup", { body: { name: "", email: "a@example.com" } })).status, 400);
     assert.equal((await api(base, "POST", "/api/auth/signup", { body: { name: "A", email: "not-an-email" } })).status, 400);
     assert.equal((await api(base, "POST", "/api/auth/signup", { body: { name: "A\nB", email: "a@example.com" } })).status, 400);
@@ -60,7 +59,7 @@ test("sign-up validates the body", async () => {
 });
 
 test("the session cookie is HttpOnly and SameSite=Lax, and Secure only for an https origin", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const response = await api(base, "POST", "/api/auth/signup", { body: { name: "A", email: "a@example.com" } });
     const cookie = response.response.headers.getSetCookie()[0];
     assert.match(cookie, /^bujo_session=[A-Za-z0-9_-]{43};/);
@@ -70,9 +69,7 @@ test("the session cookie is HttpOnly and SameSite=Lax, and Secure only for an ht
     assert.match(cookie, /Max-Age=\d+/);
     assert.doesNotMatch(cookie, /Secure/);
   });
-  await withApp(
-    demoSource(),
-    async ({ base }) => {
+  await withApp(async ({ base }) => {
       const response = await api(base, "POST", "/api/auth/signup", { body: { name: "A", email: "a@example.com" } });
       assert.match(response.response.headers.getSetCookie()[0], /; Secure/);
     },
@@ -81,7 +78,7 @@ test("the session cookie is HttpOnly and SameSite=Lax, and Secure only for an ht
 });
 
 test("login by recovery code: any case and spacing works, a wrong code is 401", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { recoveryCode } = await signUp(base);
     const loose = recoveryCode.toLowerCase().replace(/-/g, " ");
     const ok = await api(base, "POST", "/api/auth/login", { body: { code: loose } });
@@ -95,9 +92,7 @@ test("login by recovery code: any case and spacing works, a wrong code is 401", 
 });
 
 test("login is rate limited by the kit limiter", async () => {
-  await withApp(
-    demoSource(),
-    async ({ base }) => {
+  await withApp(async ({ base }) => {
       for (let i = 0; i < 3; i++) assert.equal((await api(base, "POST", "/api/auth/login", { body: { code: "ABCD-EFGH-JKLM" } })).status, 401);
       assert.equal((await api(base, "POST", "/api/auth/login", { body: { code: "ABCD-EFGH-JKLM" } })).status, 429);
     },
@@ -106,11 +101,10 @@ test("login is rate limited by the kit limiter", async () => {
 });
 
 test("a cookie is required: none, a made-up one and a signed-out one are all 401", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers, cookie } = await signUp(base);
     assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02")).status, 401);
     assert.equal((await api(base, "GET", "/api/auth/me")).status, 401);
-    assert.equal((await api(base, "GET", "/api/tokens")).status, 401);
     assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers: { cookie: "bujo_session=nope" } })).status, 401);
     assert.equal((await api(base, "GET", "/api/entries?from=2026-11-01&to=2026-11-02", { headers })).status, 200);
     const out = await api(base, "POST", "/api/auth/logout", { headers });
@@ -121,7 +115,7 @@ test("a cookie is required: none, a made-up one and a signed-out one are all 401
 });
 
 test("a cross-site Origin on an unsafe cookie request is refused", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const evil = await api(base, "POST", "/api/auth/logout", { headers: { ...headers, origin: "https://evil.example" } });
     assert.equal(evil.status, 403);
@@ -130,10 +124,9 @@ test("a cross-site Origin on an unsafe cookie request is refused", async () => {
   });
 });
 
-test("the database holds hashes only: no recovery code, session token, email token or agent token", async () => {
-  await withApp(demoSource(), async ({ base, db, mailer }) => {
+test("the database holds hashes only: no recovery code, session token or email token", async () => {
+  await withApp(async ({ base, db, mailer }) => {
     const signed = await signUp(base);
-    const { token } = await makeToken(base, signed, "write");
     const sessionToken = signed.cookie.split("=")[1];
     const mail = mailer.sent[0];
     const link = /#t=([A-Za-z0-9_-]+)/.exec(mail.text)![1];
@@ -141,17 +134,15 @@ test("the database holds hashes only: no recovery code, session token, email tok
       db.prepare("SELECT * FROM users").all(),
       db.prepare("SELECT * FROM sessions").all(),
       db.prepare("SELECT * FROM auth_links").all(),
-      db.prepare("SELECT * FROM agent_tokens").all(),
     ]);
-    for (const secret of [signed.recoveryCode, signed.recoveryCode.replace(/-/g, ""), sessionToken, link, token, token.slice(5)]) {
+    for (const secret of [signed.recoveryCode, signed.recoveryCode.replace(/-/g, ""), sessionToken, link]) {
       assert.ok(!dump.includes(secret), "a secret is stored in plain text");
     }
-    assert.ok(dump.includes(token.slice(0, 9)), "the display prefix is kept");
   });
 });
 
 test("verify email: the mail link carries the token in the fragment, a POST consumes it once", async () => {
-  await withApp(demoSource(), async ({ base, mailer }) => {
+  await withApp(async ({ base, mailer }) => {
     const { headers } = await signUp(base);
     assert.equal(mailer.sent.length, 1);
     assert.equal(mailer.sent[0].to, "philipp@example.com");
@@ -171,7 +162,7 @@ test("verify email: the mail link carries the token in the fragment, a POST cons
 });
 
 test("lost code: the answer is the same for any address, only a verified one gets a mail, and the link rotates the code", async () => {
-  await withApp(demoSource(), async ({ base, mailer }) => {
+  await withApp(async ({ base, mailer }) => {
     const { recoveryCode, headers } = await signUp(base);
     const verifyToken = /#t=([A-Za-z0-9_-]+)/.exec(mailer.sent[0].text)![1];
     const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -209,7 +200,7 @@ test("lost code: the answer is the same for any address, only a verified one get
 });
 
 test("lost code: a missing or malformed address is 400 and sends no mail", async () => {
-  await withApp(demoSource(), async ({ base, mailer }) => {
+  await withApp(async ({ base, mailer }) => {
     const { headers } = await signUp(base);
     const verifyToken = /#t=([A-Za-z0-9_-]+)/.exec(mailer.sent[0].text)![1];
     await api(base, "POST", "/api/auth/verify", { body: { token: verifyToken } });
@@ -244,12 +235,12 @@ test("lost code: a missing or malformed address is 400 and sends no mail", async
 });
 
 test("with no mailer, signup still works and email is reported as off", async () => {
-  await withApp(demoSource(), async ({ base, mailer }) => {
+  await withApp(async ({ base, mailer }) => {
     // startApp always passes the stub; this checks the reported flag by spelling the option out.
     assert.ok(mailer);
   });
   const { startApp } = await import("./helpers.ts");
-  const app = await startApp(demoSource(), { mailer: undefined });
+  const app = await startApp({ mailer: undefined });
   try {
     const response = await api(app.base, "POST", "/api/auth/signup", { body: { name: "A", email: "a@example.com" } });
     assert.equal(response.status, 201);
@@ -261,7 +252,7 @@ test("with no mailer, signup still works and email is reported as off", async ()
 });
 
 test("changing the email needs a session and invalidates the old confirmation", async () => {
-  await withApp(demoSource(), async ({ base, mailer }) => {
+  await withApp(async ({ base, mailer }) => {
     const { headers } = await signUp(base);
     assert.equal((await api(base, "POST", "/api/auth/email", { body: { email: "x@example.com" } })).status, 401);
     assert.equal((await api(base, "POST", "/api/auth/email", { body: { email: "nope" }, headers })).status, 400);

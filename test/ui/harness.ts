@@ -4,7 +4,6 @@ import path from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { test } from "@playwright/test";
 import { loadCalDavConfig } from "../../src/caldav/config.ts";
-import { caldavSource } from "../../src/caldav/source.ts";
 import { openDb } from "../../src/db.ts";
 import { createOcrClient } from "../../src/scan/ocr-client.ts";
 import { createSyncService, type SyncService } from "../../src/sync/service.ts";
@@ -186,7 +185,7 @@ export function useBujo(options: { failCalDav?: number; seedUser?: boolean; emai
       : undefined;
     // Page photos go to a temp folder that is removed after the spec, never next to a real database.
     ctx.photoDir = mkdtempSync(path.join(os.tmpdir(), "bujo-ui-page-photos-"));
-    const app = await startApp(caldavSource(loadCalDavConfig(env)!), {
+    const app = await startApp({
       db,
       sync,
       photoDir: ctx.photoDir,

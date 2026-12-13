@@ -13,14 +13,3 @@ export {
   type TodoPatch,
   type VTodo,
 } from "./ics.ts";
-export {
-  caldavSource,
-  demoSource,
-  loadBacklog,
-  TaskConflictError,
-  TaskNotFoundError,
-  UnknownListError,
-  type NewTask,
-  type TaskSource,
-  type TaskView,
-} from "./source.ts";

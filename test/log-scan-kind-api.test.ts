@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import type { Db } from "../src/db.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr, type FakeOcr } from "./fake-ocr.ts";
@@ -17,7 +16,7 @@ type Entry = { id: string; date: string; horizon: string; type: string; title: s
 async function withLogScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       await fn({ base, ocr, signed: await signUp(base), db });
     }, { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
   } finally {

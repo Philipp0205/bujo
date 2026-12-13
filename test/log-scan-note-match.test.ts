@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { matchNote } from "../src/log/scan/note-match.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr } from "./fake-ocr.ts";
@@ -42,7 +41,7 @@ test("matchNote: two near-equal candidates are ambiguous, so null", () => {
 test("POST /api/log/scan/note: answers match for a saved note of the user and null for a new page", async () => {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       const post = (headers: Record<string, string>) =>
         fetch(`${base}/api/log/scan/note`, { method: "POST", headers: { "content-type": "image/png", ...headers }, body: new Uint8Array(PNG) }).then((r) => r.json());

@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadCalDavConfig } from "../src/caldav/config.ts";
-import { caldavSource, demoSource } from "../src/caldav/source.ts";
-import { fakeEnv, PASSWORD, startFakeCalDav } from "./fake-caldav.ts";
 import { api, signUp, withApp } from "./helpers.ts";
 
 test("GET /healthz answers ok without signing in", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const response = await fetch(`${base}/healthz`);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true });
@@ -15,7 +12,7 @@ test("GET /healthz answers ok without signing in", async () => {
 });
 
 test("pages: signed out goes to sign-up first, then sign-in; signed in gets the app", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const first = await api(base, "GET", "/");
     assert.equal(first.status, 302);
     assert.equal(first.response.headers.get("location"), "/signup");
@@ -50,7 +47,7 @@ test("pages: signed out goes to sign-up first, then sign-in; signed in gets the 
 });
 
 test("static files: the kit, the manifest and a 404 for a missing file", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await fetch(`${base}/app-kit/ak-tokens.css`)).status, 200);
     const manifest = await fetch(`${base}/manifest.webmanifest?v=1`);
     assert.equal(manifest.status, 200);

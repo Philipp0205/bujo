@@ -93,7 +93,7 @@ test("the boot script is the first script in the head, ahead of every stylesheet
 for (const theme of ["system", "light", "dark"] as const) {
   test(`settings shows no kit indigo, pink or pure black and white (${theme})`, async ({ page }) => {
     await choose(page, theme);
-    await page.locator("#token-name").focus();
+    await page.locator("#email").focus();
     const found = await page.evaluate(() => {
       const bad = new Set(["rgb(0, 0, 0)", "rgb(255, 255, 255)", "rgb(227, 22, 107)", "rgb(194, 24, 91)", "rgb(255, 77, 141)", "rgb(141, 153, 255)", "rgb(51, 65, 184)", "rgb(111, 124, 240)"]);
       const hits: string[] = [];
@@ -117,6 +117,6 @@ for (const theme of ["system", "light", "dark"] as const) {
 test("settings cards wear a pen outline", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   const cards = page.locator(".bj-card");
-  await expect(cards).toHaveCount(6);
-  for (let i = 0; i < 6; i++) await expect(cards.nth(i).locator(":scope > svg.ink-stroke")).toHaveCount(1);
+  await expect(cards).toHaveCount(5);
+  for (let i = 0; i < 5; i++) await expect(cards.nth(i).locator(":scope > svg.ink-stroke")).toHaveCount(1);
 });
