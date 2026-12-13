@@ -245,10 +245,22 @@ function dropRemovedTokens(db: Db): void {
   db.exec("DROP INDEX IF EXISTS idx_agent_tokens_user; DROP TABLE IF EXISTS agent_tokens;");
 }
 
+/**
+ * Events are no longer synced. Entries linked into the old event calendar lose the link and the sync error, and an
+ * event is plain local. Only rows that still differ are touched, so a second run changes nothing. Server data stays.
+ */
+function clearEventLinks(db: Db): void {
+  db.exec(
+    "UPDATE entries SET sync = 'local', sync_error = NULL, remote_href = NULL, remote_uid = NULL, remote_etag = NULL WHERE remote_href LIKE '%/bujo-test-cal/%';" +
+      "UPDATE entries SET sync = 'local', sync_error = NULL WHERE type = 'event' AND (sync != 'local' OR sync_error IS NOT NULL);",
+  );
+}
+
 /** Brings tables of older databases up to date: the sync columns, body, indent and scan provenance of entries, the seen id of users, the tag list, the trace horizons. */
 function migrate(db: Db): void {
   dropRemovedTokens(db);
   addMissingColumns(db, "entries", ENTRY_EXTRA_COLUMNS);
+  clearEventLinks(db);
   addMissingColumns(db, "users", USER_EXTRA_COLUMNS);
   addMissingColumns(db, "collections", COLLECTION_EXTRA_COLUMNS);
   addMissingColumns(db, "paper_pages", PAPER_PAGE_EXTRA_COLUMNS);

@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-13-no-event-sync",
+    "date": "2026-12-13",
+    "title": "Events stay in bujo",
+    "bullets": [
+      "Events are no longer sent to Nextcloud. Only tasks sync.",
+      "Nothing on the Nextcloud side was deleted."
+    ]
+  },
+  {
     "id": "2026-12-13-agent-api-removed",
     "date": "2026-12-13",
     "title": "Agent access removed",

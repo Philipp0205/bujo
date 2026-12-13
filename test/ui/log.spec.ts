@@ -124,7 +124,7 @@ test("entries are grouped under day headers with glyph, tag, time and sync dot",
   await expect(row(page, "Heute Aufgabe").locator(".sync-mark")).toHaveAttribute("data-sync", "local");
 });
 
-test("a note shows no sync label and no dot, a task and an event next to it still do", async ({ page }) => {
+test("a note and an event show no sync label and no dot, a task next to them still does", async ({ page }) => {
   await seed(page, [
     { date: day(0), type: "note", title: "Notiz ohne Tag" },
     { date: day(0), type: "note", title: "Notiz mit Tag", tags: ["Garten"], time: "08:15" },
@@ -134,15 +134,15 @@ test("a note shows no sync label and no dot, a task and an event next to it stil
   await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Aufgabe ohne Tag")).toBeVisible();
 
-  for (const title of ["Aufgabe ohne Tag", "Termin ohne Tag"]) {
-    await expect(row(page, title).locator(".pill")).toHaveText(["not synced"]);
-    await expect(row(page, title).locator(".sync-mark")).toHaveAttribute("data-sync", "local");
+  await expect(row(page, "Aufgabe ohne Tag").locator(".pill")).toHaveText(["not synced"]);
+  await expect(row(page, "Aufgabe ohne Tag").locator(".sync-mark")).toHaveAttribute("data-sync", "local");
+  for (const title of ["Notiz ohne Tag", "Termin ohne Tag"]) {
+    await expect(row(page, title).locator(".pill")).toHaveCount(0);
+    await expect(row(page, title).locator(".sync-mark")).toHaveCount(0);
   }
-  await expect(row(page, "Notiz ohne Tag").locator(".pill")).toHaveCount(0);
-  await expect(row(page, "Notiz ohne Tag").locator(".sync-mark")).toHaveCount(0);
   await expect(row(page, "Notiz mit Tag").locator(".pill")).toHaveText(["Garten", "08:15"]);
   await expect(row(page, "Notiz mit Tag").locator(".sync-mark")).toHaveCount(0);
-  await expect(page.locator('.paper-row[data-type="note"]', { hasText: /not synced/i })).toHaveCount(0);
+  await expect(page.locator('.paper-row[data-type="note"], .paper-row[data-type="event"]', { hasText: /not synced/i })).toHaveCount(0);
 });
 
 test("the paper is the page colour, never white, and its dot grid is on the scrolling sheet", async ({ page }, testInfo) => {

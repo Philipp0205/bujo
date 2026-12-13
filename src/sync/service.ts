@@ -5,10 +5,10 @@ import type { Db } from "../db.ts";
 import { createEntryStore, type EntryStore } from "../log/store.ts";
 import type { Entry, EntryPatch } from "../log/types.ts";
 import type { SyncConfig } from "./config.ts";
-import { eventWriteRefusal, writeRefusal } from "./guard.ts";
-import { syncKind, type SyncKind } from "./mapping.ts";
+import { writeRefusal } from "./guard.ts";
+import { syncKind } from "./mapping.ts";
 import { describeFailure, pushEntry, type PushDeps } from "./push.ts";
-import { EVENT_CALENDAR_MISSING_MESSAGE, SYNC_MESSAGES, unknownListMessage } from "./strings.ts";
+import { SYNC_MESSAGES, unknownListMessage } from "./strings.ts";
 
 export type SyncServiceOptions = {
   db: Db;
@@ -37,12 +37,11 @@ export type SyncService = {
 };
 
 /**
- * True when an edit changes something the calendar object shows. A task shows title, type, day and (for a month or future
- * entry) the horizon, which decides its DUE. An event also shows its time and tags. `entry` is the entry after the edit.
+ * True when an edit changes something the VTODO shows: title, type, day, or (for a month or future entry) the
+ * horizon, which decides its DUE. Important and agent are written too. Time and tags are not mapped.
  */
-export function touchesMapping(patch: EntryPatch, entry: Pick<Entry, "type">): boolean {
-  if ("title" in patch || "type" in patch || "date" in patch || "horizon" in patch || "important" in patch || "agent" in patch) return true;
-  return entry.type === "event" && ("time" in patch || "tags" in patch);
+export function touchesMapping(patch: EntryPatch): boolean {
+  return "title" in patch || "type" in patch || "date" in patch || "horizon" in patch || "important" in patch || "agent" in patch;
 }
 
 type Queue = { tail: Promise<void>; waiting: number };
@@ -58,22 +57,9 @@ function todoTarget(caldav: CalDavConfig, sync: SyncConfig): Target {
   return refusal ? { refusal } : { list };
 }
 
-/** The event calendar for a VEVENT push, or the reason it cannot be used. Only the allow-listed calendar passes. */
-function eventTarget(caldav: CalDavConfig, sync: SyncConfig): Target {
-  const calendar = sync.eventCalendar;
-  const refusal = eventWriteRefusal(calendar, caldav.lists);
-  return refusal !== null || !calendar ? { refusal: refusal ?? EVENT_CALENDAR_MISSING_MESSAGE } : { list: calendar };
-}
-
-/** The target for a kind of object. */
-function targetFor(kind: SyncKind, caldav: CalDavConfig, sync: SyncConfig): Target {
-  return kind === "event" ? eventTarget(caldav, sync) : todoTarget(caldav, sync);
-}
-
 /**
  * Builds the sync service. Pushes for one entry run one after the other, so two quick edits never both create
- * an object. A job reads the entry again when it runs, so it always pushes the newest text, to the target its
- * current type needs.
+ * an object. A job reads the entry again when it runs, so it always pushes the newest text.
  */
 export function createSyncService(options: SyncServiceOptions): SyncService {
   const store = createEntryStore(options.db);
@@ -82,7 +68,6 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
   const deps = (list: CalDavList): PushDeps => ({
     client,
     list,
-    eventCalendar: options.sync.eventCalendar,
     now: options.now ?? Date.now,
     uuid: options.uuid ?? randomUUID,
   });
@@ -100,12 +85,11 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
   async function run(userId: string, id: string, last: () => boolean): Promise<void> {
     const entry = store.get(userId, id);
     if (!entry) return;
-    const kind = syncKind(entry.type);
-    if (!kind) {
+    if (!syncKind(entry.type)) {
       if (last()) store.setSync(userId, id, { sync: "local" });
       return;
     }
-    const target = targetFor(kind, options.caldav, options.sync);
+    const target = todoTarget(options.caldav, options.sync);
     if ("refusal" in target) {
       if (last()) store.setSync(userId, id, { sync: "error", error: target.refusal });
       return;
@@ -120,7 +104,7 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
       if (last()) unflagged.delete(entry.id);
       store.setSync(userId, entry.id, { sync: last() ? "synced" : "pending", link });
     } catch (error) {
-      const failure = describeFailure(error, syncKind(entry.type) ?? "todo");
+      const failure = describeFailure(error);
       log(`sync failed: ${failure.message}`);
       store.setSync(userId, entry.id, { sync: last() ? "error" : "pending", error: failure.shown, link: failure.link });
     }
@@ -151,9 +135,8 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
   return {
     enqueue(userId, entry, flags) {
       noteUnflag(entry, flags);
-      const kind = syncKind(entry.type);
-      if (!kind) return entry.sync === "local" ? entry : (store.setSync(userId, entry.id, { sync: "local" }) ?? entry);
-      const target = targetFor(kind, options.caldav, options.sync);
+      if (!syncKind(entry.type)) return entry.sync === "local" ? entry : (store.setSync(userId, entry.id, { sync: "local" }) ?? entry);
+      const target = todoTarget(options.caldav, options.sync);
       if ("refusal" in target) return refuse(userId, entry, target.refusal);
       const pending = store.setSync(userId, entry.id, { sync: "pending" }) ?? entry;
       queue(userId, entry.id);

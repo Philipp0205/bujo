@@ -7,7 +7,7 @@ import test from "node:test";
 import { openDb } from "../src/db.ts";
 import { createCollectionStore } from "../src/log/collections.ts";
 import { createEntryStore } from "../src/log/store.ts";
-import { eventFieldsFor, newEventFor, newTodoFor, todoShape } from "../src/sync/mapping.ts";
+import { newTodoFor, todoShape } from "../src/sync/mapping.ts";
 import { touchesMapping } from "../src/sync/service.ts";
 import { api, signUp, withApp } from "./helpers.ts";
 
@@ -200,7 +200,7 @@ test("an older database opens with the new column and table, and its entries are
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });
 
-// --- CalDAV decision: collection membership is local. Nothing about a collection is written to the task list or the calendar. ---
+// --- CalDAV decision: collection membership is local. Nothing about a collection is written to the task list. ---
 
 test("a task on a collection is written exactly like a task on a day: no CATEGORIES, no DUE, nothing of the collection", () => {
   const onDay = { type: "task" as const, title: "Dune", date: DAY, horizon: "day" as const };
@@ -213,14 +213,7 @@ test("a task on a collection is written exactly like a task on a day: no CATEGOR
 });
 
 test("filing an entry on a collection is not a change the sync target shows, so it starts no push", () => {
-  assert.equal(touchesMapping({ collectionId: "3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b" }, { type: "task" }), false);
-  assert.equal(touchesMapping({ collectionId: null }, { type: "event" }), false);
-  assert.equal(touchesMapping({ collectionId: null, date: DAY }, { type: "task" }), true, "the day that comes back with it is the one change a push may carry");
-});
-
-test("event categories stay the bujo category plus the entry tags, whatever collection the entry is on", () => {
-  const event = { id: UID, title: "Lesen", date: DAY, time: null, tags: ["Buch"] };
-  const fields = eventFieldsFor({ ...event, collectionId: "3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b" } as typeof event);
-  assert.deepEqual(fields.categories, ["bujo", "Buch"]);
-  assert.equal(/books to read/i.test(newEventFor(fields, UID, NOW)), false);
+  assert.equal(touchesMapping({ collectionId: "3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b" }), false);
+  assert.equal(touchesMapping({ collectionId: null }), false);
+  assert.equal(touchesMapping({ collectionId: null, date: DAY }), true, "the day that comes back with it is the one change a push may carry");
 });

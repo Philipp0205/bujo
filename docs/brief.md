@@ -31,7 +31,7 @@ From the pages he marked up:
 - **R1.** The main view is the daily / rapid log.
 - **R2.** Every bujo type is first-class: `•` task, `–` note, `○` event, `x` done, `>` migrated, `<` scheduled. Each entry shows a type symbol, a title, and a tag plus sync status.
 - **R3.** An OCR scanner for rapid-log pages: photograph a page, read the bullets, and review them before they are applied.
-- **R4.** Tasks and events sync to Nextcloud via CalDAV (other providers later). There is no sync idea for notes yet.
+- **R4.** Tasks sync to Nextcloud via CalDAV (other providers later). Events and notes stay local.
 - **R5.** Free-form note scanning: photograph a note, OCR it to editable markdown, and sync it to Obsidian.
 
 ## Design
@@ -61,7 +61,7 @@ Entries live in the app's own database. An entry has a date, a type, a title, a 
 Sync is a side effect, not the store:
 
 - **Tasks** (`•`, `x`, `>`, `<`) bind to VTODO in **Aufgaben** (personal) or **Arbeit** (work). Until live sync is okayed, writes go only to the test list `bujo-test`. Never to Aufgaben or Arbeit, and never to a real list without a yes.
-- **Events** (`○`) bind to VEVENT in a Nextcloud calendar. That calendar is run by the calendar bot, so conventions (which calendar, how titles, times and identities are written) are agreed with it before any writes.
+- **Events** (`○`) are a local entry type. They have a time and tags, and they are not synced to Nextcloud.
 - **Notes** (`–`) stay local in the app DB. There is no Nextcloud mapping yet.
 - **Free notes** (R5) go to Obsidian, vault **Obsi**, owned by the obsi bot. The mechanism is still open: a Nextcloud WebDAV folder the vault already syncs, the Obsidian Local REST API, or git.
 
@@ -81,7 +81,7 @@ Matching a scanned line to an existing VTODO still prefers a stored UID, then a 
 
 - **Auth.** Full app-kit auth, the single account, recovery code, email via Resend, and sessions. The signed-in session is the only access.
 - **Scan pipeline / OCR service.** The self-hosted `ocr/` container (`OCR_URL`), in-memory photo upload for OCR, mandatory review before any apply. The OCR service reads each page with a vision LLM only (no local fallback; a failed read is an error and the photo is kept for a retry). Real page photos stay out of git. After an apply the app keeps the shrunk photo of the page as a file in a `page-photos` folder next to the database (on the `/data` volume), linked to the paper page.
-- **CalDAV client.** The client and write/read-back discipline that the one-way entry sync uses, pointed at `bujo-test` until live lists are okayed, and later at events only after the calendar-bot conventions are agreed.
+- **CalDAV client.** The client and write/read-back discipline that the one-way entry sync uses, pointed at `bujo-test` until live lists are okayed.
 - **No agent API or MCP.** The agent API and MCP are out (removed 2026-12-13: nobody used them, 0 requests in a week). The only access is the signed-in session. Scan apply is a signed-in-session action. No deletes without a yes.
 
 The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the hetzner ops agent, Tailscale as the network layer.
@@ -90,7 +90,7 @@ The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 
 - The main surface is the rapid log. There is no task list in the app: your Nextcloud lists live in Nextcloud.
 - The app database is the source of truth for entries. Nextcloud and Obsidian are sync targets.
-- Events are in scope (VEVENT), which the old brief treated as off-limits.
+- Events (`○`) are a local entry type: they are written, shown and scanned, but never synced to Nextcloud.
 - Free-form notes and an Obsidian target are in scope.
 - The UI follows the paper design above, with dark as the default and a warm paper light mode, rather than only app-kit system tokens.
 
@@ -102,7 +102,7 @@ The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 - Rapid-log scan with a mandatory per-line review, then apply into the app DB.
 - Free-note scan, editable markdown, save to Obsidian once a mechanism is chosen.
 - Local entry database.
-- CalDAV sync for tasks to `bujo-test`. Live Aufgaben / Arbeit only after a yes. Event writes only after calendar-bot conventions are agreed.
+- CalDAV sync for tasks to `bujo-test`. Live Aufgaben / Arbeit only after a yes. Events (`○`) stay local and are not synced.
 - Existing auth, OCR service and CalDAV client, extended for the new model.
 
 **Out**
@@ -158,7 +158,6 @@ A weekly or monthly overview (what got done, what moved again and again, what's 
 
 ## Open questions
 
-- **Event calendar.** Which calendar receives VEVENTs, and what conventions does the calendar bot need before bujo writes anything.
 - **Obsidian.** WebDAV folder vs Local REST API vs git, and which folder in the Obsi vault (the mock used `Inbox/`).
 - **Notes.** Whether `–` notes ever sync, and to where, if a later idea appears.
 - **Umlaut OCR.** German umlauts and handwriting remain a weak point of the current recognizer; the review has to catch them, and the engine may need another pass with more real pages.

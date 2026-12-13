@@ -91,7 +91,7 @@ export async function handleEntryRoutes(ctx: RouteContext): Promise<boolean> {
   const entry = updateEntry(accounts.db, userId, id, patch, accounts.now());
   if (!entry) throw new HttpError(404, "unknown entry");
   const unflag = patch.important === false;
-  sendJson(res, 200, { entry: ctx.sync && touchesMapping(patch, entry) ? ctx.sync.enqueue(userId, entry, { unflag }) : entry });
+  sendJson(res, 200, { entry: ctx.sync && touchesMapping(patch) ? ctx.sync.enqueue(userId, entry, { unflag }) : entry });
   return true;
 }
 

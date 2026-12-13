@@ -13,7 +13,6 @@ import { LIST_PATHS, startFakeCalDav, SYNC_SETTINGS, syncEnv, type FakeCalDav } 
 const NOW = Date.parse("2026-11-20T10:00:00Z");
 const USER_ID = "user-1";
 const BOX = LIST_PATHS["bujo-test"];
-const CAL = LIST_PATHS["bujo-test-cal"];
 const DAY = "2026-11-24";
 
 const SPEC: Array<{ id: string; type: NewEntry["type"]; title: string }> = [
@@ -26,7 +25,7 @@ const SPEC: Array<{ id: string; type: NewEntry["type"]; title: string }> = [
 ];
 const CHILDREN = ["e-note-1", "e-note-2", "e-note-3", "e-child"];
 
-type Run = { events: string[]; todos: string[]; names: { box: string[]; cal: string[] }; methods: string[]; syncs: string[]; fake: FakeCalDav };
+type Run = { todos: string[]; names: { box: string[] }; methods: string[]; syncs: string[]; fake: FakeCalDav };
 
 const files = (fake: FakeCalDav, path: string): string[] => fake.names(path).map((name) => fake.read(path, name)!.replace(/\r\n /g, ""));
 
@@ -55,9 +54,8 @@ async function run(nested: boolean, after?: (ctx: { entries: ReturnType<typeof c
     if (nested) assert.deepEqual(CHILDREN.map((id) => entries.get(USER_ID, id)!.indent), [1, 1, 1, 1]);
     await after?.({ entries, service, fake });
     return {
-      events: files(fake, CAL),
       todos: files(fake, BOX),
-      names: { box: fake.names(BOX), cal: fake.names(CAL) },
+      names: { box: fake.names(BOX) },
       methods: fake.requests.map((request) => `${request.method} ${request.url}`),
       syncs: SPEC.map((spec) => entries.get(USER_ID, spec.id)!.sync),
       fake,
@@ -68,22 +66,20 @@ async function run(nested: boolean, after?: (ctx: { entries: ReturnType<typeof c
   }
 }
 
-test("nested children sync exactly like the flat case: same objects, no RELATED-TO, no DESCRIPTION, notes not pushed", async () => {
+test("nested children sync exactly like the flat case: same objects, no RELATED-TO, no DESCRIPTION, events and notes not pushed", async () => {
   const flat = await run(false);
   const nested = await run(true);
-  assert.deepEqual(nested.events, flat.events);
   assert.deepEqual(nested.todos, flat.todos);
   assert.deepEqual(nested.names, flat.names);
   assert.deepEqual(nested.methods, flat.methods);
-  assert.deepEqual(nested.syncs, ["synced", "local", "local", "local", "synced", "synced"]);
-  assert.equal(nested.names.cal.length, 1, "the meeting is the only event, its notes are not pushed");
+  assert.deepEqual(nested.syncs, ["local", "local", "local", "local", "synced", "synced"]);
   assert.equal(nested.names.box.length, 2, "the task and its child task are two VTODOs");
-  for (const text of [...nested.events, ...nested.todos]) {
+  for (const text of nested.todos) {
     assert.ok(!text.includes("RELATED-TO"), "no parent link is written");
     assert.ok(!text.includes("DESCRIPTION"), "no description is written");
-    assert.ok(!text.includes("Notiz"), "no note text reaches the calendar");
+    assert.ok(!text.includes("Notiz") && !text.includes("Meeting"), "no event or note text reaches the calendar");
   }
-  assert.ok(nested.events[0].includes("BEGIN:VEVENT") && nested.todos.every((text) => text.includes("BEGIN:VTODO")));
+  assert.ok(nested.todos.every((text) => text.includes("BEGIN:VTODO")));
 });
 
 test("changing an entry's indent pushes nothing", async () => {
@@ -94,7 +90,7 @@ test("changing an entry's indent pushes nothing", async () => {
       const current = entries.get(USER_ID, id)!;
       const patch = { indent: current.indent === 1 ? 0 : 1 };
       const changed = entries.update(USER_ID, id, patch, NOW)!;
-      assert.equal(touchesMapping(patch, changed), false);
+      assert.equal(touchesMapping(patch), false);
       assert.equal(changed.sync, current.sync, "the sync state does not move");
     }
     await service.idle();
