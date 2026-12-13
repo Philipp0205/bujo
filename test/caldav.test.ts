@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CalDavClient, CalDavError } from "../src/caldav/client.ts";
 import { loadCalDavConfig, parseLists } from "../src/caldav/config.ts";
-import { caldavSource, demoSource, loadBacklog } from "../src/caldav/source.ts";
-import { fakeEnv, LIST_PATHS, PASSWORD, startFakeCalDav, USER, type FakeCalDav } from "./fake-caldav.ts";
+import { LIST_PATHS, PASSWORD, startFakeCalDav, USER, type FakeCalDav } from "./fake-caldav.ts";
 
 async function withFake(fn: (fake: FakeCalDav, client: CalDavClient) => Promise<void>, options?: Parameters<typeof startFakeCalDav>[0]) {
   const fake = await startFakeCalDav(options);
@@ -76,8 +75,8 @@ test("the client sends REPORT calendar-query for VTODO with depth 1, PROPFIND wi
 
 test("reads never send a write: only PROPFIND and REPORT reach the fake server", async () => {
   await withFake(async (fake, client) => {
-    const source = caldavSource(loadCalDavConfig(fakeEnv(fake))!, client);
-    await loadBacklog(source, true);
+    await client.queryTodos(LIST_PATHS.Aufgaben);
+    await client.queryTodos(LIST_PATHS.Arbeit);
     await client.describeCollection(LIST_PATHS.Aufgaben);
     await client.listTasks({ name: "Arbeit", path: LIST_PATHS.Arbeit });
     assert.ok(fake.requests.length >= 4);
@@ -124,21 +123,7 @@ test("a list path cannot leave the server origin", async () => {
   });
 });
 
-test("the backlog is sorted and shows open items by default", async () => {
-  await withFake(async (fake) => {
-    const source = caldavSource(loadCalDavConfig(fakeEnv(fake))!);
-    const open = await loadBacklog(source, false);
-    assert.ok(open.every((task) => task.status === "NEEDS-ACTION" || task.status === "IN-PROCESS"));
-    assert.deepEqual(open.map((task) => task.uid), ["fx-termin", "fx-bericht", "fx-gutachten", "fx-process", "fx-someday", "fx-unset"]);
-    assert.deepEqual([...new Set(open.map((task) => task.list))].sort(), ["Aufgaben", "Arbeit"].sort());
-    const all = await loadBacklog(source, true);
-    assert.equal(all.length, 8);
-    // The view has no raw properties and no etag or href.
-    assert.ok(!("unknownProps" in open[0]) && !("href" in open[0]) && !("etag" in open[0]));
-  });
-});
-
-test("config: nothing set means the demo source, a full set parses, a half set throws", () => {
+test("config: nothing set means no CalDAV, a full set parses, a half set throws", () => {
   assert.equal(loadCalDavConfig({}), null);
   const config = loadCalDavConfig({ BUJO_CALDAV_BASE: "https://cloud.example.test", BUJO_CALDAV_USER: "u", BUJO_CALDAV_PASSWORD: "p", BUJO_CALDAV_LISTS: "Aufgaben=/a/tasks/, Arbeit=/a/arbeit/" });
   assert.deepEqual(config?.lists, [{ name: "Aufgaben", path: "/a/tasks/" }, { name: "Arbeit", path: "/a/arbeit/" }]);
@@ -147,12 +132,4 @@ test("config: nothing set means the demo source, a full set parses, a half set t
   assert.throws(() => loadCalDavConfig({ BUJO_CALDAV_BASE: "not a url", BUJO_CALDAV_LISTS: "A=/a/" }), /valid URL/);
   assert.throws(() => parseLists("Aufgaben"), /name=path/);
   assert.throws(() => parseLists("A=/a/,A=/b/"), /twice/);
-});
-
-test("the demo source works with nothing configured", async () => {
-  const tasks = await loadBacklog(demoSource(), false);
-  assert.ok(tasks.length >= 6);
-  assert.deepEqual([...new Set(tasks.map((task) => task.list))].sort(), ["Arbeit", "Aufgaben"]);
-  assert.ok(tasks.some((task) => task.someday));
-  assert.ok(tasks.some((task) => task.due && !task.due.allDay));
 });

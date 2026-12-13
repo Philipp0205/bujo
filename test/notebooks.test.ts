@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb, type Db } from "../src/db.ts";
 import { createNotebookStore } from "../src/log/notebooks.ts";
 import { createPaperPageStore } from "../src/log/paper-pages.ts";
@@ -114,7 +113,7 @@ test("migration: an empty database gets no notebook until a user needs one", () 
 });
 
 test("routes: list, start a new notebook, patch, validation, detail", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { headers } = await signUp(app.base);
     const call = (method: string, url: string, body?: unknown) => api(app.base, method, url, { body, headers });
     const first = (await call("GET", "/api/notebooks")).json.notebooks;
@@ -145,7 +144,7 @@ test("routes: list, start a new notebook, patch, validation, detail", async () =
 });
 
 test("routes: new collections, free notes and page numbers go to the active notebook, and detail shows only that notebook", async () => {
-  await withApp(demoSource(), async (app) => {
+  await withApp(async (app) => {
     const { headers } = await signUp(app.base);
     const call = (method: string, url: string, body?: unknown) => api(app.base, method, url, { body, headers });
     const oldBook = (await call("GET", "/api/notebooks")).json.notebooks[0];

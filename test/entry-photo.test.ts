@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb } from "../src/db.ts";
 import { createEntryStore } from "../src/log/store.ts";
 import { createPhotoStore } from "../src/log/photo-store.ts";
@@ -33,7 +32,7 @@ async function newNote(base: string, headers: Record<string, string>, extra: Rec
 }
 
 test("a free note with a photo: the photo is stored, the list flags it, the bytes are served to the owner only", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await newNote(base, signed.headers);
     const before = await api(base, "GET", "/api/entries?kind=notes", { headers: signed.headers });
@@ -56,7 +55,7 @@ test("a free note with a photo: the photo is stored, the list flags it, the byte
 });
 
 test("the photo needs a session: signed out is 401 for GET and POST", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await newNote(base, signed.headers);
     assert.equal((await postPhoto(base, id, signed.headers)).status, 200);
@@ -79,7 +78,7 @@ test("only the owner reads or writes a photo: another user's store sees 404", ()
 });
 
 test("a note without a photo has hasPhoto false and its photo URL is a 404", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await newNote(base, signed.headers);
     assert.equal((await api(base, "GET", `/api/entries/${id}/photo`, { headers: signed.headers })).status, 404);
@@ -91,7 +90,7 @@ test("a note without a photo has hasPhoto false and its photo URL is a 404", asy
 });
 
 test("the photo upload checks type, size and content; a photo can be replaced; an edit keeps it", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await newNote(base, signed.headers);
     assert.equal((await postPhoto(base, id, signed.headers, PNG, "image/png")).status, 415);

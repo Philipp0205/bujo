@@ -7,7 +7,6 @@ import { buildCsp } from "./app-kit/csp.ts";
 import { HttpError, SECURITY_HEADERS, sendError, sendJson } from "./app-kit/http.ts";
 import type { Mailer } from "./app-kit/mailer.ts";
 import { serveStatic } from "./app-kit/static.ts";
-import type { TaskSource } from "./caldav/source.ts";
 import { countUsers, type Db } from "./db.ts";
 import { handleAuthRoutes } from "./routes/auth.ts";
 import { isRead, type RouteContext } from "./routes/context.ts";
@@ -19,13 +18,9 @@ import { handlePagePhotos } from "./routes/page-photos.ts";
 import { handleNotebookRoutes } from "./routes/notebooks.ts";
 import { handleLogScan, type LogScanDeps } from "./routes/log-scan.ts";
 import { MIGRATE_MAX_PAGES } from "./log/scan/migrate-request.ts";
-import { handleMcp } from "./routes/mcp.ts";
-import { handleScan, type ScanDeps } from "./routes/scan.ts";
-import { handleTokenRoutes } from "./routes/tokens.ts";
-import { handleApiV1 } from "./routes/v1.ts";
 import { handleWhatsNewRoutes } from "./routes/whats-new.ts";
 import { createOcrClient, type OcrClient } from "./scan/ocr-client.ts";
-import { createDraftStore, type DraftStore } from "./scan/store.ts";
+import { createDraftStore } from "./scan/store.ts";
 import type { SyncService } from "./sync/service.ts";
 import { createCatalog } from "./whats-new/catalog.ts";
 
@@ -45,7 +40,6 @@ const CSP = buildCsp({
 });
 
 export type AppOptions = {
-  source: TaskSource;
   db: Db;
   /** Public origin, for mail links and the Secure cookie flag. Default http://localhost. */
   origin?: string;
@@ -57,8 +51,6 @@ export type AppOptions = {
   publicDir?: string;
   /** Reads a page photo. Default: the service at OCR_URL (a 503 when it is not set). Tests pass a fake. */
   ocr?: OcrClient;
-  /** Scan drafts, in memory. Tests may pass their own. */
-  drafts?: DraftStore;
   /** Pushes task entries to Nextcloud. Leave out to keep every entry local. */
   sync?: SyncService;
   /** The folder the page photos (JPEG files) are kept in. Leave out to keep none: the upload route then answers 503. */
@@ -86,7 +78,7 @@ function redirect(res: http.ServerResponse, location: string): void {
   res.end();
 }
 
-/** An unsafe request from a page of another site carries a foreign Origin. Refuse it unless it is a bearer call. */
+/** An unsafe request from a page of another site carries a foreign Origin. Refuse it. */
 function foreignOrigin(req: http.IncomingMessage, publicOrigin: string): boolean {
   const header = req.headers.origin;
   if (typeof header !== "string") return false;
@@ -109,7 +101,6 @@ export function createApp(options: AppOptions): http.RequestListener {
   const origin = options.origin ?? "http://localhost";
   const ocr = options.ocr ?? createOcrClient(process.env.OCR_URL);
   const now = options.now ?? Date.now;
-  const scan: ScanDeps = { ocr, drafts: options.drafts ?? createDraftStore({ now: options.now }), now };
   const logScan: LogScanDeps = { ocr, drafts: createDraftStore({ now: options.now, max: MIGRATE_MAX_PAGES }), now };
   const accounts = createAccounts({
     db: options.db,
@@ -143,15 +134,12 @@ export function createApp(options: AppOptions): http.RequestListener {
       const who = await accounts.authenticate(req);
 
       // A cross-site form or fetch can carry the cookie but not a matching Origin.
-      if (!read && who.kind !== "agent" && foreignOrigin(req, origin)) throw new HttpError(403, "cross-site request refused");
+      if (!read && foreignOrigin(req, origin)) throw new HttpError(403, "cross-site request refused");
 
-      const ctx: RouteContext = { req, res, url, pathname, method, accounts, source: options.source, sync: options.sync ?? null, whatsNew, who };
+      const ctx: RouteContext = { req, res, url, pathname, method, accounts, sync: options.sync ?? null, whatsNew, who };
 
       if (await handleAuthRoutes(ctx)) return;
-      if (await handleTokenRoutes(ctx)) return;
       if (await handleWhatsNewRoutes(ctx)) return;
-      if (await handleApiV1(ctx)) return;
-      if (await handleScan(ctx, scan)) return;
       if (await handleLogScan(ctx, logScan)) return;
       if (await handleEntryRoutes(ctx)) return;
       if (await handlePagePhotos(ctx, options.photoDir)) return;
@@ -159,7 +147,6 @@ export function createApp(options: AppOptions): http.RequestListener {
       if (await handleNotebookRoutes(ctx)) return;
       if (handlePageIndex(ctx)) return;
       if (handleJournalRoutes(ctx)) return;
-      if (await handleMcp(ctx)) return;
 
       if (pathname.startsWith("/api/")) return sendJson(res, 404, { error: "not found" });
 
@@ -186,7 +173,8 @@ export function createApp(options: AppOptions): http.RequestListener {
       }
 
       if (await serve(req, res, pathname)) return;
-      sendJson(res, 405, { error: "method not allowed" }, { allow: "GET, HEAD" });
+      // A GET for a missing file was answered by serve. Any other method on an unknown path is a 404 too.
+      sendJson(res, 404, { error: "not found" });
     } catch (error) {
       sendError(res, error);
     }

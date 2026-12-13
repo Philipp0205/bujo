@@ -4,7 +4,6 @@ import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 import { DatabaseSync } from "node:sqlite";
-import { demoSource } from "../src/caldav/source.ts";
 import { PUBLIC_DIR } from "../src/app.ts";
 import { openDb } from "../src/db.ts";
 import { createCatalog } from "../src/whats-new/catalog.ts";
@@ -85,7 +84,7 @@ test("the shipped whats-new.json passes the kit's rules, newest first, with uniq
 });
 
 test("sign-up writes the newest catalog id onto the new account", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const signed = await signUp(base);
     const latest = createCatalog(PUBLIC_DIR).latestId();
     assert.ok(latest);
@@ -100,7 +99,7 @@ test("sign-up with an empty catalog leaves the seen id empty", async () => {
   const dir = fs.mkdtempSync("/tmp/opencode/bujo-wn-empty-");
   fs.cpSync(path.join(PUBLIC_DIR, "app-kit"), path.join(dir, "app-kit"), { recursive: true });
   fs.writeFileSync(path.join(dir, "whats-new.json"), "[]");
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     await signUp(base);
     const row = db.prepare("SELECT whats_new_seen AS seen FROM users").get() as { seen: string | null };
     assert.equal(row.seen, null);
@@ -108,7 +107,7 @@ test("sign-up with an empty catalog leaves the seen id empty", async () => {
 });
 
 test("the seen API is session only, validates the id, and stores it per account", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await api(base, "GET", "/api/whats-new/seen")).status, 401);
     assert.equal((await api(base, "PUT", "/api/whats-new/seen", { body: { id: "a" } })).status, 401);
     const { headers } = await signUp(base);
@@ -123,16 +122,6 @@ test("the seen API is session only, validates the id, and stores it per account"
     }
     assert.equal((await api(base, "GET", "/api/whats-new/seen", { headers })).json.seen, "2026-11-21-old");
     assert.equal((await api(base, "POST", "/api/whats-new/seen", { body: { id: "a" }, headers })).status, 405);
-  });
-});
-
-test("the seen API refuses an agent token", async () => {
-  await withApp(demoSource(), async ({ base }) => {
-    const signed = await signUp(base);
-    const made = await api(base, "POST", "/api/tokens", { body: { name: "bot", scope: "write" }, headers: signed.headers });
-    const bearer = { authorization: `Bearer ${made.json.token}` };
-    assert.equal((await api(base, "GET", "/api/whats-new/seen", { headers: bearer })).status, 403);
-    assert.equal((await api(base, "PUT", "/api/whats-new/seen", { body: { id: "a" }, headers: bearer })).status, 403);
   });
 });
 

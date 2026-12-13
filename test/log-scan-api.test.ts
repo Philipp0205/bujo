@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { loadCalDavConfig } from "../src/caldav/config.ts";
 import { openDb, type Db } from "../src/db.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { createSyncService } from "../src/sync/service.ts";
 import { LIST_PATHS, SYNC_SETTINGS, startFakeCalDav, syncEnv } from "./fake-caldav.ts";
 import { line, startFakeOcr, type FakeOcr } from "./fake-ocr.ts";
-import { api, makeToken, signUp, withApp, type Signed } from "./helpers.ts";
+import { api, signUp, withApp, type Signed } from "./helpers.ts";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -21,7 +20,7 @@ type Ctx = { base: string; ocr: FakeOcr; signed: Signed; db: Db };
 async function withLogScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       await fn({ base, ocr, signed: await signUp(base), db });
     }, { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
   } finally {
@@ -75,8 +74,6 @@ test("POST /api/log/scan: needs a browser session, a photo type, and a working O
     ocr.setLines(PAGE);
     assert.equal((await scan(base, {})).status, 401);
     assert.equal((await scan(base, { cookie: "bujo_session=nope" })).status, 401);
-    const token = (await makeToken(base, signed, "write")).token;
-    assert.equal((await scan(base, { authorization: `Bearer ${token}` })).status, 403, "a token is not a browser session");
     assert.equal((await scan(base, signed.headers, "", Buffer.from("x"), "text/plain")).status, 415);
     assert.equal((await scan(base, signed.headers, "", Buffer.alloc(0))).status, 400);
     assert.equal((await api(base, "GET", "/api/log/scan", { headers: signed.headers })).status, 405);
@@ -288,7 +285,7 @@ test("rescan: an update queues a sync push like a create does", async () => {
   const db = openDb(":memory:");
   const service = createSyncService({ db, caldav: loadCalDavConfig(syncEnv(fake))!, sync: { ...SYNC_SETTINGS }, log: () => undefined });
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       const ctx: Ctx = { base, ocr, signed, db };
       const first = await scanLines(ctx, [line("none", "20.11.2026"), line("•", "Brot kaufen")]);
@@ -318,7 +315,7 @@ test("apply: a paper line without * keeps a remote PRIORITY, and only an explici
   const box = LIST_PATHS["bujo-test"];
   const remote = () => fake.names(box).map((name) => fake.read(box, name)!).join("\n");
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       const ctx: Ctx = { base, ocr, signed, db };
       const made = await api(base, "POST", "/api/entries", { body: { date: DAY, type: "task", title: "Brot kaufen", important: true }, headers: signed.headers });

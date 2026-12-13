@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb } from "../src/db.ts";
 import { createCollectionStore } from "../src/log/collections.ts";
 import { createEntryStore } from "../src/log/store.ts";
@@ -31,7 +30,7 @@ async function addTask(base: string, signed: Signed, title: string, extra: Recor
 }
 
 test("a free-form note is made without a scan: several lines, kept as written, listed with the other free notes", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const body = "# Ideas\n\n- first line\n- second line\n\nlast line";
     const made = await addTask(base, signed, "Ideas", { type: "note", body });
@@ -48,7 +47,7 @@ test("a free-form note is made without a scan: several lines, kept as written, l
 });
 
 test("a collection is created, named once, listed with its count and refused when the name is empty", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await makeCollection(base, signed, "  books   to read ");
     const again = await api(base, "POST", "/api/collections", { headers: signed.headers, body: { name: "Books to READ" } });
@@ -64,7 +63,7 @@ test("a collection is created, named once, listed with its count and refused whe
 });
 
 test("entries on a collection stay out of the day lists and are ordered on their own page", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await makeCollection(base, signed, "books to read");
     await addTask(base, signed, "on the log");
@@ -83,7 +82,7 @@ test("entries on a collection stay out of the day lists and are ordered on their
 });
 
 test("a task is moved onto a collection and back, with the same id and its done toggle", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await makeCollection(base, signed, "books to read");
     const task = await addTask(base, signed, "Moby Dick");
@@ -108,7 +107,7 @@ test("a task is moved onto a collection and back, with the same id and its done 
 });
 
 test("an unknown, foreign or malformed collection is refused", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const missing = "3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b";
     const body = { date: DAY, type: "task", title: "x" };
@@ -123,7 +122,7 @@ test("an unknown, foreign or malformed collection is refused", async () => {
 // --- Rename and delete: local only. ---
 
 test("a collection is renamed: listed under the new name, a case-only change is fine, a clash or a bad name is refused", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await makeCollection(base, signed, "books");
     await makeCollection(base, signed, "films");
@@ -146,7 +145,7 @@ test("a collection is renamed: listed under the new name, a case-only change is 
 });
 
 test("another user's collection can be neither renamed nor deleted (the store is scoped to one user)", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const mine = await signUp(base);
     const id = await makeCollection(base, mine, "mine");
     const store = createCollectionStore(db);
@@ -157,7 +156,7 @@ test("another user's collection can be neither renamed nor deleted (the store is
 });
 
 test("deleting a collection deletes its entries too: none goes back to a day", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await makeCollection(base, signed, "books");
     await addTask(base, signed, "already here");
@@ -178,7 +177,7 @@ test("deleting a collection deletes its entries too: none goes back to a day", a
 });
 
 test("an empty collection can be deleted", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const id = await makeCollection(base, signed, "empty");
     assert.equal((await api(base, "DELETE", `/api/collections/${id}`, { headers: signed.headers })).status, 200);

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
-import { demoSource } from "../src/caldav/source.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr, type FakeOcr } from "./fake-ocr.ts";
 import { api, signUp, withApp, type Signed, type TestApp } from "./helpers.ts";
@@ -99,7 +98,7 @@ const TODAY = "2026-11-25";
 async function withLogScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async (app) => fn({ app, ocr, signed: await signUp(app.base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
+    await withApp(async (app) => fn({ app, ocr, signed: await signUp(app.base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
   } finally {
     await ocr.close();
   }

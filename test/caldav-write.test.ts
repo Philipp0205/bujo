@@ -1,24 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CalDavClient } from "../src/caldav/client.ts";
-import { loadCalDavConfig } from "../src/caldav/config.ts";
+import { CalDavClient, CalDavError } from "../src/caldav/client.ts";
 import { buildNewTodo, editTodo, escapeText, foldLine, parseVTodos } from "../src/caldav/ics.ts";
-import { caldavSource, demoSource, TaskConflictError, TaskNotFoundError, UnknownListError } from "../src/caldav/source.ts";
-import { fakeEnv, LIST_PATHS, PASSWORD, startFakeCalDav, USER, type FakeCalDav } from "./fake-caldav.ts";
+import { LIST_PATHS, PASSWORD, startFakeCalDav, USER } from "./fake-caldav.ts";
 
 const NOW = Date.UTC(2026, 10, 20, 12, 30, 45);
-
-async function withSource(fn: (fake: FakeCalDav, source: ReturnType<typeof caldavSource>) => Promise<void>) {
-  const fake = await startFakeCalDav();
-  try {
-    const config = loadCalDavConfig(fakeEnv(fake))!;
-    const client = new CalDavClient({ base: fake.base, user: USER, password: PASSWORD });
-    let n = 0;
-    await fn(fake, caldavSource(config, client, { now: () => NOW, uuid: () => `new-uid-${++n}` }));
-  } finally {
-    await fake.close();
-  }
-}
 
 const unfolded = (ics: string) => ics.replace(/\r\n[ \t]/g, "");
 
@@ -142,167 +128,57 @@ test("buildNewTodo cancel writes STATUS:CANCELLED, and editTodo cancel turns a f
   assert.equal(editTodo(cancelled.ics, "c-2", { cancel: true }, NOW + 2000).changed, false);
 });
 
-test("create PUTs <list>/<uid>.ics with If-None-Match: * and returns the read-back task", async () => {
-  await withSource(async (fake, source) => {
-    const task = await source.create("Aufgaben", {
-      summary: "Zahnarzt, Kontrolle; später",
-      description: "Bitte Karte mitnehmen,\nund Röntgenbilder",
-      due: "2026-12-03",
-      priority: 5,
-      categories: ["Gesundheit", "Büro, intern"],
-    });
+test("the client PUTs a new object with If-None-Match: * and cannot overwrite one that exists", async () => {
+  const fake = await startFakeCalDav();
+  try {
+    const client = new CalDavClient({ base: fake.base, user: USER, password: PASSWORD });
+    const ics = buildNewTodo({ uid: "new-uid-1", summary: "Zahnarzt, Kontrolle; später" }, NOW);
+    await client.putNew(LIST_PATHS.Aufgaben, "new-uid-1", ics);
     const put = fake.requests.find((request) => request.method === "PUT")!;
     assert.equal(put.url, `${LIST_PATHS.Aufgaben}new-uid-1.ics`);
     assert.equal(put.ifNoneMatch, "*");
     assert.equal(put.ifMatch, undefined);
-    assert.ok(put.body.includes("DUE;VALUE=DATE:20261203"));
-    assert.ok(!/DTSTART/.test(put.body));
-    // Read back after the write: a GET follows the PUT.
-    const putIndex = fake.requests.indexOf(put);
-    assert.equal(fake.requests[putIndex + 1].method, "GET");
-    assert.equal(task.uid, "new-uid-1");
-    assert.equal(task.list, "Aufgaben");
-    assert.equal(task.summary, "Zahnarzt, Kontrolle; später");
-    assert.equal(task.description, "Bitte Karte mitnehmen,\nund Röntgenbilder");
-    assert.deepEqual(task.categories, ["Gesundheit", "Büro, intern"]);
-    assert.equal(task.priority, 5);
-    assert.equal(task.due?.date, "2026-12-03");
-    assert.equal(task.status, "NEEDS-ACTION");
-    assert.ok(task.etag);
-    assert.ok((await source.load()).some((item) => item.uid === "new-uid-1"));
-  });
+    // The fixture file is gutachten.ics, so this uid names an existing resource: 412.
+    await assert.rejects(client.putNew(LIST_PATHS.Aufgaben, "gutachten", ics), (error: unknown) => error instanceof CalDavError && error.status === 412);
+    assert.ok(!fake.read(LIST_PATHS.Aufgaben, "gutachten.ics")!.includes("Zahnarzt, Kontrolle"));
+  } finally {
+    await fake.close();
+  }
 });
 
-test("update changes only the edited props of a real fixture and keeps VALARM, RELATED-TO, X- and DTSTART", async () => {
-  await withSource(async (fake, source) => {
-    const before = fake.read(LIST_PATHS.Aufgaben, "process.ics")!;
-    const task = await source.update("Aufgaben", "fx-process", { summary: "Umzug planen, Etappe 2", priority: 1 });
+test("a PUT of a changed object carries If-Match, and a stale ETag is a 412 that overwrites nothing", async () => {
+  const fake = await startFakeCalDav();
+  try {
+    const client = new CalDavClient({ base: fake.base, user: USER, password: PASSWORD });
+    const href = `${LIST_PATHS.Aufgaben}termin.ics`;
+    const current = await client.getResource(href);
+    const edited = editTodo(current.text, "fx-termin", { summary: "Zahnarzt anrufen, morgen" }, NOW);
+    await client.putExisting(href, edited.ics, current.etag!);
     const put = fake.requests.find((request) => request.method === "PUT")!;
-    assert.equal(put.url, `${LIST_PATHS.Aufgaben}process.ics`);
-    assert.match(put.ifMatch ?? "", /^"etag-\d+"$/);
+    assert.equal(put.ifMatch, current.etag);
     assert.equal(put.ifNoneMatch, undefined);
-    const after = fake.read(LIST_PATHS.Aufgaben, "process.ics")!;
-    for (const kept of ["RELATED-TO:fx-done", "X-CUSTOM-FLAG;X-PARAM=1:keep me", "DTSTART;TZID=Europe/Berlin:20261120T090000", "BEGIN:VALARM", "TRIGGER:-PT15M", "STATUS:IN-PROCESS", "PERCENT-COMPLETE:40"]) {
-      assert.ok(after.includes(kept), `lost ${kept}`);
-      assert.ok(before.includes(kept));
-    }
-    assert.equal(task.summary, "Umzug planen, Etappe 2");
-    assert.equal(task.priority, 1);
-    assert.equal(task.status, "IN-PROCESS");
-    assert.ok(task.unknownProps.includes("RELATED-TO:fx-done"));
-  });
-});
-
-test("update keeps an untouched TZID DUE as it was, and a new date writes a DATE value", async () => {
-  await withSource(async (fake, source) => {
-    await source.update("Aufgaben", "fx-termin", { summary: "Zahnarzt anrufen, morgen" });
-    assert.ok(fake.read(LIST_PATHS.Aufgaben, "termin.ics")!.includes("DUE;TZID=Europe/Berlin:20261124T093000"));
-    const moved = await source.update("Aufgaben", "fx-termin", { due: "2026-11-30" });
-    assert.ok(fake.read(LIST_PATHS.Aufgaben, "termin.ics")!.includes("DUE;VALUE=DATE:20261130"));
-    assert.equal(moved.due?.date, "2026-11-30");
-    assert.equal(moved.due?.allDay, true);
-  });
-});
-
-test("update with no change sends no PUT", async () => {
-  await withSource(async (fake, source) => {
-    const task = await source.update("Aufgaben", "fx-termin", { priority: 5 });
-    assert.equal(task.uid, "fx-termin");
-    assert.ok(!fake.requests.some((request) => request.method === "PUT"));
-  });
-});
-
-test("complete sets STATUS:COMPLETED, a UTC COMPLETED stamp and PERCENT-COMPLETE:100", async () => {
-  await withSource(async (fake, source) => {
-    const task = await source.update("Arbeit", "fx-bericht", { complete: true });
-    assert.equal(task.status, "COMPLETED");
-    assert.equal(task.completed, "20261120T123045Z");
-    assert.equal(task.percentComplete, 100);
-    const stored = fake.read(LIST_PATHS.Arbeit, "bericht.ics")!;
-    assert.ok(stored.includes("STATUS:COMPLETED"));
-    assert.ok(!stored.includes("NEEDS-ACTION"));
-    assert.equal(stored.match(/^STATUS:/gm)?.length, 1);
-    assert.ok(stored.includes("DUE;VALUE=DATE:20261130"));
-  });
-});
-
-test("a task that changed meanwhile is a conflict: the PUT gets 412 and nothing is overwritten", async () => {
-  const fake = await startFakeCalDav();
-  try {
-    const config = loadCalDavConfig(fakeEnv(fake))!;
-    // Another client changes the object between our GET and our PUT.
-    const racing = new CalDavClient({
-      base: fake.base,
-      user: USER,
-      password: PASSWORD,
-      fetch: async (input, init) => {
-        const response = await fetch(input, init);
-        if (init?.method === "GET") fake.touch(LIST_PATHS.Aufgaben, "termin.ics", fake.read(LIST_PATHS.Aufgaben, "termin.ics")!.replace("Zahnarzt anrufen", "Zahnarzt, von jemand anderem"));
-        return response;
-      },
-    });
-    const source = caldavSource(config, racing, { now: () => NOW });
-    await assert.rejects(source.update("Aufgaben", "fx-termin", { priority: 1 }), TaskConflictError);
-    const stored = fake.read(LIST_PATHS.Aufgaben, "termin.ics")!;
-    assert.ok(stored.includes("von jemand anderem"));
-    assert.ok(!stored.includes("PRIORITY:1"));
+    // The same ETag is now stale.
+    await assert.rejects(client.putExisting(href, edited.ics.replace("morgen", "übermorgen"), current.etag!), (error: unknown) => error instanceof CalDavError && error.status === 412);
+    assert.ok(!fake.read(LIST_PATHS.Aufgaben, "termin.ics")!.includes("übermorgen"));
   } finally {
     await fake.close();
   }
 });
 
-test("create refuses to overwrite: a UID that exists answers 412, which is a conflict", async () => {
+test("the client refuses a PUT without an ETag, and a write session never sends DELETE or anything but PUT after reads", async () => {
   const fake = await startFakeCalDav();
   try {
-    // The fixture file is gutachten.ics, so this uuid names an existing resource.
-    const source = caldavSource(loadCalDavConfig(fakeEnv(fake))!, undefined, { uuid: () => "gutachten" });
-    await assert.rejects(source.create("Aufgaben", { summary: "Doppelt" }), TaskConflictError);
-    assert.ok(!fake.read(LIST_PATHS.Aufgaben, "gutachten.ics")!.includes("Doppelt"));
-  } finally {
-    await fake.close();
-  }
-});
-
-test("unknown list and unknown uid are typed errors, and nothing is written", async () => {
-  await withSource(async (fake, source) => {
-    await assert.rejects(source.create("Nope", { summary: "x" }), UnknownListError);
-    await assert.rejects(source.update("Aufgaben", "does-not-exist", { summary: "x" }), TaskNotFoundError);
-    assert.equal(await source.get("Aufgaben", "does-not-exist"), undefined);
-    assert.ok(!fake.requests.some((request) => request.method === "PUT"));
-  });
-});
-
-test("the CalDAV client refuses a PUT without an ETag and the fake never sees DELETE across a full write session", async () => {
-  await withSource(async (fake, source) => {
-    const created = await source.create("Aufgaben", { summary: "Ein, zwei; drei" });
-    await source.update("Aufgaben", created.uid, { summary: "Vier", categories: ["a"] });
-    await source.update("Aufgaben", created.uid, { complete: true });
+    const client = new CalDavClient({ base: fake.base, user: USER, password: PASSWORD });
+    const href = `${LIST_PATHS.Arbeit}bericht.ics`;
+    const current = await client.getResource(href);
+    await client.putExisting(href, editTodo(current.text, "fx-bericht", { complete: true }, NOW).ics, current.etag!);
     const methods = new Set(fake.requests.map((request) => request.method));
-    assert.ok(methods.has("PUT"));
-    for (const forbidden of ["DELETE", "PROPPATCH", "POST", "MKCALENDAR", "MKCOL", "MOVE", "COPY"]) {
-      assert.ok(!methods.has(forbidden), `${forbidden} reached the server`);
-    }
-    // Every PUT carried a precondition.
-    for (const request of fake.requests.filter((item) => item.method === "PUT")) {
-      assert.ok(request.ifMatch !== undefined || request.ifNoneMatch === "*");
-    }
-  });
-  const client = new CalDavClient({ base: "http://127.0.0.1:1", user: USER, password: PASSWORD });
-  await assert.rejects(client.putExisting("/x/y.ics", "BEGIN:VCALENDAR", ""), /ETag/);
+    assert.deepEqual([...methods].sort(), ["GET", "PUT"]);
+    for (const request of fake.requests.filter((item) => item.method === "PUT")) assert.ok(request.ifMatch !== undefined || request.ifNoneMatch === "*");
+  } finally {
+    await fake.close();
+  }
+  const offline = new CalDavClient({ base: "http://127.0.0.1:1", user: USER, password: PASSWORD });
+  await assert.rejects(offline.putExisting("/x/y.ics", "BEGIN:VCALENDAR", ""), /ETag/);
 });
 
-test("demo source writes in memory, with the same rules, and never leaves the process", async () => {
-  let n = 0;
-  const source = demoSource({ now: () => NOW, uuid: () => `demo-new-${++n}` });
-  const created = await source.create("Arbeit", { summary: "Bericht, fertig; prüfen", due: "2026-12-05", categories: ["Büro"] });
-  assert.equal(created.uid, "demo-new-1");
-  assert.equal(created.summary, "Bericht, fertig; prüfen");
-  const updated = await source.update("Aufgaben", "demo-3", { summary: "Geschenke kaufen" });
-  assert.equal(updated.due?.tzid, "Europe/Berlin", "an untouched TZID due stays");
-  assert.notEqual(updated.etag, created.etag);
-  const done = await source.update("Aufgaben", "demo-2", { complete: true });
-  assert.equal(done.status, "COMPLETED");
-  assert.equal((await source.load()).length, 10);
-  // A second demo source starts fresh.
-  assert.equal((await demoSource().load()).length, 9);
-});

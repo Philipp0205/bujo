@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { CONTINUE_WITHIN_DAYS, continuedDay } from "../src/log/scan/continue.ts";
 import { fixedReader } from "../src/log/scan/plan.ts";
 import type { ScanEntry } from "../src/log/types.ts";
@@ -49,7 +48,7 @@ type Ctx = { base: string; ocr: FakeOcr; signed: Signed };
 async function withScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base }) => fn({ base, ocr, signed: await signUp(base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
+    await withApp(async ({ base }) => fn({ base, ocr, signed: await signUp(base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
   } finally {
     await ocr.close();
   }

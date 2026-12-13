@@ -3,7 +3,6 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { CalDavClient } from "../src/caldav/client.ts";
 import { loadCalDavConfig } from "../src/caldav/config.ts";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb, type Db } from "../src/db.ts";
 import { createEntryStore } from "../src/log/store.ts";
 import type { Entry, NewEntry } from "../src/log/types.ts";
@@ -476,9 +475,7 @@ async function withSyncedApp(fn: (ctx: ApiCtx) => Promise<void>, wire = true): P
   const caldav = loadCalDavConfig(syncEnv(fake))!;
   const service = createSyncService({ db, caldav, sync: { ...SYNC_SETTINGS }, log: () => undefined });
   try {
-    await withApp(
-      demoSource(),
-      async ({ base }) => {
+    await withApp(async ({ base }) => {
         const signed = await signUp(base);
         await fn({ base, headers: signed.headers, fake, service });
         await service.idle();

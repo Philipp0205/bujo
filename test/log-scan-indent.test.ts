@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { buildLogDraft, startReview } from "../src/log/scan/draft.ts";
 import { parsePage, type PageLine } from "../src/log/scan/parse.ts";
 import { fixedReader } from "../src/log/scan/plan.ts";
@@ -95,7 +94,7 @@ type Ctx = { base: string; ocr: FakeOcr; signed: Signed };
 async function withScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base }) => fn({ base, ocr, signed: await signUp(base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
+    await withApp(async ({ base }) => fn({ base, ocr, signed: await signUp(base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
   } finally {
     await ocr.close();
   }

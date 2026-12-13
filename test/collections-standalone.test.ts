@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { api, signUp, withApp } from "./helpers.ts";
 
 const DAY = "2026-11-28";
@@ -28,7 +27,7 @@ async function titles(base: string, headers: Headers, query: string): Promise<st
 }
 
 test("a free note is off the day list and in the notes list; a dash note stays on the day", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     await note(base, headers, "Garden", { body: "# Garden\n- beds" });
     await note(base, headers, "short");
@@ -38,7 +37,7 @@ test("a free note is off the day list and in the notes list; a dash note stays o
 });
 
 test("an older free note (an entry with a body on a day) is detached on read: no rewrite of the row is needed", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const { headers } = await signUp(base);
     const old = await note(base, headers, "Old note", { body: "text" });
     const before = db.prepare("SELECT date, updated_at FROM entries WHERE id = ?").get(old.id);
@@ -48,7 +47,7 @@ test("an older free note (an entry with a body on a day) is detached on read: no
 });
 
 test("deleting a free note removes it and its photo from every list, and the day is unchanged", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const { headers } = await signUp(base);
     const kept = await note(base, headers, "short");
     const made = await note(base, headers, "Garden", { body: "text" });
@@ -68,7 +67,7 @@ test("deleting a free note removes it and its photo from every list, and the day
 test("deleting a collection removes its entries, page photo rows and files, and its index listing", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bujo-standalone-"));
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       const { headers } = await signUp(base);
       const made = await api(base, "POST", "/api/collections", { headers, body: { name: "Books", paperPage: 14 } });
       const id: string = made.json.collection.id;
@@ -93,7 +92,7 @@ test("deleting a collection removes its entries, page photo rows and files, and 
 });
 
 test("add to index: a page number lists the collection in /api/index, clearing it removes the listing", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id: string = (await api(base, "POST", "/api/collections", { headers, body: { name: "Books" } })).json.collection.id;
     assert.deepEqual((await api(base, "GET", "/api/index", { headers })).json.pages, [], "no number, not listed");

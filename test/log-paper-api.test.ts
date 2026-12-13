@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr } from "./fake-ocr.ts";
 import { api, signUp, withApp } from "./helpers.ts";
@@ -11,7 +10,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
 test("create answers onPaper false, and list, get-by-list and patch carry it; no scan columns leak", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const created = await api(base, "POST", "/api/entries", { body: NEW, headers });
     assert.equal(created.status, 201);
@@ -30,7 +29,7 @@ test("create answers onPaper false, and list, get-by-list and patch carry it; no
 });
 
 test("POST /:id/written puts the entry on paper without an edit; an app edit after it takes it off; written again puts it back", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const { headers } = await signUp(base);
     const id = (await api(base, "POST", "/api/entries", { body: { ...NEW, tags: ["Haushalt"], time: "10:00" }, headers })).json.entry.id;
     const row = () => db.prepare("SELECT updated_at, sync FROM entries WHERE id = ?").get(id) as { updated_at: number; sync: string };
@@ -58,7 +57,7 @@ test("POST /:id/written puts the entry on paper without an edit; an app edit aft
 });
 
 test("POST /:id/written: 404 for an unknown or foreign entry, 405 for other methods, 401 without a session", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await api(base, "POST", "/api/entries/x/written")).status, 401);
     const { headers } = await signUp(base);
     assert.equal((await api(base, "POST", "/api/entries/nope/written", { headers })).status, 404);
@@ -69,7 +68,7 @@ test("POST /:id/written: 404 for an unknown or foreign entry, 405 for other meth
 });
 
 test("GET ?onPaper=0 lists only the entries not on paper in the range; other values are a 400; no flag lists all", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const make = async (title: string, date = DAY) => (await api(base, "POST", "/api/entries", { body: { ...NEW, title, date }, headers })).json.entry.id;
     const done = await make("schon drauf");
@@ -88,7 +87,7 @@ test("GET ?onPaper=0 lists only the entries not on paper in the range; other val
 });
 
 test("GET ?onPaper=0 leaves out done entries (the x needs no copy onto paper); a plain GET still lists them", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const make = async (title: string, type: string) => (await api(base, "POST", "/api/entries", { body: { ...NEW, title, type }, headers })).json.entry.id;
     await make("offen", "task");
@@ -110,7 +109,7 @@ test("GET ?onPaper=0 leaves out done entries (the x needs no copy onto paper); a
 });
 
 test("GET ?onPaper=0 still lists old unwritten rows when the range reaches them: the 14 day window is the client's, the API contract is unchanged", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     for (const [title, date] of [["uralt", "2026-09-01"], ["frisch", "2026-11-20"]]) {
       await api(base, "POST", "/api/entries", { body: { ...NEW, title, date }, headers });
@@ -125,7 +124,7 @@ test("GET ?onPaper=0 still lists old unwritten rows when the range reaches them:
 test("a scan that matches an app-created entry leaves it on paper, and a later app edit takes it off again", async () => {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const { headers } = await signUp(base);
       const id = (await api(base, "POST", "/api/entries", { body: NEW, headers })).json.entry.id;
       ocr.setLines([line("none", "20.11.2026"), line("•", "Brot kaufen"), line("•", "Milch")]);

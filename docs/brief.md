@@ -79,10 +79,10 @@ Matching a scanned line to an existing VTODO still prefers a stored UID, then a 
 
 ## What carries over
 
-- **Auth.** Full app-kit auth, the single account, recovery code, email via Resend, sessions, and hashed agent tokens created in Settings.
+- **Auth.** Full app-kit auth, the single account, recovery code, email via Resend, and sessions. The signed-in session is the only access.
 - **Scan pipeline / OCR service.** The self-hosted `ocr/` container (`OCR_URL`), in-memory photo upload for OCR, mandatory review before any apply. The OCR service reads each page with a vision LLM only (no local fallback; a failed read is an error and the photo is kept for a retry). Real page photos stay out of git. After an apply the app keeps the shrunk photo of the page as a file in a `page-photos` folder next to the database (on the `/data` volume), linked to the paper page.
-- **CalDAV client.** The existing client and write/read-back discipline, pointed at `bujo-test` until live lists are okayed, and later at events only after the calendar-bot conventions are agreed.
-- **Agent API / MCP.** Versioned `/api/v1` and the streamable-HTTP MCP server, with the same bearer tokens. These need to grow from "tasks in Nextcloud" to "entries in the app DB, plus sync". Scan apply stays a signed-in-session action unless he later changes that. No deletes without a yes.
+- **CalDAV client.** The client and write/read-back discipline that the one-way entry sync uses, pointed at `bujo-test` until live lists are okayed, and later at events only after the calendar-bot conventions are agreed.
+- **No agent API or MCP.** The agent API and MCP are out (removed 2026-12-13: nobody used them, 0 requests in a week). The only access is the signed-in session. Scan apply is a signed-in-session action. No deletes without a yes.
 
 The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the hetzner ops agent, Tailscale as the network layer.
 
@@ -103,7 +103,7 @@ The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 - Free-note scan, editable markdown, save to Obsidian once a mechanism is chosen.
 - Local entry database.
 - CalDAV sync for tasks to `bujo-test`. Live Aufgaben / Arbeit only after a yes. Event writes only after calendar-bot conventions are agreed.
-- Existing auth, OCR service, CalDAV client, and agent API/MCP, extended for the new model.
+- Existing auth, OCR service and CalDAV client, extended for the new model.
 
 **Out**
 
@@ -132,7 +132,7 @@ Done in the "Four tabs" change:
 - Three tabs plus the Scan button, opening on the Inbox with the add field focused.
 - Open, with its age groups and the page, date or Inbox mark on each row.
 - Journal with one switcher row (Daily, Month, Future, Notebook, Search). Collections, notes and the page index live in the Notebook pane. Search is `GET /api/search`.
-- Backlog tab, priority and someday removed from the app. The CalDAV code behind the agent API, the MCP server and the scan match stays, since scan and the agent API still read and write tasks.
+- Backlog tab, priority and someday removed from the app. The CalDAV client stays for the entry sync. The agent API and MCP are gone (see "What carries over").
 - All the cuts below.
 
 ### Cut
@@ -169,7 +169,7 @@ Shape follows Hangry (free-now) and pins **app-kit v0.9.0**. Vendor it with `scr
 
 - `head.html` snippet, `ak-tokens` accent, `ak-sw.js` and `scripts/manifest.mjs`. Skip `ak-view-transitions.css`.
 - Light and dark are required. Dark is the default; light is the warm paper theme, not a bright white system sheet.
-- `server/auth.ts`: full app-kit auth over the local `node:sqlite` store (`users`, `sessions`, `auth_links`), plus hashed agent tokens in that same store.
+- `server/auth.ts`: full app-kit auth over the local `node:sqlite` store (`users`, `sessions`, `auth_links`).
 - Email is mandatory, sent with Resend (`RESEND_API_KEY`, `MAIL_FROM`).
 - This is a single-user app, but it uses full app-kit auth, not Tailscale-only access. Tailscale is how the app is reached, not a substitute for login.
 - Deploy on Hetzner, via the hetzner ops agent.

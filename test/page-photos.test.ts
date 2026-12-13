@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb } from "../src/db.ts";
 import { createPagePhotoStore } from "../src/log/page-photos.ts";
 import { api, signUp, withApp } from "./helpers.ts";
@@ -36,7 +35,7 @@ async function scannedPage(base: string, headers: { cookie: string }, db: import
 test("an upload stores a file in the folder and a row, and GET serves it with private cache headers", async () => {
   const dir = tempDir();
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       const signed = await signUp(base);
       const notebook = await scannedPage(base, signed.headers, db);
       const stored = await post(base, DAY_QUERY, signed.headers);
@@ -60,7 +59,7 @@ test("an upload stores a file in the folder and a row, and GET serves it with pr
 test("another user gets 404 for a photo, and a signed-out request is 401", async () => {
   const dir = tempDir();
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       const signed = await signUp(base);
       db.exec("DROP TRIGGER users_single_user");
       db.prepare("INSERT INTO users (id, name, recovery_hash, created_at) VALUES ('user-2', 'Other', 'h', 1)").run();
@@ -80,7 +79,7 @@ test("another user gets 404 for a photo, and a signed-out request is 401", async
 test("the upload checks the type, the bytes and the size, and the page", async () => {
   const dir = tempDir();
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       assert.equal((await post(base, DAY_QUERY, signed.headers, JPEG, "image/png")).status, 415);
       assert.equal((await post(base, DAY_QUERY, signed.headers, Buffer.from("not an image"))).status, 415);
@@ -99,7 +98,7 @@ test("a rescan keeps the old photo and the new one, newest first in the notebook
   const dir = tempDir();
   let clock = 1000;
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       const signed = await signUp(base);
       const notebook = await scannedPage(base, signed.headers, db);
       const first = (await (await post(base, DAY_QUERY, signed.headers)).json()).id;
@@ -120,7 +119,7 @@ test("a rescan keeps the old photo and the new one, newest first in the notebook
 test("a collection page keeps photos too, and deleting the collection leaves no row", async () => {
   const dir = tempDir();
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       const signed = await signUp(base);
       const made = await api(base, "POST", "/api/collections", { headers: signed.headers, body: { name: "Books" } });
       const id: string = made.json.collection.id;
@@ -156,7 +155,7 @@ test("deleting a user removes their photo rows, and a row-less file is not serve
 });
 
 test("without a photo folder nothing is kept: POST answers 503 and no file is written", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const before = fs.readdirSync(process.cwd()).sort();
     const refused = await post(base, DAY_QUERY, signed.headers);

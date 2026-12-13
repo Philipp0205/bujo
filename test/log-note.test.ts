@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { loadCalDavConfig } from "../src/caldav/config.ts";
 import { openDb } from "../src/db.ts";
 import { createEntryStore } from "../src/log/store.ts";
@@ -113,7 +112,7 @@ test("opening an older database file adds the body column and keeps its rows", (
 });
 
 test("/api/entries: a free note keeps its markdown, lists it, a PATCH edits it, short notes show body null", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const signed = await signUp(base);
     const headers = signed.headers;
     const created = await api(base, "POST", "/api/entries", { headers, body: { date: DAY, type: "note", title: "Küchengarten", body: "# Küchengarten\n- Beet 2" } });
@@ -139,7 +138,7 @@ test("/api/entries: a free note keeps its markdown, lists it, a PATCH edits it, 
 test("POST /api/log/scan/note: answers a suggestion and writes nothing; a failing OCR and a bad request are refused", async () => {
   const ocr = await startFakeOcr([]);
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       const post = (query: string, headers: Record<string, string>, body: Buffer = PNG, type = "image/png") =>
         fetch(`${base}/api/log/scan/note${query}`, { method: "POST", headers: { "content-type": type, ...headers }, body: new Uint8Array(body) });

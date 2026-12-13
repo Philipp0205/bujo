@@ -1,30 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { createEntryStore } from "../src/log/store.ts";
-import { api, makeToken, signUp, withApp } from "./helpers.ts";
+import { api, signUp, withApp } from "./helpers.ts";
 
 const NEW = { date: "2026-11-20", type: "task", title: "Tasche für Stuttgart packen" };
 const CLIENT_ID = "3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b";
 
 test("/api/entries needs a browser session", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const range = "?from=2026-11-14&to=2026-11-27";
     assert.equal((await api(base, "GET", `/api/entries${range}`)).status, 401);
     assert.equal((await api(base, "POST", "/api/entries", { body: NEW })).status, 401);
     assert.equal((await api(base, "PATCH", "/api/entries/x", { body: { title: "x" } })).status, 401);
     assert.equal((await api(base, "GET", `/api/entries${range}`, { headers: { cookie: "bujo_session=nope" } })).status, 401);
-
-    const signed = await signUp(base);
-    const { token } = await makeToken(base, signed, "write");
-    const bearer = { authorization: `Bearer ${token}` };
-    assert.equal((await api(base, "GET", `/api/entries${range}`, { headers: bearer })).status, 403);
-    assert.equal((await api(base, "POST", "/api/entries", { body: NEW, headers: bearer })).status, 403);
   });
 });
 
 test("POST creates an entry with sync local, at the end of its day", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const first = await api(base, "POST", "/api/entries", { body: { ...NEW, title: "  eins  ", tags: [" Reise ", "work", "reise"] }, headers });
     assert.equal(first.status, 201);
@@ -41,7 +34,7 @@ test("POST creates an entry with sync local, at the end of its day", async () =>
 });
 
 test("POST with a client id twice stores one entry with that id, and the repeat is a 200 no-op", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const body = { ...NEW, id: CLIENT_ID, title: "offline entry" };
     const first = await api(base, "POST", "/api/entries", { body, headers });
@@ -57,7 +50,7 @@ test("POST with a client id twice stores one entry with that id, and the repeat 
 });
 
 test("POST with a bad id is a 400, a missing id still gets a server id, PATCH refuses an id", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     for (const id of ["nope", CLIENT_ID.toUpperCase(), 5, null]) {
       const bad = await api(base, "POST", "/api/entries", { body: { ...NEW, id }, headers });
@@ -72,7 +65,7 @@ test("POST with a bad id is a 400, a missing id still gets a server id, PATCH re
 });
 
 test("POST with an id that another user holds is a 409 and leaves that entry as it was", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const { headers } = await signUp(base);
     // The schema allows one account (a trigger), so a second owner needs the trigger out of this throwaway database.
     db.exec("DROP TRIGGER users_single_user");
@@ -88,7 +81,7 @@ test("POST with an id that another user holds is a 409 and leaves that entry as 
 });
 
 test("POST and PATCH take a horizon: month and future items sit on the last day of the month, and a day item shows in the month range with the same id", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const post = (body: object) => api(base, "POST", "/api/entries", { body, headers });
     const day = await post({ date: "2026-12-15", type: "task", title: "dentist" });
@@ -110,7 +103,7 @@ test("POST and PATCH take a horizon: month and future items sit on the last day 
 });
 
 test("GET lists a date range sorted by date then position", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const add = (date: string, title: string) => api(base, "POST", "/api/entries", { body: { date, type: "note", title }, headers });
     await add("2026-11-21", "c");
@@ -126,7 +119,7 @@ test("GET lists a date range sorted by date then position", async () => {
 });
 
 test("GET ?kind=notes lists every free note of any day, newest first, session only", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     assert.equal((await api(base, "GET", "/api/entries?kind=notes")).status, 401);
     const signed = await signUp(base);
     const { headers } = signed;
@@ -143,13 +136,11 @@ test("GET ?kind=notes lists every free note of any day, newest first, session on
     assert.equal(typeof listed.json.entries[0].hasPhoto, "boolean");
 
     assert.equal((await api(base, "GET", "/api/entries?kind=tasks", { headers })).status, 400);
-    const { token } = await makeToken(base, signed, "read");
-    assert.equal((await api(base, "GET", "/api/entries?kind=notes", { headers: { authorization: `Bearer ${token}` } })).status, 403);
   });
 });
 
 test("GET refuses a missing, bad, reversed or too wide range", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     for (const query of ["", "?from=2026-11-14", "?from=x&to=2026-11-27", "?from=2026-11-27&to=2026-11-14", "?from=2026-01-01&to=2026-07-20"]) {
       const result = await api(base, "GET", `/api/entries${query}`, { headers });
@@ -161,7 +152,7 @@ test("GET refuses a missing, bad, reversed or too wide range", async () => {
 });
 
 test("PATCH edits an entry, 404 for an unknown id, and clients cannot set sync", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const made = (await api(base, "POST", "/api/entries", { body: { ...NEW, tags: ["Reise", "work"], time: "09:00" }, headers })).json.entry;
 
@@ -188,7 +179,7 @@ test("PATCH edits an entry, 404 for an unknown id, and clients cannot set sync",
 });
 
 test("bad input is a 400 with an error message", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const made = (await api(base, "POST", "/api/entries", { body: NEW, headers })).json.entry;
     const badBodies: Array<Record<string, unknown>> = [
@@ -221,7 +212,7 @@ test("bad input is a 400 with an error message", async () => {
 });
 
 test("DELETE removes the entry from the log and answers what is left of its day", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const add = async (title: string) => (await api(base, "POST", "/api/entries", { body: { ...NEW, title }, headers })).json.entry;
     const a = await add("a");
@@ -237,7 +228,7 @@ test("DELETE removes the entry from the log and answers what is left of its day"
 });
 
 test("PATCH indent nests an entry under the one above and clears itself for the first", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const add = async (title: string) => (await api(base, "POST", "/api/entries", { body: { ...NEW, title }, headers })).json.entry;
     const a = await add("a");
@@ -249,7 +240,7 @@ test("PATCH indent nests an entry under the one above and clears itself for the 
 });
 
 test("important is a plain boolean: off by default, set on create or PATCH, and anything else is a 400", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const plain = (await api(base, "POST", "/api/entries", { body: NEW, headers })).json.entry;
     assert.equal(plain.important, false);
@@ -264,7 +255,7 @@ test("important is a plain boolean: off by default, set on create or PATCH, and 
 });
 
 test("agent is a plain boolean on the task family: off by default, kept through done, refused on a note or event, dropped when the type leaves the family", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const plain = (await api(base, "POST", "/api/entries", { body: NEW, headers })).json.entry;
     assert.equal(plain.agent, false);
@@ -290,7 +281,7 @@ test("agent is a plain boolean on the task family: off by default, kept through 
 });
 
 test("a free note keeps its collection kind: set on create, changed and cleared by PATCH, and bad kinds are refused", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const note = { ...NEW, type: "note", title: "Reading list", body: "- Dune" };
     const plain = (await api(base, "POST", "/api/entries", { body: note, headers })).json.entry;
@@ -312,7 +303,7 @@ test("a free note keeps its collection kind: set on create, changed and cleared 
 });
 
 test("a month-task entry keeps its section: set on create, changed and cleared by PATCH, and bad sections are refused", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const task = { date: "2026-11-30", horizon: "month-task", type: "task", title: "Bericht" };
     assert.equal((await api(base, "POST", "/api/entries", { body: task, headers })).json.entry.section, null);
@@ -328,7 +319,7 @@ test("a month-task entry keeps its section: set on create, changed and cleared b
 });
 
 test("the tab pages: /, /open and /journal serve the app and need a session; /backlog is gone", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     for (const path of ["/", "/open", "/journal"]) {
       assert.equal((await api(base, "GET", path)).response.headers.get("location"), "/signin");

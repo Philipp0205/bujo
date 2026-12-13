@@ -4,7 +4,6 @@ import { clientKey } from "../app-kit/client-key.ts";
 import type { Mailer } from "../app-kit/mailer.ts";
 import { createRateLimiter } from "../app-kit/rate-limit.ts";
 import type { Db } from "../db.ts";
-import { findAgentToken, type AgentToken } from "./agent-tokens.ts";
 import { createAuthStore } from "./auth-store.ts";
 
 export const SESSION_COOKIE = "bujo_session";
@@ -25,10 +24,8 @@ export type AccountsOptions = {
   trustProxy?: boolean;
 };
 
-/** Who is calling. A session is a person in the browser, an agent is a bearer token. */
-export type Principal =
-  | { kind: "session"; user: AuthUser; sessionToken: string }
-  | { kind: "agent"; user: AuthUser; token: AgentToken };
+/** Who is calling: a person in the browser, with a session cookie. */
+export type Principal = { kind: "session"; user: AuthUser; sessionToken: string };
 
 /** "none" = no credentials at all. "invalid" = credentials were sent and are not good. */
 export type Authentication = { kind: "none" } | { kind: "invalid" } | Principal;
@@ -81,17 +78,6 @@ export function createAccounts(options: AccountsOptions): Accounts {
     clearCookie: () => `${SESSION_COOKIE}=; ${cookieAttributes()}; Max-Age=0`,
 
     async authenticate(req) {
-      const header = req.headers.authorization;
-      if (header !== undefined) {
-        // A bearer header means agent auth only. A bad token never falls back to the cookie.
-        const match = /^Bearer[ \t]+(\S+)$/i.exec(header);
-        if (!match) return { kind: "invalid" };
-        const token = findAgentToken(options.db, match[1], now());
-        if (!token) return { kind: "invalid" };
-        const user = await store.findUserById(token.userId);
-        if (!user) return { kind: "invalid" };
-        return { kind: "agent", user, token };
-      }
       const sessionToken = readCookie(req, SESSION_COOKIE);
       if (!sessionToken) return { kind: "none" };
       const user = await auth.userForToken(sessionToken);

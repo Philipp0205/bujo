@@ -22,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_entry_traces_entry ON entry_traces(entry_id);
 `;
 
 /**
- * Accounts, sessions, mail links and agent tokens. Every secret is stored as a sha256 hash.
+ * Accounts, sessions and mail links. Every secret is stored as a sha256 hash.
  *
  * bujo is a single-user app: the trigger below refuses a second user row, so two requests
  * (or two processes) that both pass the "no user yet" check cannot both create an account.
@@ -63,19 +63,6 @@ CREATE TABLE IF NOT EXISTS auth_links (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_auth_links_user ON auth_links(user_id, kind);
-
-CREATE TABLE IF NOT EXISTS agent_tokens (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  token_hash TEXT NOT NULL UNIQUE,
-  token_prefix TEXT NOT NULL,
-  scope TEXT NOT NULL CHECK (scope IN ('read', 'write')),
-  created_at INTEGER NOT NULL,
-  last_used_at INTEGER,
-  revoked_at INTEGER
-);
-CREATE INDEX IF NOT EXISTS idx_agent_tokens_user ON agent_tokens(user_id);
 
 CREATE TABLE IF NOT EXISTS entries (
   id TEXT PRIMARY KEY,
@@ -253,8 +240,14 @@ function addMissingColumns(
   }
 }
 
+/** Agent tokens are gone, so their table is dropped on every open. Safe when it never existed or is already gone. */
+function dropRemovedTokens(db: Db): void {
+  db.exec("DROP INDEX IF EXISTS idx_agent_tokens_user; DROP TABLE IF EXISTS agent_tokens;");
+}
+
 /** Brings tables of older databases up to date: the sync columns, body, indent and scan provenance of entries, the seen id of users, the tag list, the trace horizons. */
 function migrate(db: Db): void {
+  dropRemovedTokens(db);
   addMissingColumns(db, "entries", ENTRY_EXTRA_COLUMNS);
   addMissingColumns(db, "users", USER_EXTRA_COLUMNS);
   addMissingColumns(db, "collections", COLLECTION_EXTRA_COLUMNS);

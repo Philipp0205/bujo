@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { api, signUp, withApp } from "./helpers.ts";
 
 const DAY = "2026-11-28";
@@ -26,7 +25,7 @@ function upload(base: string, headers: Headers, query: string): Promise<Response
 }
 
 test("a collection has pages: a new one has page 1 without a number, a page number fills it, and none of it needs a date", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const plain = await made(base, headers, "misc");
     assert.deepEqual(plain.pages, [{ page: 1, number: null }]);
@@ -38,7 +37,7 @@ test("a collection has pages: a new one has page 1 without a number, a page numb
 });
 
 test("adding a page to a blank collection fills its page 1; adding to a used one makes page 2, 3 with their own numbers", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id = (await made(base, headers, "misc")).id;
     const first = await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 12 } });
@@ -61,7 +60,7 @@ test("adding a page to a blank collection fills its page 1; adding to a used one
 test("a collection with entries or a photo is not blank: the next page is a new one", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bujo-pages-"));
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const { headers } = await signUp(base);
       const filled = await made(base, headers, "with entry");
       await api(base, "POST", "/api/entries", { headers, body: { date: DAY, type: "task", title: "x", collectionId: filled.id } });
@@ -77,7 +76,7 @@ test("a collection with entries or a photo is not blank: the next page is a new 
 });
 
 test("the number of a page can be set, changed and cleared; bad numbers and unknown pages are refused", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id = (await made(base, headers, "misc", 3)).id;
     await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 8 } });
@@ -100,7 +99,7 @@ test("the number of a page can be set, changed and cleared; bad numbers and unkn
 });
 
 test("the index lists every numbered page of a collection, each with its page, and drops a cleared one", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id = (await made(base, headers, "misc", 20)).id;
     await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 7 } });
@@ -116,7 +115,7 @@ test("the index lists every numbered page of a collection, each with its page, a
 test("collection photos are not forced to page 1: each page keeps its own, an unknown page is refused, the number follows the page", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bujo-pages-"));
   try {
-    await withApp(demoSource(), async ({ base, db }) => {
+    await withApp(async ({ base, db }) => {
       const { headers } = await signUp(base);
       const id = (await made(base, headers, "misc", 20)).id;
       await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 21 } });
@@ -142,7 +141,7 @@ test("collection photos are not forced to page 1: each page keeps its own, an un
 });
 
 test("a scanned page filed on a collection is a note with a quiet date, and the collection holds it", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id = (await made(base, headers, "misc")).id;
     const entry = await api(base, "POST", "/api/entries", { headers, body: { date: DAY, type: "note", title: "Page", body: "- a\n- b", noteKind: "misc", collectionId: id } });
@@ -156,7 +155,7 @@ test("a scanned page filed on a collection is a note with a quiet date, and the 
 test("the page of a collection lists its kept photos by page, the newest of a page first, and none for a blank one", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bujo-pages-"));
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const { headers } = await signUp(base);
       const id = (await made(base, headers, "scanned", 20)).id;
       const blank = (await made(base, headers, "blank")).id;
@@ -175,7 +174,7 @@ test("the page of a collection lists its kept photos by page, the newest of a pa
 });
 
 test("deleting a collection removes its added pages too", async () => {
-  await withApp(demoSource(), async ({ base, db }) => {
+  await withApp(async ({ base, db }) => {
     const { headers } = await signUp(base);
     const id = (await made(base, headers, "misc", 1)).id;
     await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 2 } });
@@ -186,7 +185,7 @@ test("deleting a collection removes its added pages too", async () => {
 });
 
 test("the highest page of a notebook counts the numbers of added collection pages", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const id = (await made(base, headers, "misc", 5)).id;
     await api(base, "POST", `/api/collections/${id}/pages`, { headers, body: { paperPage: 150 } });

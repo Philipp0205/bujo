@@ -3,7 +3,6 @@ import type { AddressInfo } from "node:net";
 import { stubMailer } from "../src/app-kit/mailer.ts";
 import { createApp, type AppOptions } from "../src/app.ts";
 import { openDb, type Db } from "../src/db.ts";
-import type { TaskSource } from "../src/caldav/source.ts";
 
 export type TestApp = {
   base: string;
@@ -20,15 +19,12 @@ export const looseLimiter = { hit: () => true };
  * No real mail is sent and no real Nextcloud is reached. Pass `db` when something else (the sync service)
  * must share the database.
  */
-export async function startApp(
-  source: TaskSource,
-  options: Partial<Omit<AppOptions, "source">> = {},
-): Promise<TestApp> {
+export async function startApp(options: Partial<AppOptions> = {}): Promise<TestApp> {
   const db = options.db ?? openDb(":memory:");
   const mailer = stubMailer();
   const origin = options.origin ?? "http://localhost";
   const server = http.createServer(
-    createApp({ source, mailer, limiter: looseLimiter, origin, ...options, db }),
+    createApp({ mailer, limiter: looseLimiter, origin, ...options, db }),
   );
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   return {
@@ -44,11 +40,10 @@ export async function startApp(
 }
 
 export async function withApp(
-  source: TaskSource,
   fn: (app: TestApp) => Promise<void>,
-  options: Partial<Omit<AppOptions, "source">> = {},
+  options: Partial<AppOptions> = {},
 ): Promise<void> {
-  const app = await startApp(source, options);
+  const app = await startApp(options);
   try {
     await fn(app);
   } finally {
@@ -80,7 +75,7 @@ export async function signUp(base: string, body: { name?: string; email?: string
   return { cookie, recoveryCode: json.recoveryCode, headers: { cookie } };
 }
 
-/** JSON request helper. Pass headers (a cookie or a bearer) to sign it. */
+/** JSON request helper. Pass headers (a cookie) to sign it. */
 export async function api(
   base: string,
   method: string,
@@ -101,16 +96,4 @@ export async function api(
     json = undefined;
   }
   return { status: response.status, json, response };
-}
-
-/** Makes a token through the session API. */
-export async function makeToken(
-  base: string,
-  signed: Signed,
-  scope: "read" | "write",
-  name = `agent ${scope}`,
-): Promise<{ token: string; id: string }> {
-  const { status, json } = await api(base, "POST", "/api/tokens", { body: { name, scope }, headers: signed.headers });
-  if (status !== 201) throw new Error(`token create answered ${status}`);
-  return { token: json.token as string, id: json.info.id as string };
 }

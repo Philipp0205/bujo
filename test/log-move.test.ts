@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { openDb, type Db } from "../src/db.ts";
 import { updateEntry } from "../src/log/move.ts";
 import { markWritten } from "../src/log/paper.ts";
@@ -117,7 +116,7 @@ test("checkEntryPatch takes a trace beside a change, and refuses a trace alone o
 });
 
 test("PATCH with a trace moves the entry, GET with ?traces=1 lists the trace, a plain GET does not", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const made = await api(base, "POST", "/api/entries", { body: { date: "2026-11-20", type: "task", title: "Quer durch" }, headers });
     const id = made.json.entry.id as string;
@@ -139,7 +138,7 @@ test("PATCH with a trace moves the entry, GET with ?traces=1 lists the trace, a 
 });
 
 test("PATCH refuses a trace alone and a bad trace kind with a 400", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const made = await api(base, "POST", "/api/entries", { body: { date: "2026-11-20", type: "task", title: "Bleibt" }, headers });
     const path = `/api/entries/${made.json.entry.id}`;
@@ -206,7 +205,7 @@ test("a > to the next monthly log is a month-task with a > trace, and a < to a d
 });
 
 test("PATCH files an entry on a collection with a > trace: the trace shows on its day, the entry is off the day list", async () => {
-  await withApp(demoSource(), async ({ base }) => {
+  await withApp(async ({ base }) => {
     const { headers } = await signUp(base);
     const made = await api(base, "POST", "/api/entries", { body: { date: "2026-11-20", type: "task", title: "Ins Regal" }, headers });
     const id = made.json.entry.id as string;

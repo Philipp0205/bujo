@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { demoSource } from "../src/caldav/source.ts";
 import { createOcrClient } from "../src/scan/ocr-client.ts";
 import { line, startFakeOcr } from "./fake-ocr.ts";
 import { api, withApp, signUp } from "./helpers.ts";
@@ -14,7 +13,7 @@ const PNG = Buffer.from(
 async function withScan(lines: ReturnType<typeof line>[], fn: (c: { base: string; headers: Record<string, string> }) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr(lines);
   try {
-    await withApp(demoSource(), async ({ base }) => {
+    await withApp(async ({ base }) => {
       const signed = await signUp(base);
       await fn({ base, headers: signed.headers });
     }, { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
