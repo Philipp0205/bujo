@@ -123,7 +123,6 @@ AppKitSW.setup({
     '/js/plugins/storage.js',
     '/js/plugins/registry.js',
     '/js/plugins/views.js',
-    '/js/plugins/off-page.js',
     '/js/plugins/first-party/theme.js',
     '/js/plugins/first-party/font.js',
     '/js/plugins/first-party/horizon.js',
