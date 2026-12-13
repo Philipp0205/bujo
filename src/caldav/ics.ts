@@ -460,7 +460,7 @@ export class TodoNotFoundError extends Error {
   }
 }
 
-/** Index range of the component (VTODO, VEVENT) with this UID: `begin` is its BEGIN line, `end` its END line. */
+/** Index range of the component (for example VTODO) with this UID: `begin` is its BEGIN line, `end` its END line. */
 function findBlock(all: Logical[], component: string, uid: string): { begin: number; end: number } | null {
   for (let i = 0; i < all.length; i++) {
     if (all[i].text.toUpperCase() !== `BEGIN:${component}`) continue;
@@ -513,7 +513,7 @@ function itemsOf(inner: Logical[]): Item[] {
 }
 
 /**
- * Opens the component (VTODO, VEVENT) with this UID for edits that keep everything else as it was: untouched
+ * Opens the component (for example VTODO) with this UID for edits that keep everything else as it was: untouched
  * lines come back with their original folding, unknown properties and nested components stay where they are.
  * Null when the object has no such component.
  */

@@ -48,12 +48,12 @@
       .sort(function (a, b) { return a.createdAt - b.createdAt; });
   }
 
-  /** Whether an entry of this type has a sync state to show. Notes never go to CalDAV, so they show none. */
+  /** Whether an entry of this type has a sync state to show. Only the task family goes to CalDAV: notes and events show none. */
   function showsSync(type) {
-    return type !== 'note';
+    return type !== 'note' && type !== 'event';
   }
 
-  /** Whether the sync dot shows: only for an entry that is not synced or failed, and never a note. */
+  /** Whether the sync dot shows: only for a task that is not synced or failed, never a note or an event. */
   function showsMark(entry) {
     return showsSync(entry.type) && (entry.sync === 'local' || entry.sync === 'error');
   }

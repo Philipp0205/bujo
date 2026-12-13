@@ -1,26 +1,19 @@
 import { buildNewTodo, parseVTodos, type Priority, type TodoPatch } from "../caldav/ics.ts";
-import { buildNewEvent, eventDifferences, parseVEvents, type EventFields } from "../caldav/vevent.ts";
 import { isDayDated } from "../log/horizon.ts";
 import type { Entry, EntryType } from "../log/types.ts";
 import { mismatchReason } from "./strings.ts";
 
-/** What an entry type becomes in Nextcloud: a VTODO or a VEVENT. */
-export type SyncKind = "todo" | "event";
+/** The entry types that are written as a VTODO. An event and a note have no item: they stay local. */
+const SYNCED_TYPES: readonly EntryType[] = ["task", "done", "migrated", "scheduled", "dropped"];
 
-/** The calendar object each entry type is written as. A note has no item: it stays local. */
-const SYNC_KINDS: Record<EntryType, SyncKind | null> = { task: "todo", done: "todo", migrated: "todo", scheduled: "todo", dropped: "todo", event: "event", note: null };
-
-/** The kind of calendar object an entry type is written as, or null for a type that stays local. Indent (nesting under the entry above) is local on purpose: it never maps to RELATED-TO or DESCRIPTION. */
-export function syncKind(type: EntryType): SyncKind | null {
-  return SYNC_KINDS[type];
+/** "todo" for an entry type that is written as a VTODO, or null for a type that stays local. Indent (nesting under the entry above) is local on purpose: it never maps to RELATED-TO or DESCRIPTION. */
+export function syncKind(type: EntryType): "todo" | null {
+  return SYNCED_TYPES.includes(type) ? "todo" : null;
 }
 
 export function isSyncable(type: EntryType): boolean {
   return syncKind(type) !== null;
 }
-
-/** The category every event written by bujo carries, so it can be found in the calendar. */
-export const EVENT_CATEGORY = "bujo";
 
 /** What the VTODO must say for an entry: the part the read-back checks. */
 export type TodoShape = {
@@ -107,24 +100,4 @@ export function readBackMismatch(text: string, uid: string, shape: TodoShape, un
   if (shape.important ? !high : unflag && high) return mismatchReason("PRIORITY");
   if (todo.categories.some((tag) => tag.toLowerCase() === AGENT_CATEGORY) !== shape.agent) return mismatchReason("CATEGORIES");
   return null;
-}
-
-/** The VEVENT an entry stands for: its id, title, day, optional time, and the categories bujo plus every tag, in order. */
-export function eventFieldsFor(entry: Pick<Entry, "id" | "title" | "date" | "time" | "tags">): EventFields {
-  const tags = entry.tags.map((tag) => tag.trim()).filter((tag) => tag !== "" && tag !== EVENT_CATEGORY);
-  const categories = [EVENT_CATEGORY, ...tags];
-  return { entryId: entry.id, summary: entry.title, date: entry.date, time: entry.time, categories };
-}
-
-/** A whole new VCALENDAR for an event entry. */
-export function newEventFor(fields: EventFields, uid: string, nowMs: number): string {
-  return buildNewEvent({ ...fields, uid }, nowMs);
-}
-
-/** Compares a calendar object read back with what was written. Null when it matches, else the fields that differ. */
-export function eventReadBackMismatch(text: string, uid: string, fields: EventFields): string | null {
-  const event = parseVEvents(text).find((item) => item.uid === uid);
-  if (!event) return mismatchReason("UID");
-  const differences = event.entryId === fields.entryId ? eventDifferences(event, fields) : ["X-BUJO-ID"];
-  return differences.length === 0 ? null : mismatchReason(differences.join(", "));
 }

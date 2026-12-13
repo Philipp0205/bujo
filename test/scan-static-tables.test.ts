@@ -14,6 +14,6 @@ test("the symbol table maps every OCR bullet to its entry type", () => {
 });
 
 test("syncKind of every entry type", () => {
-  const want = { task: "todo", done: "todo", migrated: "todo", scheduled: "todo", dropped: "todo", event: "event", note: null };
+  const want = { task: "todo", done: "todo", migrated: "todo", scheduled: "todo", dropped: "todo", event: null, note: null };
   for (const type of ENTRY_TYPES) assert.equal(syncKind(type), want[type], type);
 });

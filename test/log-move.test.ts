@@ -32,13 +32,21 @@ test("a move keeps the id and takes the last day of the month for a month or fut
   assert.equal(store.list(USER, RANGE).length, 1);
 });
 
-test("a move turns an event into a task in a month lane and leaves the sync link as it was (no second UID)", () => {
+test("a move turns an event into a local task in a month lane, with no remote link", () => {
   const { db, store } = setup();
   const made = store.create(USER, entry({ type: "event", time: "10:00" }), 100);
-  store.setSync(USER, made.id, { sync: "synced", link: { href: "/cal/a.ics", uid: "uid-1", etag: "e1" } });
   const moved = updateEntry(db, USER, made.id, { date: "2026-12-31", horizon: "future", trace: "migrated" }, 200)!;
   assert.equal(moved.type, "task");
-  assert.deepEqual(store.getRemote(USER, made.id), { href: "/cal/a.ics", uid: "uid-1", etag: "e1" });
+  assert.equal(store.getRemote(USER, made.id), undefined);
+  assert.equal(moved.sync, "local");
+});
+
+test("a move leaves the sync link of a task as it was (no second UID)", () => {
+  const { db, store } = setup();
+  const made = store.create(USER, entry({ type: "task" }), 100);
+  store.setSync(USER, made.id, { sync: "synced", link: { href: "/list/a.ics", uid: "uid-1", etag: "e1" } });
+  updateEntry(db, USER, made.id, { date: "2026-12-31", horizon: "future", trace: "migrated" }, 200);
+  assert.deepEqual(store.getRemote(USER, made.id), { href: "/list/a.ics", uid: "uid-1", etag: "e1" });
   const uids = db.prepare("SELECT COUNT(remote_uid) AS n FROM entries WHERE user_id = ?").get(USER) as { n: number };
   assert.equal(uids.n, 1);
 });

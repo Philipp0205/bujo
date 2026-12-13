@@ -111,6 +111,6 @@ test("unknown properties and nested components are kept as raw lines in order", 
 });
 
 test("a VTODO with no UID is skipped, and a calendar with several VTODOs gives several tasks", () => {
-  const text = ["BEGIN:VCALENDAR", "BEGIN:VTODO", "SUMMARY:no uid", "END:VTODO", "BEGIN:VTODO", "UID:a", "SUMMARY:A", "END:VTODO", "BEGIN:VEVENT", "UID:e", "SUMMARY:event", "END:VEVENT", "BEGIN:VTODO", "UID:b", "SUMMARY:B", "END:VTODO", "END:VCALENDAR"].join("\n");
+  const text = ["BEGIN:VCALENDAR", "BEGIN:VTODO", "SUMMARY:no uid", "END:VTODO", "BEGIN:VTODO", "UID:a", "SUMMARY:A", "END:VTODO", "BEGIN:VJOURNAL", "UID:e", "SUMMARY:event", "END:VJOURNAL", "BEGIN:VTODO", "UID:b", "SUMMARY:B", "END:VTODO", "END:VCALENDAR"].join("\n");
   assert.deepEqual(parseVTodos(text).map((todo) => todo.uid), ["a", "b"]);
 });

@@ -75,36 +75,24 @@ test("a tap on a synced entry or a note opens no sync sheet", async ({ page }) =
   }
 });
 
-test("an event is pending, then synced, with no dot for either, and a note beside it stays local", async ({ page }) => {
-  app.fake.switches.putDelayMs = 1500;
+test("an event entry stays local with no sync dot and no error, like a note, while a task beside it still syncs", async ({ page }) => {
   await create(page, "event", "Zahnarzt Müller");
-  await create(page, "note", "Gedanke zum Termin");
+  await create(page, "task", "Rezept abholen");
   await page.goto(`${app.baseUrl}/journal`);
 
-  await expect(row(page, "Zahnarzt Müller")).toHaveAttribute("data-sync", "pending");
-  await expect(dot(page, "Zahnarzt Müller")).toHaveCount(0);
-  await expect(row(page, "Gedanke zum Termin")).toHaveAttribute("data-sync", "local");
-
-  await expect(row(page, "Zahnarzt Müller")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
+  await expect(row(page, "Rezept abholen")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
+  await expect(row(page, "Zahnarzt Müller")).toHaveAttribute("data-sync", "local");
   await expect(dot(page, "Zahnarzt Müller")).toHaveCount(0);
   await expect(page.locator('[data-state="error"]')).toHaveCount(0);
+  expect(app.fake.requests.some((request) => request.body.includes("Zahnarzt"))).toBe(false);
 });
 
-test("a failed event push shows the event reason and Retry sync, and a retry ends synced", async ({ page }) => {
-  app.fake.switches.conflictOnPut = true;
+test("a tap on an event opens no sync sheet", async ({ page }) => {
   await create(page, "event", "Elternabend");
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(row(page, "Elternabend")).toHaveAttribute("data-sync", "error", { timeout: 10_000 });
-
+  await expect(row(page, "Elternabend")).toHaveAttribute("data-sync", "local");
   await row(page, "Elternabend").click();
-  const sheet = page.getByTestId("sync-sheet");
-  await expect(sheet.getByTestId("sync-reason")).toContainText("changed this event at the same moment");
-  await expect(sheet.getByTestId("sync-reason")).not.toContainText("http");
-
-  app.fake.switches.conflictOnPut = false;
-  await sheet.getByRole("button", { name: "Retry sync" }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(row(page, "Elternabend")).toHaveAttribute("data-sync", "synced", { timeout: 10_000 });
+  await expect(page.getByTestId("sync-sheet")).toHaveCount(0);
 });
 
 test("a failing refresh while an entry is pending keeps the log on screen", async ({ page }) => {

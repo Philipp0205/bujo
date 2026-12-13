@@ -83,16 +83,15 @@ test("a new VTODO never has DTSTART, PRIORITY or CATEGORIES, whatever the type",
     const lines = icsOf(type);
     for (const name of ["DTSTART", "PRIORITY", "CATEGORIES"]) assert.equal(lines.some((line) => line.startsWith(name)), false, `${type} wrote ${name}`);
     assert.equal(lines.filter((line) => line === "BEGIN:VTODO").length, 1);
-    assert.equal(lines.some((line) => line.startsWith("BEGIN:VEVENT")), false);
   }
 });
 
-test("task, event, done, migrated, scheduled and dropped sync: notes do not", () => {
+test("task, done, migrated, scheduled and dropped sync: events and notes do not", () => {
   assert.deepEqual(
     (["task", "note", "event", "done", "migrated", "scheduled", "dropped"] as const).filter(isSyncable),
-    ["task", "event", "done", "migrated", "scheduled", "dropped"],
+    ["task", "done", "migrated", "scheduled", "dropped"],
   );
-  assert.equal(syncKind("event"), "event");
+  assert.equal(syncKind("event"), null);
   assert.equal(syncKind("note"), null);
   for (const type of ["task", "done", "migrated", "scheduled", "dropped"] as const) assert.equal(syncKind(type), "todo", type);
 });
