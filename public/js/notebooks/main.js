@@ -3,9 +3,9 @@
  * (its daily, monthly and future logs, its collections and free notes, and an Index row that opens the index subpage: the grid of page
  * numbers and the way to the page list). It keeps its own state,
  * reads through the tab cache (the list) and a cache per notebook (the detail), and hands what only the Notes host can do to handlers:
- * onOpenCollection(collection), onOpenPage(item), onOpenView(detail, view), leaveSub() and suspended() (true while a collection page or a notebook view (the page list)
+ * onOpenCollection(collection), onOpenPage(item), onOpenPageList(detail), leaveSub() and suspended() (true while a collection page or the page list
  * is drawn into the same root; leaveSub closes it). An open notebook is a Back layer, and its index subpage is a second one on top (nav/overlays.js). Needs ak-dom.js, notebooks/*, notes/model.js and notes/view.js (cards, collection rows), index/*,
- * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/offline.js, notebooks/actions.js and the nav files (data cache).
+ * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/offline.js and the nav files (data cache).
  */
 (function () {
   'use strict';
@@ -32,10 +32,10 @@
     return 'bujo-notebook-' + id;
   }
 
-  /** The collection rows and the free note rows of a notebook, one plain title list under one heading; a quiet line when it has neither. The notes need bujo.notes on. */
+  /** The collection rows and the free note rows of a notebook, one plain title list under one heading; a quiet line when it has neither. */
   function notesSection(detail) {
     var copy = N.copy;
-    var cards = B.notesOn() ? B.model.loose(B.model.cards(detail.notes, L.dates.todayIso())) : [];
+    var cards = B.model.loose(B.model.cards(detail.notes, L.dates.todayIso()));
     var empty = !detail.collections.length && !cards.length;
     return h('section', { class: 'notes-section', 'data-testid': 'section-collections' },
       N.view.heading(copy.sections.collections),
@@ -44,13 +44,10 @@
       B.view.noteList(cards, openNote));
   }
 
-  /** The start buttons of the active notebook: the plugins' actions (New collection), in order. */
+  /** The start buttons of the active notebook: New collection. It asks for a name, then opens the new (empty) collection page. */
   function startActions() {
-    var ctx = { detail: state.detail, refresh: refreshDetail, openCollection: handlers.onOpenCollection };
-    var items = N.actions.list([]).map(function (item) {
-      return { label: item.label, testid: item.testid, run: function () { item.run(ctx); } };
-    });
-    return B.view.actions(items);
+    var newCollection = { label: L.collections.copy.newCollection, testid: 'new-collection', run: function () { L.collections.chooser.askName(handlers.onOpenCollection); } };
+    return B.view.actions([newCollection]);
   }
 
   /** The detail of a ready notebook: its summary, the start buttons (the active notebook only), the Index row, then the sections. */
@@ -71,7 +68,7 @@
   function indexBody() {
     var detail = state.detail;
     var status = N.model.pageStatus(detail.pages, detail.notebook.pageCount);
-    var pageList = B.views.entries(detail.pages.length, function (view) { handlers.onOpenView(detail, view); });
+    var pageList = B.view.indexEntry(detail.pages.length, function () { handlers.onOpenPageList(detail); });
     return [state.offline ? B.view.offlineHint() : null, N.view.indexPage(status, handlers.onOpenPage, pageList)];
   }
 

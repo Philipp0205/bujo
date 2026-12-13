@@ -1,6 +1,6 @@
 /*
- * bujo settings: account email, then the sections of the enabled plugins (theme, font, sound, agent tokens, what's new) and the kernel's own (plugins, sign out). Plain JS, no build step.
- * The agent token section lives in tokens/ (plugin bujo.agent-tokens); this page only draws again when it asks.
+ * bujo settings: account email, then theme, font, sound, agent tokens, what's new and sign out. Plain JS, no build step.
+ * The agent token section lives in tokens/; this page only draws again when it asks.
  * Settings is a page of its own, reached from the Settings link of every tab and left by its Back link. The account is read through AppKit.swr.
  */
 (function () {
@@ -89,16 +89,18 @@
       } }, 'Sign out'));
   }
 
-  /** The settings sections in page order: the kernel's own (email, plugins, sign out) and the enabled plugins', by order. */
+  /** The settings sections in page order: email, theme, font, sound, agent tokens, what's new, sign out. A section a page does not carry is left out. */
   function sections() {
-    var kernel = [
-      { order: 0, section: emailSection },
-      { order: 40, section: BujoPlugins.section.section },
-      { order: 100, section: signOut }
+    var found = [
+      emailSection,
+      function () { return BujoTheme.section.section(); },
+      function () { return BujoFont.section.section(); },
+      function () { return BujoLog.feel.section.section(); },
+      function () { return BujoTokens.section.section(); },
+      function () { return BujoWhatsNew.settingsRow.section(); },
+      signOut
     ];
-    return kernel.concat(BujoPlugins.registry.contributions('settings'))
-      .sort(function (a, b) { return a.order - b.order; })
-      .map(function (item) { return item.section(); });
+    return found.map(function (section) { return section(); });
   }
 
   function render() {
@@ -136,6 +138,5 @@
   function redraw() { if (state.me) render(); }
 
   if (tokenReads()) tokenReads().onChange(redraw);
-  BujoPlugins.registry.onChange(redraw);
   start();
 })();

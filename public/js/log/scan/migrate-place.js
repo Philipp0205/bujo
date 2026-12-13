@@ -62,11 +62,9 @@
         slot.replaceChildren(fieldFor(item.sub, page, function (value) { picked(item.sub === 'daily' ? { kind: 'daily', date: value } : { kind: 'month-task', month: value }); }));
       });
     });
-    if (L.scan.kinds.types().indexOf('collection') >= 0) {
-      choices.push(choice(copy.collection, 'place-collection', function () {
-        slot.replaceChildren(L.scan.migrateCollection.step(function (collection) { picked({ kind: 'collection', collection: collection }); }));
-      }));
-    }
+    choices.push(choice(copy.collection, 'place-collection', function () {
+      slot.replaceChildren(L.scan.migrateCollection.step(function (collection) { picked({ kind: 'collection', collection: collection }); }));
+    }));
     var cancel = h('button', { class: 'collection-leave', type: 'button', 'data-field': 'place-cancel', onclick: close }, copy.cancel);
     close();
     overlay = h('div', { class: 'move-overlay collection-overlay', 'data-testid': 'migrate-place-overlay', onclick: function (event) { if (event.target === overlay) close(); } },

@@ -10,12 +10,12 @@
 
   var J = window.BujoJournal = window.BujoJournal || {};
   var L = window.BujoLog;
-  var views = window.BujoNotes.views;
+  var pageList = window.BujoIndex.screen;
   var root = document.getElementById('notes');
 
-  /** True while a collection page or a notebook view (the page list) is drawn into the root: the notebooks screen then leaves the root alone. */
+  /** True while a collection page or the page list is drawn into the root: the notebooks screen then leaves the root alone. */
   function suspended() {
-    return L.collections.page.isOpen() || views.isOpen();
+    return L.collections.page.isOpen() || pageList.isOpen();
   }
 
   /** Opens the page of a collection in place of the screen. The way back reads the notebook again, so counts are current. */
@@ -29,22 +29,22 @@
     BujoNotebooks.screen.refreshDetail();
   }
 
-  /** Opens a notebook view (the page list of one notebook) in place of the screen. The way back shows the notebook again. */
-  function openView(detail, view) {
+  /** Opens the page list of one notebook in place of the screen. The way back shows the notebook again. */
+  function openPageList(detail) {
     var read = function () { return L.api.getNotebook(detail.notebook.id).then(function (fresh) { return fresh.pages; }); };
-    views.open(view, root, { onBack: leaveView, onOpen: openPage, read: read });
+    pageList.open(root, { onBack: leavePageList, onOpen: openPage, read: read });
     window.scrollTo(0, 0);
   }
 
-  /** Back from a notebook view to the notebook. */
-  function leaveView() {
-    views.close();
+  /** Back from the page list to the notebook. */
+  function leavePageList() {
+    pageList.close();
     BujoNotebooks.screen.draw();
   }
 
-  /** The phone's Back on a collection page or notebook view: closes it and shows its notebook again. */
+  /** The phone's Back on a collection page or the page list: closes it and shows its notebook again. */
   function leaveSub() {
-    if (views.isOpen()) leaveView();
+    if (pageList.isOpen()) leavePageList();
     else leaveCollection();
   }
 
@@ -52,14 +52,14 @@
   function openPage(item) {
     var target = BujoIndex.model.targetOf(item);
     if (!target.collection) { J.main.openPlace(target); return; }
-    views.close();
+    pageList.close();
     openCollection({ id: item.ref, name: item.label || '', count: 0, pages: [{ page: item.page, number: item.number }] });
   }
 
-  /** The Journal shows the Notebook pane: leaves an open collection page or notebook view, then shows the notebooks list. */
+  /** The Journal shows the Notebook pane: leaves an open collection page or the page list, then shows the notebooks list. */
   function show() {
     L.collections.page.close();
-    views.close();
+    pageList.close();
     return BujoNotebooks.screen.show();
   }
 
@@ -69,7 +69,7 @@
   }
 
   BujoNotebooks.screen.init(root, {
-    onOpenCollection: openCollection, onOpenPage: openPage, onOpenView: openView, leaveSub: leaveSub, suspended: suspended,
+    onOpenCollection: openCollection, onOpenPage: openPage, onOpenPageList: openPageList, leaveSub: leaveSub, suspended: suspended,
     switcher: function () { return J.main.switcher('notebook'); }
   });
   J.notebook = { show: show, leave: leave, openCollection: openCollection };

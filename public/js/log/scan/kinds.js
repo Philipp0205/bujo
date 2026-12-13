@@ -1,6 +1,6 @@
 /*
- * The choices of step 2 of the page type picker: the `scanKinds` of the enabled plugins, plus Daily, which the kernel always offers first
- * in the log (the daily log becomes a core plugin later). No DOM. Needs plugins/registry.js and scan/copy.js (read when asked).
+ * The choices of step 2 of the page type picker: Daily, Monthly and Future for the log, then list, tracker, project and misc for a
+ * collection, in that order. No DOM. Needs scan/copy.js (read when asked).
  */
 (function () {
   'use strict';
@@ -9,30 +9,21 @@
   L.scan = L.scan || {};
 
   var TYPES = ['log', 'collection'];
+  var SUBS = { log: ['daily', 'monthly', 'future'], collection: ['list', 'tracker', 'project', 'misc'] };
 
-  /** The kernel's own Daily choice. Its label is a getter, read when the picker asks. */
-  function daily() {
-    return { id: 'kernel.daily', type: 'log', sub: 'daily', order: 0, get label() { return L.copy.scan.picker.sub.daily; } };
+  /** One choice. Its label is a getter, read when the picker asks, so this file can load before the scan copy. */
+  function kind(type, sub) {
+    return { type: type, sub: sub, get label() { return L.copy.scan.picker.sub[sub]; } };
   }
 
-  /** The enabled plugins' scan kinds of one type, sorted by order (registration order breaks a tie). */
-  function contributed(type) {
-    return window.BujoPlugins.registry.contributions('scanKinds')
-      .filter(function (item) { return item.type === type; })
-      .map(function (item, at) { return { item: item, at: at }; })
-      .sort(function (a, b) { return a.item.order - b.item.order || a.at - b.at; })
-      .map(function (pair) { return pair.item; });
-  }
-
-  /** The choices of step 2 for a type: [{ sub, label, ... }], Daily first in the log. */
+  /** The choices of step 2 for a type: [{ type, sub, label }], Daily first in the log. */
   function subs(type) {
-    var list = contributed(type);
-    return type === 'log' ? [daily()].concat(list) : list;
+    return SUBS[type].map(function (sub) { return kind(type, sub); });
   }
 
-  /** The types that have at least one sub, log first. */
+  /** The types of step 1, log first. */
   function types() {
-    return TYPES.filter(function (type) { return subs(type).length > 0; });
+    return TYPES.slice();
   }
 
   L.scan.kinds = { subs: subs, types: types };

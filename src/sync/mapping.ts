@@ -2,16 +2,17 @@ import { buildNewTodo, parseVTodos, type Priority, type TodoPatch } from "../cal
 import { buildNewEvent, eventDifferences, parseVEvents, type EventFields } from "../caldav/vevent.ts";
 import { isDayDated } from "../log/horizon.ts";
 import type { Entry, EntryType } from "../log/types.ts";
-import type { SyncKind } from "../plugins/registry.ts";
-import { serverRegistry } from "../plugins/server.ts";
 import { mismatchReason } from "./strings.ts";
 
-/** What an entry type becomes in Nextcloud: a VTODO, a VEVENT, or nothing (notes stay local). */
-export type { SyncKind } from "../plugins/registry.ts";
+/** What an entry type becomes in Nextcloud: a VTODO or a VEVENT. */
+export type SyncKind = "todo" | "event";
 
-/** The kind of calendar object an entry type is written as, or null for a type that stays local. Read from the server registry (bujo.bullets, bujo.calendar). Indent (nesting under the entry above) is local on purpose: it never maps to RELATED-TO or DESCRIPTION. */
+/** The calendar object each entry type is written as. A note has no item: it stays local. */
+const SYNC_KINDS: Record<EntryType, SyncKind | null> = { task: "todo", done: "todo", migrated: "todo", scheduled: "todo", dropped: "todo", event: "event", note: null };
+
+/** The kind of calendar object an entry type is written as, or null for a type that stays local. Indent (nesting under the entry above) is local on purpose: it never maps to RELATED-TO or DESCRIPTION. */
 export function syncKind(type: EntryType): SyncKind | null {
-  return serverRegistry().syncKindOf(type);
+  return SYNC_KINDS[type];
 }
 
 export function isSyncable(type: EntryType): boolean {

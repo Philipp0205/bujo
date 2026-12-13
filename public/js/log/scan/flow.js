@@ -44,20 +44,12 @@
     return '';
   }
 
-  /** The type a page starts on: the guess, except that a page the scan guessed as a note starts as a log page while no plugin offers a
-   * collection kind (bujo.notes off), so nothing is lost: the page can still be applied to the log. A rescan of a saved note or a page
-   * added to a note keeps note, since the person asked for that note. */
-  function startType(guess) {
-    var asked = guess.source === 'rescan' || guess.source === 'picked';
-    return guess.type === 'note' && !asked && L.scan.kinds.types().indexOf('collection') < 0 ? 'log' : guess.type;
-  }
-
   /** The page of one answer: the log draft and its review state, the note reading and its shrunk photo (and the shrink promise, for keeping a
    * log page), the file it came from, and the type the review starts on (a rescan of a saved note starts on note). */
   function pageOf(answer, photo, file, options, shrunk) {
     var guess = options.replaceNote ? { type: 'note', source: 'rescan' } : options.addTo ? { type: 'note', source: 'picked' } : answer.draft.guess;
     return {
-      draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: startType(guess), noteKind: null,
+      draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: guess.type, noteKind: null,
       state: stateOf(answer.draft, options), sheet: null, status: 'pending', error: '', noteValues: null
     };
   }

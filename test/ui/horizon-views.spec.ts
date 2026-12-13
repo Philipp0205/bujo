@@ -10,14 +10,6 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-test("Plugins page lists the monthly and future log as Always on", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/plugins`);
-  const row = page.locator("[data-plugin-id='bujo.horizon']");
-  await expect(row).toContainText("Monthly and future log");
-  await expect(row.locator("[data-plugin-core='bujo.horizon']")).toHaveText("Always on");
-  await expect(row.getByRole("switch")).toHaveCount(0);
-});
-
 test("the switcher shows Future, Month, Daily in that order and each opens its view", async ({ page }) => {
   await page.goto(`${app.baseUrl}/journal`);
   const switcher = page.getByTestId("view-switcher");
@@ -36,7 +28,7 @@ test("the switcher shows Future, Month, Daily in that order and each opens its v
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 });
 
-test("a month task is shown by the Month view the plugin contributes", async ({ page }) => {
+test("a month task is shown by the Month view", async ({ page }) => {
   const made = await page.request.post(`${app.baseUrl}/api/entries`, { data: { type: "task", date: pinnedLastDay(0), title: "Monatsaufgabe", horizon: "month-task" } });
   expect(made.status()).toBe(201);
   await page.goto(`${app.baseUrl}/journal?view=month`);
@@ -48,7 +40,7 @@ test("a month task is shown by the Month view the plugin contributes", async ({ 
 
 test("after a cold Settings load, the Journal opened from the Settings link still labels the switcher Future, Month, Daily, Notebook, Search", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
-  await expect(page.locator("[data-section=plugins]")).toBeVisible();
+  await expect(page.locator("[data-card=account]")).toBeVisible();
   await page.getByTestId("settings-back").click();
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
   await expect(page.getByTestId("view-switcher").getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);

@@ -1,31 +1,29 @@
 /*
- * The log nudges dispatcher: the log asks it at two moments (the log opened, a scan applied) and it calls the matching hook of
- * every enabled logNudges contribution, in order. A throwing hook is reported to the console and never stops the log or the
- * other hooks. No DOM of its own. Needs plugins/registry.js.
+ * The log nudges: the log asks for them at two moments (the log opened, a scan applied). On open the future-log reminder may show;
+ * after an apply the missing-page banner names the pages left unscanned. A throwing nudge is reported to the console and never
+ * stops the log. No DOM of its own. Needs log/remind/future.js and log/gap/banner.js.
  */
 (function () {
   'use strict';
 
   var L = window.BujoLog = window.BujoLog || {};
 
-  /** The enabled nudge items, sorted by their order number. */
-  function items() {
-    return window.BujoPlugins.registry.contributions('logNudges').sort(function (a, b) { return a.order - b.order; });
+  /** Runs one nudge; one that throws is reported and skipped. */
+  function run(name, nudge) {
+    try { nudge(); } catch (e) { console.error('Nudge ' + name + ' failed', e); }
   }
 
-  /** Calls one hook of every enabled item with the given arguments; a hook that throws is skipped. */
-  function call(hook, args) {
-    items().forEach(function (item) {
-      if (typeof item[hook] !== 'function') return;
-      try { item[hook].apply(item, args); } catch (e) { console.error('Nudge ' + item.id + ' failed', e); }
+  /** The log opened: the future-log reminder shows once a month; its open button switches the log to the Future view. */
+  function open(ctx) {
+    run('future-reminder', function () {
+      L.remind.future.maybeShow({ today: ctx.today, onOpenFuture: function () { ctx.openView('future'); } });
     });
   }
 
-  /** The log opened: lets each nudge show itself. */
-  function open(ctx) { call('onOpen', [ctx]); }
-
-  /** A scan was applied: lets each nudge react to the result. */
-  function applied(result, ctx) { call('onApplied', [result, ctx]); }
+  /** A scan was applied: names the pages a freshly applied paper number left unscanned. */
+  function applied(result) {
+    run('missing-pages', function () { L.gap.banner.after(result.paperNumber); });
+  }
 
   L.nudges = { open: open, applied: applied };
 })();

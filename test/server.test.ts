@@ -27,8 +27,6 @@ test("pages: signed out goes to sign-up first, then sign-in; signed in gets the 
     const signedOut = await api(base, "GET", "/");
     assert.equal(signedOut.response.headers.get("location"), "/signin");
     assert.equal((await api(base, "GET", "/settings")).response.headers.get("location"), "/signin");
-    assert.equal((await api(base, "GET", "/plugins")).response.headers.get("location"), "/signin");
-    assert.equal((await api(base, "GET", "/plugins.html")).response.headers.get("location"), "/signin");
     for (const path of ["/open", "/journal"]) assert.equal((await api(base, "GET", path)).response.headers.get("location"), "/signin");
     assert.equal((await api(base, "GET", "/signup")).response.headers.get("location"), "/signin");
     assert.equal((await fetch(`${base}/signin`)).status, 200);
@@ -42,8 +40,7 @@ test("pages: signed out goes to sign-up first, then sign-in; signed in gets the 
     assert.match(page.headers.get("content-security-policy") ?? "", /default-src 'self'/);
     assert.match(await page.text(), /bujo/);
     assert.equal((await fetch(`${base}/settings`, { headers })).status, 200);
-    assert.equal((await fetch(`${base}/plugins`, { headers })).status, 200);
-    assert.equal((await fetch(`${base}/plugins.html`, { headers })).status, 200);
+    for (const path of ["/plugins", "/plugins.html"]) assert.equal((await fetch(`${base}${path}`, { headers })).status, 404);
     for (const path of ["/open", "/journal"]) assert.equal((await fetch(`${base}${path}`, { headers })).status, 200);
     assert.equal((await fetch(`${base}/notes`, { headers })).status, 404);
     assert.equal((await fetch(`${base}/backlog`, { headers })).status, 404);
