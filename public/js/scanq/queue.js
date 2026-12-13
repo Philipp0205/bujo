@@ -149,5 +149,10 @@
     return function () { listeners = listeners.filter(function (item) { return item !== listener; }); };
   }
 
-  Q.queue = { init: init, add: add, retry: retry, discard: discard, beginReview: beginReview, finishReview: finishReview, fail: fail, on: on, get: find };
+  /** True while a scan is waiting, being read or under review. */
+  function active() {
+    return Q.model.active(jobs);
+  }
+
+  Q.queue = { active: active, init: init, add: add, retry: retry, discard: discard, beginReview: beginReview, finishReview: finishReview, fail: fail, on: on, get: find };
 })();

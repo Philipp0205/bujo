@@ -125,6 +125,8 @@
   function start() {
     AppKit.themeColor.start();
     AppKit.sw.register({ url: '/sw.js', scope: '/' });
+    BujoNav.update.start();
+    BujoNav.keyboard.start();
     var tokens = tokenReads();
     if (tokens) tokens.loadCached();
     render();

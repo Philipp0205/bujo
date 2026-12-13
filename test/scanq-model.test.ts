@@ -36,6 +36,7 @@ type Model = {
   summary(jobs: Job[]): Summary;
   settleNotice(heldId: string | null, busy: boolean, jobs: Job[]): { notify: Job | null; held: string | null };
   readyOf(jobs: Job[], kind: string): { job: Job | null; count: number };
+  active(jobs: Job[]): boolean;
 };
 
 /** The real queue model in a page-like sandbox. */
@@ -77,6 +78,12 @@ test("next is first in, first out, and nothing starts while one job runs", () =>
   assert.equal(model.next([model.start(jobs[1]), jobs[0], jobs[2]]), null);
   assert.equal(model.next([job(1, "ready"), job(2, "failed"), job(3, "reviewing")]), null);
   assert.equal(model.next([job(1, "ready"), job(2)])!.id, "j2");
+});
+
+test("active is true while a scan waits, runs or is under review, and false for ready, failed or none", () => {
+  assert.equal(model.active([]), false);
+  assert.equal(model.active([job(1, "ready"), job(2, "failed")]), false);
+  for (const status of ["waiting", "running", "reviewing"]) assert.equal(model.active([job(1, "ready"), job(2, status)]), true);
 });
 
 test("start, finish, fail and retry move a job and never touch the original", () => {

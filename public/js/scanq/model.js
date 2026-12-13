@@ -145,8 +145,13 @@
     return { job: ready[0] || null, count: ready.length };
   }
 
+  /** True while any scan is waiting to be read, being read, or under review: the app should not reload under it. */
+  function active(jobs) {
+    return jobs.some(function (job) { return job.status === 'waiting' || job.status === 'running' || job.status === 'reviewing'; });
+  }
+
   Q.model = {
-    settleNotice: settleNotice, readyOf: readyOf,
+    active: active, settleNotice: settleNotice, readyOf: readyOf,
     MAX_JOBS: MAX_JOBS, MAX_BYTES: MAX_BYTES, DRAFT_TTL_MS: DRAFT_TTL_MS, nextOrder: nextOrder, sorted: sorted, create: create, admit: admit, next: next, recover: recover,
     start: start, finish: finish, fail: fail, retry: retry, review: review, isStale: isStale, expire: expire, reasonOf: reasonOf, summary: summary
   };

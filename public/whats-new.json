@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-13-keyboard-update",
+    "date": "2026-12-13",
+    "title": "Smoother typing and updates",
+    "bullets": [
+      "The Inbox field stays above the keyboard.",
+      "The app updates itself when you are not typing."
+    ]
+  },
+  {
     "id": "2026-12-10-new-collection",
     "date": "2026-12-10",
     "title": "New collection while migrating",

@@ -34,5 +34,6 @@
 
   AppKit.themeColor.start();
   AppKit.sw.register({ url: '/sw.js', scope: '/' });
+  window.BujoNav.update.start();
   render();
 })();

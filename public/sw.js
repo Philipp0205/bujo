@@ -4,7 +4,7 @@
 // signed out, and a redirect must never be stored as the page. Registered only from signed-in pages.
 importScripts('/app-kit/ak-sw.js');
 AppKitSW.setup({
-  version: 'v147',
+  version: 'v148',
   prefix: 'bujo',
   shell: [
     '/index.html',
@@ -31,6 +31,7 @@ AppKitSW.setup({
     '/css/handwriting.css',
     '/css/horizon.css',
     '/css/whats-new.css',
+    '/css/keyboard.css',
     '/whats-new.json',
     '/fonts/newsreader.woff2',
     '/fonts/newsreader-italic.woff2',
@@ -52,6 +53,8 @@ AppKitSW.setup({
     '/js/nav/data.js',
     '/js/nav/tabs.js',
     '/js/nav/launch.js',
+    '/js/nav/keyboard.js',
+    '/js/nav/update.js',
     '/js/nav/router.js',
     '/js/scanq/model.js',
     '/js/scanq/store.js',
@@ -120,6 +123,7 @@ AppKitSW.setup({
     '/js/plugins/storage.js',
     '/js/plugins/registry.js',
     '/js/plugins/views.js',
+    '/js/plugins/off-page.js',
     '/js/plugins/first-party/theme.js',
     '/js/plugins/first-party/font.js',
     '/js/plugins/first-party/horizon.js',
@@ -238,6 +242,7 @@ AppKitSW.setup({
     '/app-kit/ak-base.css',
     '/app-kit/ak-components.css',
     '/app-kit/ak-native.css',
+    '/app-kit/ak-keyboard.css',
     '/app-kit/install-prompt.css',
     '/app-kit/theme-color.js',
     '/app-kit/ak-dom.js',
@@ -249,7 +254,8 @@ AppKitSW.setup({
     '/app-kit/ak-whats-new.js',
     '/app-kit/ak-native.js',
     '/app-kit/install-prompt.js',
-    '/app-kit/ak-sw-register.js'
+    '/app-kit/ak-sw-register.js',
+    '/app-kit/ak-keyboard.js'
   ],
   networkOnly: ['/api/', '/mcp', '/healthz', '/signin', '/signup', '/lost', '/verify', '/recover', '/auth.html', '/js/auth.js'],
   offlineFallback: '/index.html'
