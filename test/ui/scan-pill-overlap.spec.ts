@@ -66,6 +66,10 @@ test("the scan ready pill never covers the last line of the review or the dock w
   await scroller.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   await expect.poll(() => scroller.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThan(1);
 
+  // The sheet slides in from below and the boxes below are read one after another: wait until nothing is animating and the fonts are in,
+  // so the last line, the pill and the dock are all measured at rest.
+  await expect.poll(() => page.evaluate(async () => { await document.fonts.ready; return document.getAnimations().length; })).toBe(0);
+
   const last = await box(rows.last());
   const pill = await box(scanPill(page));
   expect(overlaps(last, pill), `last line ${JSON.stringify(last)} vs pill ${JSON.stringify(pill)}`).toBe(false);
