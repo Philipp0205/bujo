@@ -1,7 +1,6 @@
 import { correctWords } from "../../scan/match.ts";
 import type { OcrLine, OcrSymbol } from "../../scan/ocr-client.ts";
 import type { EntrySection, EntryType } from "../types.ts";
-import { serverRegistry } from "../../plugins/server.ts";
 import { parseMarkup } from "../markup.ts";
 import { isWeekdayOnly, parseDayRow } from "./calendar.ts";
 import { monthOfPage, monthsOfFuturePage } from "./future.ts";
@@ -10,12 +9,11 @@ import { findHeadings, type Heading } from "./months.ts";
 import { findSections, sectionOf } from "./sections.ts";
 import type { PageKind } from "./types.ts";
 
-let symbolTable: Record<OcrSymbol, EntryType> | null = null;
+const SYMBOL_TYPES: Record<OcrSymbol, EntryType> = { "•": "task", "^": "task", "–": "note", "○": "event", x: "done", ">": "migrated", "<": "scheduled", "~": "dropped", none: "note" };
 
-/** The bullet of each OCR symbol as a log entry type, built once from the server registry (bujo.bullets). A line with no bullet is read as a note. */
+/** The bullet of each OCR symbol as a log entry type. A line with no bullet is read as a note. */
 export function symbolTypes(): Record<OcrSymbol, EntryType> {
-  symbolTable ??= Object.fromEntries(serverRegistry().symbolTypes().map((item) => [item.symbol, item.type])) as Record<OcrSymbol, EntryType>;
-  return symbolTable;
+  return SYMBOL_TYPES;
 }
 
 /** The part of an OCR line the parser reads. The box is not needed, so a draft can keep lines without it. */
@@ -182,6 +180,14 @@ export function parseCalendar(lines: readonly PageLine[], fallbackDate: string, 
  * month, a year) are not entries. Line ids follow the page order (l1, l2, ...) and stay put when heading lines are dropped.
  */
 export function parsePage(lines: readonly PageLine[], fallbackDate: string, kind: PageKind = "daily", period: string | null = null): ParsedPage {
-  const parser = serverRegistry().parserFor(kind) ?? serverRegistry().parserFor("daily");
-  return parser!.parse(lines, fallbackDate, period);
+  const parse = PARSERS[kind] ?? PARSERS.daily;
+  return parse(lines, fallbackDate, period);
 }
+
+/** The parser of each page kind: the OCR lines in, the parsed page out. */
+const PARSERS: Record<PageKind, (lines: readonly PageLine[], fallbackDate: string, period: string | null) => ParsedPage> = {
+  daily: (lines, fallbackDate) => parseDaily(lines, fallbackDate),
+  future: parseFuture,
+  calendar: parseCalendar,
+  "month-task": parseMonthTask,
+};

@@ -8,6 +8,9 @@
 
   var linked = /[?&](scan|review|day|view)=/.test(window.location.search);
 
+  // The on/off switches of the removed Plugins page: nothing reads them, so drop the key once.
+  try { window.localStorage.removeItem('bujo.plugins.enabled'); } catch (e) { /* a blocked store has nothing to drop */ }
+
   AppKit.installPrompt.init({ appName: 'bujo', iconUrl: '/icons/icon-192.png' });
   window.BujoNav.router.boot();
   if (linked) window.BujoLog.main.arm(true);

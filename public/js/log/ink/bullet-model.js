@@ -2,7 +2,7 @@
  * Pure model of the pen-stroke bullets: the strokes of a task dot, an agent ^, a done x, a > or <, a note dash, an event circle and a dropped dot with a short diagonal slash through its middle.
  * strokes(type, seed) gives { viewBox, strokes: [{ d, width }] } in a 16 by 16 box. The same type and seed always give the same
  * strokes (the seed is the entry id), a different seed wobbles a little differently. No DOM, no strings.
- * Needs scan/scribble.js (seedOf, random, smooth) and symbols.js (the strokes of each bullet come from the `symbols` plugins).
+ * Needs scan/scribble.js (seedOf, random, smooth) and symbols.js (the strokes of each bullet come from symbols.js).
  */
 (function () {
   'use strict';

@@ -18,7 +18,7 @@ function loaded(page: string): string[] {
   return tags.map((match) => match[1]);
 }
 
-for (const page of ["index.html", "settings.html", "plugins.html"]) {
+for (const page of ["index.html", "settings.html"]) {
   test(`every app-kit, js and css file ${page} loads is in the sw shell list`, () => {
     const shell = new Set(shellList());
     const missing = loaded(page).filter((file) => !shell.has(file));
@@ -35,16 +35,15 @@ test("the keyboard files and the update guard are loaded by the Inbox page and c
   }
 });
 
-test("the settings page, which has fields, loads the keyboard files and the update guard, and the plugins page the guard", () => {
+test("the settings page, which has fields, loads the keyboard files and the update guard", () => {
   const settings = loaded("settings.html");
   for (const file of ["/app-kit/ak-keyboard.css", "/app-kit/ak-keyboard.js", "/css/keyboard.css", "/js/nav/keyboard.js", "/js/nav/update.js"]) {
     assert.ok(settings.includes(file), `${file} is loaded by settings.html`);
   }
-  assert.ok(loaded("plugins.html").includes("/js/nav/update.js"));
 });
 
 test("every page that registers the service worker also loads the update guard", () => {
-  for (const page of ["index.html", "settings.html", "plugins.html"]) {
+  for (const page of ["index.html", "settings.html"]) {
     assert.ok(read(page).includes("/js/nav/update.js"), `${page} loads update.js`);
   }
 });

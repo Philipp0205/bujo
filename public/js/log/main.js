@@ -39,7 +39,7 @@
     return { today: function () { return state.today; }, openView: switchView };
   }
 
-  /** The log nudges of the enabled plugins (the future-log reminder), asked for only once the what's-new sheet of the first visit is done (armed), and only while the log is on screen. */
+  /** The log nudges (the future-log reminder), asked for only once the what's-new sheet of the first visit is done (armed), and only while the log is on screen. */
   function remindFuture() {
     if (!armed) return;
     window.setTimeout(function () { if (root.offsetParent !== null) L.nudges.open(nudgeContext()); }, 0);
@@ -193,8 +193,8 @@
   /** The cards of the view: a day, a month or the six months. */
   function viewBody(date) {
     var ctx = { entries: drawn(), today: state.today, actions: actions, month: shownMonth(), part: state.part, page: state.futurePage };
-    var plugged = window.BujoPlugins.views.log().filter(function (item) { return item.view === state.view; })[0];
-    if (plugged) return plugged.body(ctx);
+    if (state.view === 'future') return L.horizon.screen.futureBody(ctx);
+    if (state.view === 'month') return L.horizon.screen.monthBody(ctx);
     return L.view.dayPage(date, ctx.entries, actions, state.today);
   }
 
@@ -500,7 +500,7 @@
     load(false, 'first');
   }
 
-  /** The Journal shows the log pane: boots it once, else puts the address in step, asks the nudges of the enabled plugins and reads the rows again quietly. */
+  /** The Journal shows the log pane: boots it once, else puts the address in step, asks the nudges and reads the rows again quietly. */
   function show() {
     if (!booted) { boot(); remindFuture(); return; }
     syncAddress();

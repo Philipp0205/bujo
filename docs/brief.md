@@ -116,7 +116,7 @@ The stack stays an app-kit v0.9.0 PWA, `node:sqlite`, deploy on Hetzner via the 
 
 ## v2
 
-Narrow the app to three bottom tabs and a scan button in the middle: Inbox, Open, Scan, Journal. Inbox opens first, so you can type right away. The plugin system stays in v2. The app shows no Nextcloud task lists and no priority or someday: those stay in Nextcloud.
+Narrow the app to three bottom tabs and a scan button in the middle: Inbox, Open, Scan, Journal. Inbox opens first, so you can type right away. The plugin system is out, removed on 2026-12-13: there is one user and there are no community plugins, so every feature is always on. The app shows no Nextcloud task lists and no priority or someday: those stay in Nextcloud.
 
 - **Inbox.** The default tab. Add, edit and delete items here until they are written down. Copy all is a writing aid.
 - **Open.** Everything still open across your pages and the Inbox, grouped by age (Today, Yesterday, This week, Older). A list you take to the evening review. One exception to paper first: Close on a row (after a confirm, with a 5 second Undo) closes a stale item by hand. A closed item is the entry type `dropped`, which sync writes as VTODO `STATUS:CANCELLED` (never done, nothing was completed). Undo sets the task back, and sync writes `NEEDS-ACTION` again. A closed item is not open on the next scan unless the scan matches it with a new open bullet.

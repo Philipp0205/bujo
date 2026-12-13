@@ -21,22 +21,15 @@ type Model = {
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** The real copy, scan model, pages model, kinds lookup and picker model in a page-like sandbox, with a fixed today (2026-11-28). The
- * real bujo.horizon and bujo.notes files register on a fake registry; `off` names the plugins that are switched off. */
-function load(off: string[] = []): Model {
+/** The real copy, scan model, pages model, kinds lookup and picker model in a page-like sandbox, with a fixed today (2026-11-28). */
+function load(): Model {
   const L: Record<string, unknown> = {
     copy: { pages: { picker: { months: MONTHS } } },
     dates: { todayIso: () => "2026-11-28" },
   };
-  const manifests: Array<{ id: string; contributes: Record<string, Array<Record<string, unknown>>> }> = [];
-  const text = { name: "n", description: "d" };
-  const registry = {
-    register: (plugin: { manifest: (typeof manifests)[number] }) => manifests.push(plugin.manifest),
-    contributions: (kind: string) => manifests.filter((m) => !off.includes(m.id)).flatMap((m) => (m.contributes[kind] || []).map((item) => ({ ...item }))),
-  };
-  const window = { BujoLog: L, BujoPlugins: { registry, copy: { horizon: text, notes: text } } };
+  const window = { BujoLog: L };
   const context = vm.createContext({ window, String, Math, Number, Array, Object, RegExp, Date, Blob: class {} });
-  const files = ["log/scan/copy.js", "log/pages/model.js", "log/scan/model.js", "plugins/first-party/horizon.js", "plugins/first-party/notes.js", "log/scan/kinds.js", "log/scan/picker/model.js"];
+  const files = ["log/scan/copy.js", "log/pages/model.js", "log/scan/model.js", "log/scan/kinds.js", "log/scan/picker/model.js"];
   for (const file of files) vm.runInContext(readFileSync(new URL(`../public/js/${file}`, import.meta.url), "utf8"), context);
   return (L.scan as { picker: { model: Model } }).picker.model;
 }
@@ -90,11 +83,8 @@ test("the first step offers Log and Collection, the second the log kinds", () =>
   assert.deepEqual(plain(model.options("sub", logPage({ kind: "future" }))).map((option) => option.selected), [false, false, true]);
 });
 
-test("with bujo.notes off the first step offers only Log, and a collection page has no kinds", () => {
-  const off = load(["bujo.notes"]);
-  assert.deepEqual(labels(off.options("type", logPage())), ["Log"]);
-  assert.deepEqual(labels(off.options("sub", logPage())), ["Daily", "Monthly", "Future"]);
-  assert.deepEqual(off.options("sub", { type: "note", noteKind: null, state: state() }), []);
+test("a collection page offers its four kinds", () => {
+  assert.deepEqual(labels(model.options("sub", { type: "note", noteKind: null, state: state() })).length, 4);
 });
 
 test("Monthly keeps a monthly kind, else takes the detected one, else the calendar", () => {

@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-13-plugins-removed",
+    "date": "2026-12-13",
+    "title": "Plugins removed",
+    "bullets": [
+      "The Plugins page is gone: every feature is always on.",
+      "Sound, reminders and the page index that you had switched off are on again."
+    ]
+  },
+  {
     "id": "2026-12-13-keyboard-update",
     "date": "2026-12-13",
     "title": "Smoother typing and updates",
