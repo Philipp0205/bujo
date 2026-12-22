@@ -209,7 +209,7 @@ test("a saved collection page opens without a day too", async ({ page }) => {
   await sheet(page).locator("[data-action=save-note]").click();
   await expect(sheet(page)).toHaveCount(0);
   await openCollection(page, "Reading list");
-  await page.getByTestId("collection-page").locator(".paper-row", { hasText: "Reading list" }).click();
+  await page.getByTestId("collection-page").locator(".paper-row", { hasText: "Reading list" }).locator('[data-action="open-entry"]').click();
   await expect(sheet(page)).toHaveAttribute("data-mode", "saved");
   await expect(sheet(page).getByTestId("note-day")).toHaveCount(0);
 });

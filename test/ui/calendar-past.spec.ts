@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 const review = (page: Page) => page.getByTestId("scan-review");
 const rows = (page: Page) => review(page).locator(".scan-row");
 const apply = (page: Page) => review(page).locator("[data-action=apply]");
-/** The nth row in review order (calendar rows sort by day, future rows by month, others by page position). */
+/** The nth row in paper order. */
 const rowAt = (page: Page, n: number) => rows(page).nth(n);
 
 /** Scans a photo from the given view and waits for the review. */
@@ -72,8 +72,7 @@ test("a past calendar line ticked by hand is applied", async ({ page }) => {
 
 test("a calendar line with no day stays unticked and has no past mark", async ({ page }) => {
   await calendar(page, [line("•", "Steuer machen", 0.9), line("none", "16 Mo Lunch", 0.9), line("none", "18 Mi Konzert", 0.9), line("none", "20 Fr Kino", 0.9)]);
-  // Rows with no day sort last.
-  const dayless = rowAt(page, 3);
+  const dayless = rowAt(page, 0);
   await expect(dayless.locator('[data-field="title"]')).toHaveValue("Steuer machen");
   await expect(dayless).toHaveAttribute("data-include", "false");
   await expect(dayless.getByTestId("scan-past")).toBeHidden();

@@ -25,9 +25,15 @@
       ['circle', { cx: 12, cy: 13.75, r: 3.35 }],
       ['path', { d: 'M9 7.75V6.4c0-.5.4-.9.9-.9h4.2c.5 0 .9.4.9.9v1.35' }]
     ],
-    journal: [
+    heft: [
       ['path', { d: 'M7 3.75h10.25A1.25 1.25 0 0 1 18.5 5v14a1.25 1.25 0 0 1-1.25 1.25H7A1.75 1.75 0 0 1 5.25 18.5v-13A1.75 1.75 0 0 1 7 3.75z' }],
       ['path', { d: 'M5.25 18.5A1.75 1.75 0 0 1 7 16.75h11.5M9 8h6M9 11.5h4' }]
+    ],
+    journal: [
+      ['circle', { cx: 5.5, cy: 7, r: 1.2, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 5.5, cy: 12, r: 1.2, fill: 'currentColor', stroke: 'none' }],
+      ['circle', { cx: 5.5, cy: 17, r: 1.2, fill: 'currentColor', stroke: 'none' }],
+      ['path', { d: 'M10 7h9M10 12h9M10 17h9' }]
     ]
   };
 

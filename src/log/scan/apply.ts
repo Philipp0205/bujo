@@ -80,6 +80,7 @@ function moveCarried(db: Db, store: EntryStore, userId: string, now: number, { i
   const change = { date: slot!.date, type: item.type, trace: "migrated" as const, ...importantMark(item), ...agentMark(item) };
   const moved = updateEntry(db, userId, resolution.movedFrom!.id, change, now)!;
   store.setScanProvenance(userId, moved.id, snapshotOf(moved, now));
+  store.markScanOrigin(userId, moved.id);
   return { id: item.id, outcome: "updated", entry: moved, unflag: item.unflag && !item.important };
 }
 
@@ -112,7 +113,10 @@ function writeOne(db: Db, store: EntryStore, userId: string, now: number, planne
 function stampUnchanged(store: EntryStore, userId: string, now: number, { item, slot, resolution }: Planned): void {
   if (resolution.status !== "unchanged" || !resolution.target || resolution.protectedEdit || !slot) return;
   const paper = validFields(item, slot);
-  if (paper.ok) store.setScanProvenance(userId, resolution.target.id, snapshotOf(resolution.target, now));
+  if (paper.ok) {
+    store.setScanProvenance(userId, resolution.target.id, snapshotOf(resolution.target, now));
+    store.markScanOrigin(userId, resolution.target.id);
+  }
 }
 
 /**

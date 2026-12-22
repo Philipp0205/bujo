@@ -16,6 +16,7 @@ type World = {
   noKit?: boolean;
   noOverlays?: boolean;
   noQueue?: boolean;
+  dailyDraft?: boolean;
 };
 
 /** Runs the real public/js/nav/update.js with a tiny fake page: the inbox field, an edit row, the overlays and the scan queue. */
@@ -25,12 +26,17 @@ function load(world: World) {
   if (world.editing) nodes[".inbox-edit .inbox-input"] = {};
   const calls: Array<{ canReload: () => boolean }> = [];
   const sandbox: Record<string, any> = {
-    document: { activeElement: world.active ?? null, querySelector: (selector: string) => nodes[selector] ?? null },
+    document: {
+      activeElement: world.active ?? null,
+      querySelector: (selector: string) => nodes[selector] ?? null,
+      querySelectorAll: (selector: string) => nodes[selector] ? [nodes[selector]] : [],
+    },
     AppKit: world.noKit ? {} : { sw: { isTypingTarget: () => world.typing === true, autoReload: (options: { canReload: () => boolean }) => void calls.push(options) } },
     BujoNav: world.noOverlays
       ? {}
       : { overlays: { busy: () => { if (world.sheet === "throws") throw new Error("boom"); return world.sheet === true; } } },
   };
+  if (world.dailyDraft !== undefined) sandbox.BujoLog = { capture: { hasDraft: () => world.dailyDraft } };
   if (!world.noQueue) {
     sandbox.BujoScanq = { queue: { active: () => { if (world.scan === "throws") throw new Error("boom"); return world.scan === true; } } };
   }
@@ -50,6 +56,11 @@ test("a typing target in focus blocks the reload", () => {
 test("text in the Inbox add field blocks the reload, whitespace alone does not", () => {
   assert.equal(load({ inbox: "buy milk" }).update.canReload(), false);
   assert.equal(load({ inbox: "   " }).update.canReload(), true);
+});
+
+test("a retained daily draft blocks the reload", () => {
+  assert.equal(load({ dailyDraft: true }).update.canReload(), false);
+  assert.equal(load({ dailyDraft: false }).update.canReload(), true);
 });
 
 test("an Inbox row being edited blocks the reload", () => {

@@ -8,7 +8,7 @@ import { api, signUp, withApp, type Signed, type TestApp } from "./helpers.ts";
 
 type Check = { id: string; status: string; target: { id: string; title: string } | null; before: null; after: null; contested: boolean; movedFrom?: { id: string; date: string }; suggestion?: { entryId: string; score: number }; candidates?: Array<{ entryId: string; score: number }>; ambiguous?: true };
 type Item = Record<string, any>;
-type Model = { setClock(now: () => Date): void; fromDraft(draft: unknown): { items: Item[] }; mergeChecks(state: unknown, answer: unknown, sent?: unknown): boolean; checkBody(state: unknown): { items: Array<Record<string, unknown>> } };
+type Model = { setClock(now: () => Date): void; fromDraft(draft: unknown): { items: Item[] }; mergeChecks(state: unknown, answer: unknown, sent?: unknown): boolean; checkBody(state: unknown): { items: Array<Record<string, unknown>> }; ordered(state: unknown): Array<{ item: Item; group: string }> };
 type Suggest = { confirm(item: Item, id: string): void; edited(item: Item): void };
 
 /** The real scan model and suggest module in a page-like sandbox. */
@@ -29,6 +29,13 @@ function state(): { kind: string; date: string; page: number; pages: number[]; i
 }
 
 const check = (over: Partial<Check>): Check => ({ id: "l1", status: "new", target: null, before: null, after: null, contested: false, ...over });
+
+test("review keeps calendar and future lines in paper order even across repeated groups", () => {
+  const calendar = { kind: "calendar", items: [{ id: "a", dayText: "20" }, { id: "b", dayText: "2" }, { id: "c", dayText: "20" }] };
+  const future = { kind: "future", items: [{ id: "a", month: "2027-03" }, { id: "b", month: "2027-01" }, { id: "c", month: "2027-03" }] };
+  assert.deepEqual(Array.from(model.ordered(calendar), (row) => [row.item.id, row.group]), [["a", "20"], ["b", "02"], ["c", "20"]]);
+  assert.deepEqual(Array.from(model.ordered(future), (row) => [row.item.id, row.group]), [["a", "2027-03"], ["b", "2027-01"], ["c", "2027-03"]]);
+});
 
 test("a confirmed match stays when the edited text still names that task", () => {
   const review = state();

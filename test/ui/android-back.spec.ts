@@ -15,7 +15,7 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 test("Back from a tab returns to the tab before it, without a page load", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await tabs(page).locator("[data-tab=open]").click();
+  await page.getByRole("link", { name: "Open tasks" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
   await tabs(page).locator("[data-tab=journal]").click();
   await expect(page).toHaveURL(`${app.baseUrl}/journal`);
@@ -26,7 +26,7 @@ test("Back from a tab returns to the tab before it, without a page load", async 
   await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`${app.baseUrl}/`);
-  await expect(page.getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   await expect(tabs(page)).toBeVisible();
 });
 

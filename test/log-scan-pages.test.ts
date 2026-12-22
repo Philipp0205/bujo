@@ -14,7 +14,7 @@ const DAY = "2026-11-20";
 const HEADER = line("none", "20.11.2026");
 
 type Ctx = { base: string; ocr: FakeOcr; signed: Signed };
-type Stored = { id: string; title: string; page: number | null };
+type Stored = { id: string; title: string; page: number | null; origin: string };
 
 /** The app with the demo source (no CalDAV) and the fake OCR. Nothing here reaches a real list. */
 async function withScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
@@ -42,6 +42,18 @@ async function applyPage(ctx: Ctx, review: any, page?: number) {
 const dayOf = async (ctx: Ctx): Promise<Stored[]> => (await api(ctx.base, "GET", `/api/entries?from=${DAY}&to=${DAY}`, { headers: ctx.signed.headers })).json.entries;
 const titles = async (ctx: Ctx) => (await dayOf(ctx)).map((e) => e.title);
 const addManual = (ctx: Ctx, title: string) => api(ctx.base, "POST", "/api/entries", { body: { date: DAY, type: "task", title }, headers: ctx.signed.headers });
+
+test("a confirmed typed line becomes a paper entry without duplicating it", async () => {
+  await withScan(async (ctx) => {
+    const added = await addManual(ctx, "Alpha");
+    const review = await scanPage(ctx, ["Alpha"]);
+    assert.equal((await applyPage(ctx, review)).status, 200);
+    const day = await dayOf(ctx);
+    assert.equal(day.length, 1);
+    assert.equal(day[0].id, added.json.entry.id);
+    assert.equal(day[0].origin, "scan");
+  });
+});
 
 test("order: a scan keeps the paper line order, and an entry written in the app stays after every paper line", async () => {
   await withScan(async (ctx) => {

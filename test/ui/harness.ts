@@ -111,7 +111,7 @@ export async function openSavedNote(page: Page, baseUrl: string, title: string):
 export async function openNoteCard(page: Page, title: string): Promise<void> {
   const onPage = page.locator(".paper-row", { hasText: title });
   if (await page.getByTestId("collection-page").isVisible()) {
-    await onPage.click();
+    await onPage.locator('[data-action="open-entry"]').click();
     await page.getByTestId("note-sheet").waitFor();
     return;
   }
@@ -123,7 +123,7 @@ export async function openNoteCard(page: Page, title: string): Promise<void> {
   if (!note?.collectionId) await free.click();
   else {
     await page.locator(`[data-testid=collection-row][data-id="${note.collectionId}"]`).click();
-    await onPage.click();
+    await onPage.locator('[data-action="open-entry"]').click();
   }
   await page.getByTestId("note-sheet").waitFor();
 }

@@ -92,7 +92,7 @@ test("the handwritten words get a stable tilt and lift, and rows keep their heig
     id: el.getAttribute("data-id"),
     rot: (el as HTMLElement).style.getPropertyValue("--jit-rot"),
     y: (el as HTMLElement).style.getPropertyValue("--jit-y"),
-    height: el.getBoundingClientRect().height,
+    height: el.getBoundingClientRect().height - (el.querySelector(".capture-actions")?.getBoundingClientRect().height ?? 0),
   })));
   const before = await read();
   expect(before.length).toBeGreaterThanOrEqual(2);
@@ -144,7 +144,8 @@ test("a scanned entry and the page number carry the tilt, within the same row he
   await expect(scanned).toHaveAttribute("data-origin", "scan");
   await page.waitForFunction(() => !!document.querySelector('.paper-row[data-origin="scan"][data-jit]'));
   expect(await scanned.locator(".paper-body").evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
-  const heights = await Promise.all([scanned, row(page, "Brot kaufen")].map((r) => r.evaluate((el) => el.getBoundingClientRect().height)));
+  const heights = await Promise.all([scanned, row(page, "Brot kaufen")].map((r) => r.evaluate((el) =>
+    el.getBoundingClientRect().height - (el.querySelector(".capture-actions")?.getBoundingClientRect().height ?? 0))));
   expect(heights[0]).toBe(heights[1]);
   const number = page.locator(".page-number").first();
   await expect(number).toBeVisible();

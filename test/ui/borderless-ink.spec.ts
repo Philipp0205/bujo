@@ -22,17 +22,21 @@ const day = pinnedDay;
 type Seed = { date?: string; type?: string; title: string; tags?: string[]; time?: string };
 
 /** Fake entries through the API with the page's session. Never a real list. */
-async function seed(page: Page, entries: Seed[]): Promise<void> {
+async function seed(page: Page, entries: Seed[], written = false): Promise<void> {
   for (const entry of entries) {
     const response = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: day(0), type: "task", ...entry } });
     expect(response.status()).toBe(201);
+    if (written) {
+      const { entry: saved } = await response.json();
+      expect((await page.request.post(`${app.baseUrl}/api/entries/${saved.id}/written`)).ok()).toBeTruthy();
+    }
   }
 }
 
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 
 test("a row has no card, border, shadow or ink stroke, and a one-line row is two grid units tall", async ({ page }) => {
-  await seed(page, [{ title: "Brot kaufen", tags: ["haushalt"], time: "09:00" }, { type: "note", title: "Idee" }]);
+  await seed(page, [{ title: "Brot kaufen", tags: ["haushalt"], time: "09:00" }, { type: "note", title: "Idee" }], true);
   await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Brot kaufen")).toBeVisible();
 
@@ -81,15 +85,15 @@ test("tags and time follow a short title on its own line, handwritten, each tag 
 
 test("a long title wraps and its tags wrap with it, none cut off and none wider than the row", async ({ page }) => {
   const long = "Ein sehr langer Titel, der niemals auf eine Zeile passt und deshalb umbrechen muss ".repeat(2).trim();
-  await seed(page, [{ type: "event", title: long, tags: ["arbeit", "besprechung", "vorbereitung"], time: "13:00" }]);
+  await seed(page, [{ type: "event", title: long, tags: ["arbeit", "besprechung", "vorbereitung"], time: "13:00" }], true);
   await page.goto(`${app.baseUrl}/journal`);
   const line = row(page, "Ein sehr langer");
   await expect(line.locator(".pill")).toHaveCount(4);
 
   const rowBox = (await line.boundingBox())!;
   expect(rowBox.height).toBeGreaterThan(72);
-  // A line is 30px plus 18px of padding, so a wrapped row is 18px plus a multiple of 30px.
-  expect((rowBox.height - 18) % 30).toBe(0);
+  // Wrapped rows remain aligned to the 24px dot grid.
+  expect(rowBox.height % 24).toBe(0);
   for (const pill of await line.locator(".pill").all()) {
     const box = (await pill.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
@@ -131,7 +135,7 @@ test("the day picker opens centred under the date, inside the screen", async ({ 
 
 test("inbox: the rows are plain too, with the tags after the title", async ({ page }) => {
   await seed(page, [{ date: day(-1), title: "Zahnarzt", tags: ["gesundheit"], time: "14:30" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   const listed = page.getByTestId("inbox-row").filter({ hasText: "Zahnarzt" });
   await expect(listed).toBeVisible();
   await expect(listed.locator(".pill")).toHaveText(["gesundheit", "14:30"]);

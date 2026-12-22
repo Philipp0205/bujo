@@ -30,7 +30,7 @@ export async function applyCarriedTask(page: Page, app: Harness, title: string, 
 export const mainBar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 /** The raised Scan button in the middle of the bottom bar (it starts a scan, it is never the current page). */
-export const scanTab = (page: Page) => mainBar(page).locator("[data-tab=scan]");
+export const scanTab = (page: Page) => page.getByTestId("scan-page");
 
 /** The Done button of the camera screen's page tray. */
 export const doneButton = (page: Page) => page.locator("[data-action=scan-done]");

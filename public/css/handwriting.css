@@ -5,7 +5,7 @@
  */
 
 /* The title of a scanned entry. Caveat runs small for its size, so 21px matches the x-height of the 18px serif. */
-.paper-row[data-origin="scan"] .paper-title {
+.paper-row[data-origin="scan"][data-on-paper="true"] .paper-title {
   font-family: var(--font-hand);
   font-size: 21px;
   font-weight: 500;

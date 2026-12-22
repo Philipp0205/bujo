@@ -18,14 +18,11 @@ test.afterEach(async ({ page }) => {
 
 const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-test("the tab bar is Inbox, Open, Scan, Journal in that order, with Scan raised in the middle", async ({ page }) => {
+test("the tab bar has only Tageslog and Heft", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await expect(bar(page).locator(".ak-tab")).toHaveText(["Inbox", "Open", "Scan", "Journal"]);
-  await expect(bar(page).locator("[data-tab=inbox]")).toHaveAttribute("aria-current", "page");
-  await expect(bar(page).locator("[data-tab=scan]")).not.toHaveAttribute("aria-current", "page");
-  const scan = (await bar(page).locator("[data-tab=scan] .ak-tab-icon").boundingBox())!;
-  const viewport = page.viewportSize()!;
-  expect(Math.abs(scan.x + scan.width / 2 - viewport.width / 2)).toBeLessThan(3);
+  await expect(bar(page).locator(".ak-tab")).toHaveText(["Tageslog", "Heft"]);
+  await expect(bar(page).locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("scan-page")).toBeVisible();
 });
 
 test("there is no Backlog: not in the tab bar, and its page and API are gone", async ({ page }) => {
@@ -35,13 +32,12 @@ test("there is no Backlog: not in the tab bar, and its page and API are gone", a
   expect((await page.request.get(`${app.baseUrl}/api/backlog`)).status()).toBe(404);
 });
 
-test("the app starts on the Inbox with the add field focused, and typing then Enter adds an item", async ({ page }) => {
+test("the app starts on the daily log and Enter adds an item", async ({ page }) => {
   await page.goto(app.baseUrl);
-  const field = page.getByTestId("inbox-add-input");
-  await expect(field).toBeFocused();
-  await page.keyboard.type("Brot kaufen");
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("inbox-row").filter({ hasText: "Brot kaufen" })).toBeVisible();
+  const field = page.getByTestId("daily-add-input");
+  await field.fill("Brot kaufen");
+  await field.press("Enter");
+  await expect(page.locator(".paper-row").filter({ hasText: "Brot kaufen" })).toBeVisible();
   await expect(field).toHaveValue("");
   const listed = await (await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedDay(0)}&to=${pinnedDay(0)}`)).json();
   expect(listed.entries.map((entry: { title: string }) => entry.title)).toEqual(["Brot kaufen"]);
@@ -49,7 +45,7 @@ test("the app starts on the Inbox with the add field focused, and typing then En
 
 test("the Inbox keeps edit, delete, Written down and Copy all", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Zahnarzt anrufen" } });
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   const row = page.getByTestId("inbox-row").filter({ hasText: "Zahnarzt anrufen" });
   await expect(row.locator("[data-action=inbox-edit]")).toBeVisible();
   await expect(row.locator("[data-action=inbox-delete]")).toBeVisible();
@@ -60,7 +56,7 @@ test("the Inbox keeps edit, delete, Written down and Copy all", async ({ page })
 
 test("the tabs switch in place and each tab has a Settings link", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await bar(page).locator("[data-tab=open]").click();
+  await page.getByRole("link", { name: "Open tasks" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
   await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
   await expect(page.getByTestId("open-settings").locator("visible=true")).toHaveCount(1);

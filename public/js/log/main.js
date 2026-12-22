@@ -31,7 +31,8 @@
   var actions = {
     openNote: function (entry) { openNote(entry); },
     openSync: function (entry) { L.sync.sheet.open({ entry: entry, onRetried: function () { load(true, 'plain'); } }); },
-    rescan: function (date) { rescanDay(date); }
+    rescan: function (date) { rescanDay(date); },
+    changed: function () { reload(); }
   };
 
   /** What a nudge may ask of the log: today's date and a switch to a view. */
@@ -200,7 +201,7 @@
 
   /** The nodes above the page: the italic title header (with the Settings link), and under it the "scan ready" row when a scan waits for review. */
   function topNodes() {
-    return [L.view.header(L.copy.horizon.titles[state.view]), L.scan.pending.current()].filter(Boolean);
+    return [L.view.header(L.copy.horizon.titles[state.view]), L.capture.navigation(), L.scan.pending.current()].filter(Boolean);
   }
 
   /** True when a page may turn: only once the days are loaded. */
@@ -342,10 +343,12 @@
   /** Draws the whole page from the state, then inks its cards. The page is small, so nothing is patched in place. A redraw keeps the scroll of the sheet, a turn starts at the top. */
   function render() {
     var seen = L.pages.scroll.capture(root);
+    L.capture.remember(root);
     var turn = state.turn;
     state.turn = null;
     state.drawnToday = state.today;
     root.replaceChildren.apply(root, topNodes().concat([pageNode(turn)]));
+    L.capture.restore(root);
     L.pages.scroll.restore(root, seen, !!turn);
     L.ink.decorate.list(root);
     syncAddress();

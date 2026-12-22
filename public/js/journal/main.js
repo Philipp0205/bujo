@@ -36,6 +36,7 @@
     var from = pane;
     if (from === 'notebook' && name !== 'notebook') J.notebook.leave();
     showPane(name);
+    BujoNav.tabs.mark(name === 'notebook' ? 'heft' : 'journal');
     if (name === 'notebook') J.notebook.show();
     else if (name === 'search') J.search.show();
     else if (from !== 'log') L.main.show();
@@ -44,6 +45,20 @@
 
   /** The router shows the tab: the pane that was on screen (the log the first time), or the place a request names. */
   function show(ctx) {
+    if (ctx.heft) {
+      showPane('notebook');
+      BujoNav.tabs.mark('heft');
+      J.notebook.showGrid();
+      return;
+    }
+    if (ctx.daily) {
+      if (pane === 'notebook') J.notebook.leave();
+      showPane('log');
+      BujoNav.tabs.mark('journal');
+      L.main.show();
+      L.main.switchView('daily');
+      return;
+    }
     if (ctx.open) { showPane('log'); L.main.show(); L.main.openPlace(ctx.open); return; }
     if (pane === 'log') { showPane('log'); L.main.show(); } else pick(pane);
     if (ctx.scan) scan(ctx);
@@ -68,7 +83,10 @@
   /** A scan or a place asks for the log pane on screen: the Journal tab comes to the front first. */
   function showLog() {
     BujoNav.router.go('journal');
+    if (pane === 'notebook') J.notebook.leave();
     showPane('log');
+    BujoNav.tabs.mark('journal');
+    L.main.show();
   }
 
   /** A saved scan of a note or a collection asks for the notebook, on that collection's page when it names one. */

@@ -58,7 +58,7 @@ test("a monthly log with a task above its first day row can be applied from the 
   ]);
   await expect(rows(page)).toHaveCount(4);
   // The task has no day, so it starts unticked and does not block Apply for the three day rows.
-  await expect(rows(page).last()).toHaveAttribute("data-include", "false");
+  await expect(rows(page).first()).toHaveAttribute("data-include", "false");
   await expect(apply(page)).toHaveText("Apply 3 entries");
   await expectPressable(page);
 
@@ -77,8 +77,7 @@ test("a day-less line ticked by hand blocks Apply until it has a day", async ({ 
     line("none", "4 Fr Konzert", 0.9),
     line("none", "9 Mi Zahnarzt", 0.9),
   ]);
-  // Rows with no day sort last.
-  const dayless = rows(page).last();
+  const dayless = rows(page).first();
   await dayless.locator('[data-field="include"]').click();
   await expect(apply(page)).toBeDisabled();
   await dayless.locator('[data-field="day"]').fill("12");

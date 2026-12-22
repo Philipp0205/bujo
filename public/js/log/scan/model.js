@@ -461,9 +461,7 @@
   /** The rows in the order the page shows them, with the group each belongs to: [{ item, group }]. Future groups by month, calendar by day. */
   function ordered(state) {
     var grouped = state.kind === 'future' || state.kind === 'calendar';
-    var rows = state.items.map(function (item, index) { return { item: item, group: grouped ? groupKey(state, item) : '', index: index }; });
-    if (grouped) rows.sort(function (a, b) { return compareGroups(a.group, b.group) || a.index - b.index; });
-    return rows;
+    return state.items.map(function (item, index) { return { item: item, group: grouped ? groupKey(state, item) : '', index: index }; });
   }
 
   /** The key of the group a line sits in: its month (future) or its day, zero padded (calendar). Empty when it has none yet. */
@@ -471,14 +469,6 @@
     if (state.kind === 'future') return item.month || '';
     var day = dayOf(item);
     return day === null ? '' : (day < 10 ? '0' : '') + day;
-  }
-
-  /** Orders group keys, those without a place last. */
-  function compareGroups(a, b) {
-    if (a === b) return 0;
-    if (a === '') return 1;
-    if (b === '') return -1;
-    return a < b ? -1 : 1;
   }
 
   /** What the "was" row shows of an edited line: the old type and title, plus the old time when the paper writes a different one. */

@@ -12,7 +12,8 @@
       inbox: 'Inbox',
       open: 'Open',
       scan: 'Scan',
-      journal: 'Journal'
+      journal: 'Tageslog',
+      heft: 'Heft'
     },
     settings: 'Settings'
   };

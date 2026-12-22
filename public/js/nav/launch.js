@@ -16,8 +16,8 @@
   function decide(input) {
     if (!input.standalone || !input.coldStart || input.search || input.hash) return null;
     var path = input.pathname.replace(/\/+$/, '') || '/';
-    var plain = [N.tabs.PATHS.inbox, N.tabs.PATHS.open, N.tabs.PATHS.journal];
-    return plain.indexOf(path) >= 0 ? 'inbox' : null;
+    var plain = ['/', N.tabs.PATHS.open, N.tabs.PATHS.journal];
+    return plain.indexOf(path) >= 0 ? 'journal' : null;
   }
 
   /** True in the installed app: iOS navigator.standalone or a standalone display mode (Android, desktop). A browser tab is never installed. */
@@ -41,8 +41,8 @@
     var loc = window.location;
     var coldStart = claimColdStart();
     var tab = decide({ standalone: isInstalled(), coldStart: coldStart, pathname: loc.pathname, search: loc.search, hash: loc.hash });
-    if (tab !== 'inbox' || loc.pathname === N.tabs.PATHS.inbox) return false;
-    window.history.replaceState(window.history.state, '', N.tabs.PATHS.inbox);
+    if (tab !== 'journal' || loc.pathname === '/') return false;
+    window.history.replaceState(window.history.state, '', '/');
     return true;
   }
 

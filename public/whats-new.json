@@ -1,5 +1,31 @@
 [
   {
+    "id": "2026-12-22-capture-drafts",
+    "date": "2026-12-22",
+    "title": "Quick capture keeps your next idea",
+    "bullets": [
+      "Keep typing while a line saves without losing your edits."
+    ]
+  },
+  {
+    "id": "2026-12-21-tageslog-heft",
+    "date": "2026-12-21",
+    "title": "Tageslog and Heft",
+    "bullets": [
+      "Add digital lines directly to your daily log.",
+      "Open your notebook page grid from Heft."
+    ]
+  },
+  {
+    "id": "2026-12-21-scan-order",
+    "date": "2026-12-21",
+    "title": "Scan review follows your page",
+    "bullets": [
+      "Review lines in the order they appear on paper.",
+      "Confirmed paper entries are shown in handwriting."
+    ]
+  },
+  {
     "id": "2026-12-13-no-event-sync",
     "date": "2026-12-13",
     "title": "Events stay in bujo",
