@@ -78,7 +78,9 @@
     },
       star(entry),
       symbol(entry),
-      rowBody(entry, L.paper.recent.shows(entry, today), openerOf(entry, actions)));
+      h('div', { class: 'capture-row-body' },
+        rowBody(entry, L.paper.recent.shows(entry, today), openerOf(entry, actions)),
+        !entry.onPaper && actions.changed ? L.capture.actions(entry, actions.changed) : null));
   }
 
   /** One card: the entry on top, its nested entries inside the same card, each with its own pen outline (drawn by the ink decorator). */
@@ -132,7 +134,8 @@
     return h('section', { class: 'paper-day-group', 'data-date': date },
       L.days.cardsOf(dayEntries).map(function (card) { return dayCard(card, actions, today); }),
       traceList(L.days.tracesOf(entries, 'day', date)),
-      onPaper ? rescanLink(function () { actions.rescan(date); }) : null);
+      onPaper ? rescanLink(function () { actions.rescan(date); }) : null,
+      actions.changed ? L.capture.form(date, actions.changed) : null);
   }
 
   /** The quiet line above the days while the device is offline. */

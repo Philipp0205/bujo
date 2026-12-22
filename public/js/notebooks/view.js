@@ -103,13 +103,14 @@
     var copy = N.copy;
     if (!entry.scanned) {
       return h('li', { class: 'notebook-cell-item' },
-        h('span', { class: 'notebook-cell', 'data-testid': 'index-cell', 'data-scanned': '0', 'data-number': String(entry.number) }, String(entry.number)));
+        h('span', { class: 'notebook-cell', 'data-testid': 'index-cell', 'data-scanned': '0', 'data-number': String(entry.number), 'aria-label': copy.unscanned(entry.number) }, String(entry.number)));
     }
     var label = window.BujoIndex.model.labelOf(entry.item);
     var photo = window.BujoIndex.photo.has(entry.item);
+    var unknown = entry.item.kind === 'collection' && !photo;
     var button = h('button', {
-      class: 'notebook-cell notebook-cell-scanned', type: 'button', 'data-testid': 'index-cell', 'data-scanned': '1', 'data-number': String(entry.number), 'data-photo': photo ? '1' : '0',
-      'aria-label': photo ? copy.openPagePhoto(entry.number, label) : copy.openPage(entry.number, label)
+      class: 'notebook-cell notebook-cell-scanned', type: 'button', 'data-testid': 'index-cell', 'data-scanned': unknown ? 'unknown' : '1', 'data-kind': entry.item.kind, 'data-number': String(entry.number), 'data-photo': photo ? '1' : '0',
+      'aria-label': (photo ? copy.openPagePhoto(entry.number, label) : copy.openPage(entry.number, label)) + ', ' + copy.pageKinds[entry.item.kind] + ', ' + (unknown ? copy.scanUnknown : copy.scanned)
     }, String(entry.number));
     // A page with a kept photo opens the photo here. Its row in the lists above still opens the page itself.
     button.addEventListener('click', function () { if (photo) window.BujoIndex.photo.open(entry.item, button); else onOpen(entry.item); });
@@ -121,6 +122,9 @@
     return h('section', { class: 'notes-section', 'data-testid': 'notebook-index' },
       pageList,
       h('p', { class: 'notebook-legend' }, N.copy.indexLegend),
+      h('ul', { class: 'notebook-kind-legend', 'aria-label': N.copy.pageTypes }, Object.keys(N.copy.pageKinds).map(function (kind) {
+        return h('li', { 'data-kind': kind }, N.copy.pageKinds[kind]);
+      })),
       h('ul', { class: 'notebook-grid', 'data-testid': 'index-grid' }, status.map(function (entry) { return cell(entry, onOpen); })));
   }
 

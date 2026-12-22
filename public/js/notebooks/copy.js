@@ -12,7 +12,7 @@
     start: 'Start new notebook',
     activeMark: 'Active',
     pageCount: function (n) { return n === 1 ? '1 page' : n + ' pages'; },
-    scannedCount: function (scanned, total) { return scanned + ' of ' + total + ' pages scanned'; },
+    scannedCount: function (scanned, total) { return scanned + ' of ' + total + ' pages indexed'; },
     since: function (from) { return 'Since ' + from; },
     range: function (from, to) { return from + ' to ' + to; },
     openLabel: function (name) { return 'Open notebook: ' + name; },
@@ -44,7 +44,12 @@
     },
     sectionEmpty: 'Nothing scanned yet.',
     collectionsEmpty: 'No collections or notes in this notebook yet.',
-    indexLegend: 'Filled numbers are scanned. Tap one to open it, or its photo if it has one.',
+    indexLegend: 'Filled numbers are scanned. An outline marks a numbered collection with unknown scan status.',
+    pageKinds: { day: 'Daily', month: 'Monthly', future: 'Future', collection: 'Collection' },
+    pageTypes: 'Page types',
+    unscanned: function (number) { return 'Page ' + number + ', not scanned'; },
+    scanned: 'scanned',
+    scanUnknown: 'scan status unknown',
     openPage: function (number, label) { return 'Open page ' + number + ', ' + label; },
     openPagePhoto: function (number, label) { return 'Open the photo of page ' + number + ', ' + label; }
   };

@@ -62,7 +62,8 @@ test("search finds an entry, ignoring case and umlauts, and opens its day", asyn
   await results.first().click();
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   await expect(page.locator(".paper-row", { hasText: "Äpfel für Mama kaufen" })).toBeVisible();
-  await expect(page.locator(".paper-row .paper-open[role], .paper-row button")).toHaveCount(0);
+  await expect(page.locator(".paper-row .paper-open[role], .paper-row button[data-action=open-entry]")).toHaveCount(0);
+  await expect(page.locator(".paper-row").filter({ hasText: "Äpfel für Mama kaufen" }).getByTestId("digital-actions")).toBeVisible();
 });
 
 test("search finds a note by its text and opens it", async ({ page }) => {

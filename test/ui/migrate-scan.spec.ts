@@ -335,7 +335,7 @@ test("Apply moves the tasks to today, leaves a > trace on yesterday, marks x don
   }
 
   await page.getByTestId("scan-summary").getByRole("button", { name: "Done" }).click();
-  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=open]").click();
+  await page.getByRole("link", { name: "Open tasks" }).click();
   await expect(page.getByTestId("open-row").filter({ hasText: "Geschenk besorgen" })).toBeVisible();
   await expect(scanPill(page)).toBeHidden();
   await expect(camera(page)).toHaveCount(0);

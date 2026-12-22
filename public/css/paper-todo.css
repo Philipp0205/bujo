@@ -152,3 +152,13 @@ html.ak-base .inbox-input:focus-visible,
 .inbox-action[data-action="inbox-delete"] { color: var(--paper-muted); }
 .inbox-add .inbox-action { padding: 0 4px; }
 html.ak-base .inbox-action:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
+
+.capture-nav { display: flex; flex-wrap: wrap; gap: 16px; padding: 0 20px; }
+.capture-nav .paper-link { min-height: 44px; display: inline-flex; align-items: center; }
+.capture-row-body { flex: 1; min-width: 0; }
+.capture-actions { display: flex; align-items: center; gap: 0 12px; flex-wrap: wrap; }
+.capture-label { color: var(--paper-muted); font: 500 12px/20px var(--font-ui); }
+.capture-actions .inbox-action { font-size: 14px; }
+.capture-add { padding: 8px 0 0 38px; }
+.capture-type { max-width: 80px; min-height: 40px; background: var(--paper-bg); color: var(--paper-ink); border: 1px solid var(--paper-muted); font: 14px var(--font-ui); }
+html.ak-base .capture-type:focus-visible { outline: 2px solid var(--paper-muted); }

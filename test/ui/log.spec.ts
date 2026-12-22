@@ -38,7 +38,7 @@ test("without a session the daily log sends you to sign in", async ({ browser })
   await context.close();
 });
 
-test("an empty log shows today with its mark, the tab bar with Scan (and no header camera), a Settings link in the header, and no error", async ({ page }) => {
+test("an empty log shows today, two primary tabs, scan and settings, and no error", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(`${app.baseUrl}/journal`);
@@ -52,10 +52,10 @@ test("an empty log shows today with its mark, the tab bar with Scan (and no head
   await expect(page.locator("[data-action=scan]")).toHaveCount(0);
   await expect(page.locator("#log").getByTestId("open-settings")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Main" });
-  await expect(tabs.locator(".ak-tab")).toHaveText(["Inbox", "Open", "Scan", "Journal"]);
-  await expect(tabs.getByRole("button", { name: "Scan" })).toBeEnabled();
+  await expect(tabs.locator(".ak-tab")).toHaveText(["Tageslog", "Heft"]);
+  await expect(page.getByTestId("scan-page")).toBeEnabled();
   await expect(tabs.locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
-  await expect(tabs.locator("[data-tab=scan]")).not.toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("scan-page")).not.toHaveAttribute("aria-current", "page");
   expect(errors).toEqual([]);
 });
 
@@ -193,7 +193,7 @@ test("each entry is a borderless row: the symbol shares the title's line, the ta
   expect(meta.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
   expect(meta.y).toBeLessThan(title.y + title.height);
   await expect(short.locator(".pill")).toHaveText(["Haushalt"]);
-  expect((await short.boundingBox())!.height).toBe(48);
+  expect((await short.boundingBox())!.height - (await short.getByTestId("digital-actions").boundingBox())!.height).toBe(48);
 
   const wide = page.locator(".paper-row", { hasText: "Ein sehr langer" });
   const wideTitle = (await wide.locator(".paper-title").boundingBox())!;

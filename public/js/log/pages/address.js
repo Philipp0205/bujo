@@ -11,7 +11,7 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.pages = L.pages || {};
 
-  var LOG_PATHS = ['/journal'];
+  var LOG_PATHS = ['/', '/journal'];
   var WAIT_MS = 40;
   var TRIES = 25;
 
@@ -35,7 +35,8 @@
 
   /** True while the address is the log's own (the tab pages share one document, so another tab must keep its address). */
   function onLog() {
-    return LOG_PATHS.indexOf(window.location.pathname) >= 0;
+    var view = new URLSearchParams(window.location.search).get('view');
+    return LOG_PATHS.indexOf(window.location.pathname) >= 0 && view !== 'heft' && view !== 'inbox';
   }
 
   /** The query for a page: the current one with ?day=, ?view= and ?month= set for the view on screen, and taken out when it is the default. */

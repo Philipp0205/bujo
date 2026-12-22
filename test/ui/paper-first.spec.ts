@@ -61,7 +61,7 @@ async function serverEntries(page: Page): Promise<Array<{ id: string; title: str
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const sheet = (page: Page) => page.getByTestId("inbox-page");
 const listed = (page: Page) => sheet(page).getByTestId("inbox-row");
-const inboxTab = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("[data-tab=inbox]");
+const inboxTab = (page: Page) => page.getByRole("link", { name: "Inbox" });
 const journalTab = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]");
 
 async function openLog(page: Page): Promise<void> {
@@ -72,7 +72,7 @@ async function openLog(page: Page): Promise<void> {
 
 // ----- A row has no controls -----
 
-test("a log row has no per-entry controls: no bullet button, no add row, no migrate line, no select bar", async ({ page }) => {
+test("digital log rows have explicit actions but no bullet button, migrate line or select bar", async ({ page }) => {
   await seed(page, pinnedDay(0), "Rechts");
   await seed(page, pinnedDay(0), "Erledigt", "done");
   await seed(page, pinnedDay(-2), "Ueberfaellig");
@@ -82,7 +82,7 @@ test("a log row has no per-entry controls: no bullet button, no add row, no migr
   await expect(page.locator("[data-action=add-entry], .paper-add")).toHaveCount(0);
   await expect(page.locator("[data-testid=migrate-open], [data-testid=migrate-prompt]")).toHaveCount(0);
   await expect(page.locator(".select-bar, .inline-bar, .drag-handle, [draggable=true]")).toHaveCount(0);
-  await expect(page.locator(".paper-row button")).toHaveCount(0);
+  await expect(row(page, "Rechts").getByTestId("digital-actions")).toBeVisible();
 });
 
 test("a tap on the bullet or the title changes nothing and opens nothing", async ({ page }) => {
@@ -140,7 +140,7 @@ test("a collection page has no add-entry field", async ({ page }) => {
 // ----- The Inbox -----
 
 test("add a line from the phone: it is a task for today, listed in the Inbox, and shown in the Journal with its page mark", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await page.getByTestId("inbox-add-input").fill("Zahnarzt anrufen");
   await page.getByTestId("inbox-add").click();
   await expect(listed(page)).toHaveCount(1);
@@ -154,7 +154,7 @@ test("add a line from the phone: it is a task for today, listed in the Inbox, an
 });
 
 test("a blank line is not added, and Enter adds", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await page.getByTestId("inbox-add-input").fill("   ");
   await page.getByTestId("inbox-add").click();
   await expect(listed(page)).toHaveCount(0);
@@ -166,7 +166,7 @@ test("a blank line is not added, and Enter adds", async ({ page }) => {
 
 test("edit the text of an inbox item: Save keeps it, Cancel leaves it as it was", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await listed(page).getByRole("button", { name: "Edit" }).click();
   await page.getByTestId("inbox-edit-input").fill("Vollkornbrot kaufen");
   await listed(page).getByRole("button", { name: "Cancel" }).click();
@@ -181,7 +181,7 @@ test("edit the text of an inbox item: Save keeps it, Cancel leaves it as it was"
 test("delete an inbox item: it is gone from the inbox and the Journal", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
   await seed(page, pinnedDay(0), "Milch kaufen");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Delete" }).click();
   await expect(listed(page)).toHaveCount(1);
   await expect(sheet(page).getByTestId("inbox-sub")).toHaveText("1 entry to write down");
@@ -193,7 +193,7 @@ test("delete an inbox item: it is gone from the inbox and the Journal", async ({
 test("Copy all copies the inbox as paper lines grouped by day, and keeps the items listed", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
   await seed(page, pinnedDay(-1), "Zahnarzt anrufen");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(listed(page)).toHaveCount(2);
   await sheet(page).getByTestId("copy-all").click();
   const copied = await page.evaluate(() => window.__copied);
@@ -207,7 +207,7 @@ test("Copy all copies the inbox as paper lines grouped by day, and keeps the ite
 test("Written down takes the item out of the inbox and puts it on paper", async ({ page }) => {
   const id = await seed(page, pinnedDay(0), "Brot kaufen");
   await seed(page, pinnedDay(0), "Milch kaufen");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Written down" }).click();
   await expect(listed(page)).toHaveCount(1);
   await expect(listed(page).locator(".paper-title")).toHaveText("Milch kaufen");
@@ -218,7 +218,7 @@ test("Written down takes the item out of the inbox and puts it on paper", async 
 
 test("an inbox row has Edit, Delete and Written down only: no done, no type, no migrate", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(listed(page).getByRole("button")).toHaveText(["Edit", "Delete", "Written down"]);
 });
 

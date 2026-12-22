@@ -64,17 +64,20 @@ test("a scanned entry is in the handwriting font and an app entry stays in the s
   expect(await fontOf(page, "Zeitung holen")).not.toContain("Caveat");
 });
 
-test("a scanned row is no taller than an app row, and a done scanned entry is struck through", async ({ page }) => {
+test("a scanned line is no taller than an app line, and an edited scanned entry becomes digital", async ({ page }) => {
   await addAppEntry(page, "Zeitung holen");
   await scanToday(page, ["Milch kaufen"], null);
-  const scanned = (await row(page, "Milch kaufen").boundingBox())!;
-  const typed = (await row(page, "Zeitung holen").boundingBox())!;
+  const scanned = (await row(page, "Milch kaufen").locator(".paper-open").boundingBox())!;
+  const typed = (await row(page, "Zeitung holen").locator(".paper-open").boundingBox())!;
   expect(scanned.height).toBe(typed.height);
   const entries = (await (await page.request.get(`${app.baseUrl}/api/entries?from=${day(0)}&to=${day(0)}`)).json()).entries as Array<{ id: string; title: string }>;
   const id = entries.find((entry) => entry.title === "Milch kaufen")!.id;
   await page.request.patch(`${app.baseUrl}/api/entries/${id}`, { data: { type: "done" } });
   await page.reload();
   await expect(row(page, "Milch kaufen")).toHaveAttribute("data-origin", "scan");
+  await expect(row(page, "Milch kaufen")).toHaveAttribute("data-on-paper", "false");
+  await expect(row(page, "Milch kaufen").getByText("Digital only")).toBeVisible();
+  expect(await fontOf(page, "Milch kaufen")).not.toContain("Caveat");
   await expect(row(page, "Milch kaufen").locator(".paper-title")).toHaveCSS("text-decoration-line", "line-through");
 });
 

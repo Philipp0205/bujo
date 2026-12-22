@@ -38,6 +38,7 @@
   --ink-ochre: #c4a05a;
   --ink-brick: #d08e82;
   --ink-gray: #968e82;
+  --page-blue: #91b4d2;
   --paper-btn-bg: #f3eee1;
   --paper-btn-ink: #16130f;
   --pen: #f1ead9;
@@ -93,6 +94,7 @@
     --ink-ochre: #85631f;
     --ink-brick: #85463d;
     --ink-gray: #716a5f;
+    --page-blue: #315c80;
     --paper-btn-bg: #17130f;
     --paper-btn-ink: #f4efe4;
     --pen: #241c14;
@@ -115,6 +117,7 @@ html[data-ak-scheme="light"] {
   --ink-ochre: #85631f;
   --ink-brick: #85463d;
   --ink-gray: #716a5f;
+  --page-blue: #315c80;
   --paper-btn-bg: #17130f;
   --paper-btn-ink: #f4efe4;
   --pen: #241c14;
@@ -137,6 +140,7 @@ html[data-ak-scheme="dark"] {
   --ink-ochre: #c4a05a;
   --ink-brick: #d08e82;
   --ink-gray: #968e82;
+  --page-blue: #91b4d2;
   --paper-btn-bg: #f3eee1;
   --paper-btn-ink: #16130f;
   --pen: #f1ead9;

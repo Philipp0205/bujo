@@ -58,7 +58,7 @@ async function seed(page: Page, entries: Seed[], written: string[] = []): Promis
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const mark = (page: Page, title: string) => row(page, title).getByTestId("not-on-paper-mark");
 const sheet = (page: Page) => page.getByTestId("inbox-page");
-const inboxTab = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("[data-tab=inbox]");
+const inboxTab = (page: Page) => page.getByRole("link", { name: "Inbox" });
 const listed = (page: Page) => sheet(page).getByTestId("inbox-row");
 
 const FAKE: Seed[] = [
@@ -86,7 +86,7 @@ test("an entry older than 14 days is not listed in the Inbox; 14 days back still
     { date: day(-15), type: "task", title: "Zu alt" },
     { date: day(-14), type: "task", title: "Gerade noch" },
   ]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(listed(page).locator(".paper-title")).toHaveText(["Gerade noch"]);
   await expect(sheet(page)).not.toContainText("Zu alt");
 });
@@ -109,7 +109,7 @@ test("the row mark follows the same window: old and unwritten shows no mark, rec
 
 test("the list groups entries by day, oldest day first, with each entry's pills", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(sheet(page)).toBeVisible();
   await expect(page.getByTestId("inbox-sub")).toHaveText("4 entries to write down");
   await expect(sheet(page).getByTestId("inbox-day")).toHaveCount(3);
@@ -121,7 +121,7 @@ test("the list groups entries by day, oldest day first, with each entry's pills"
 
 test("Copy all copies the listed entries as paper lines grouped by day", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(listed(page)).toHaveCount(4);
   await sheet(page).getByTestId("copy-all").click();
   const text = [
@@ -136,7 +136,7 @@ test("Copy all copies the listed entries as paper lines grouped by day", async (
 
 test("Written down removes the entry from the list and the mark from its row", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(listed(page)).toHaveCount(4);
   await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Written down" }).click();
   await expect(listed(page)).toHaveCount(3);

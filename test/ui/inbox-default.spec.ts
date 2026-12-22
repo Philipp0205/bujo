@@ -21,24 +21,24 @@ async function installed(page: Page): Promise<void> {
 
 const path = (page: Page) => new URL(page.url()).pathname + new URL(page.url()).search;
 
-test("an installed cold start whose address is /journal opens the Inbox with the add field focused", async ({ page }) => {
+test("an installed cold start whose address is /journal opens the daily log", async ({ page }) => {
   await installed(page);
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("inbox-add-input")).toBeFocused();
+  await expect(page.getByTestId("daily-add-input")).toBeVisible();
   expect(path(page)).toBe("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).locator("[data-tab=inbox]")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
 });
 
-test("an installed cold start whose address is /open opens the Inbox", async ({ page }) => {
+test("an installed cold start whose address is /open opens the daily log", async ({ page }) => {
   await installed(page);
   await page.goto(`${app.baseUrl}/open`);
-  await expect(page.getByTestId("inbox-add-input")).toBeFocused();
+  await expect(page.getByTestId("daily-add-input")).toBeVisible();
   expect(path(page)).toBe("/");
 });
 
 test("after tapping Journal, a reload in the same session stays on the Journal", async ({ page }) => {
   await installed(page);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
   await expect.poll(() => path(page)).toBe("/journal");
   await page.reload();

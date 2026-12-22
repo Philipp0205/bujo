@@ -253,7 +253,7 @@ test("a long Future Log ends above the tab bar too", async ({ page }) => {
 
 test("the Inbox lists a month-task that is not on paper under its month", async ({ page }) => {
   await seed(page, [{ date: lastDay(1), title: "Spaeter aufschreiben", horizon: "future" }]);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
 
   await expect(page.getByTestId("inbox-month")).toHaveText(monthName(1));
   await expect(page.getByTestId("inbox-row")).toHaveCount(1);

@@ -27,7 +27,7 @@ const row = (page: Page, title: string) => page.locator(".paper-row", { hasText:
 const dot = (page: Page, title: string) => row(page, title).locator(".sync-mark");
 
 test("a task is pending, then synced on its own, with no dot for either, and a note stays local", async ({ page }) => {
-  app.fake.switches.putDelayMs = 1500;
+  app.fake.switches.putDelayMs = 5000;
   await create(page, "task", "Müller anrufen für Übergabe");
   await create(page, "note", "Nur ein Gedanke");
   await page.goto(`${app.baseUrl}/journal`);
@@ -47,7 +47,7 @@ test("a failed push shows an error dot, the reason and Retry sync in the sheet, 
   await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "error", { timeout: 10_000 });
   await expect(dot(page, "Schlüssel abholen")).toHaveAttribute("data-sync", "error");
-  await row(page, "Schlüssel abholen").click();
+  await row(page, "Schlüssel abholen").locator('[data-action="open-entry"]').click();
   const sheet = page.getByTestId("sync-sheet");
   await expect(sheet.getByTestId("sync-line")).toContainText("Sync failed");
   await expect(sheet.getByTestId("sync-reason")).toContainText("same moment");

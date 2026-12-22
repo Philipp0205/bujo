@@ -9,8 +9,8 @@
 
   var N = window.BujoNav = window.BujoNav || {};
 
-  var ORDER = ['inbox', 'open', 'scan', 'journal'];
-  var PATHS = { inbox: '/', open: '/open', journal: '/journal' };
+  var ORDER = ['journal', 'heft'];
+  var PATHS = { inbox: '/?view=inbox', open: '/open', journal: '/journal' };
   var bar = null;
 
   /** The tab definitions, with their words and icons. */
@@ -20,8 +20,8 @@
 
   /** A tap on a tab: Scan is an action (it opens the camera, no route), any other tab is shown by the router. */
   function select(id) {
-    if (id === 'scan') N.router.scan();
-    else N.router.go(id);
+    if (id === 'heft') N.router.go('journal', { heft: true });
+    else N.router.go('journal', { daily: true });
   }
 
   /** Adds the bar to the page with this tab marked active. Returns the kit's bar. */

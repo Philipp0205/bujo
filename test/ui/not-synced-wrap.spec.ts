@@ -45,7 +45,7 @@ for (const face of FACES) {
         pillHeight: box.height,
         markOnPillLine: mark.top + mark.height / 2 > box.top && mark.top + mark.height / 2 < box.bottom,
         clearOfTitle: box.top >= last.bottom - 1 || box.left >= last.right,
-        height: el.getBoundingClientRect().height,
+        height: el.getBoundingClientRect().height - (el.querySelector(".capture-actions")?.getBoundingClientRect().height ?? 0),
         titleLines: title.length,
       };
     }));

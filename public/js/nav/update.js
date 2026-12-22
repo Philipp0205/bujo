@@ -20,8 +20,9 @@
 
   /** The Inbox add field holds text that is not sent yet. */
   function draft() {
-    var field = document.querySelector(ADD_FIELD);
-    return !!(field && String(field.value).trim() !== '');
+    var fields = Array.prototype.slice.call(document.querySelectorAll(ADD_FIELD));
+    var capture = window.BujoLog && BujoLog.capture;
+    return fields.some(function (field) { return String(field.value).trim() !== ''; }) || !!(capture && capture.hasDraft());
   }
 
   /** An Inbox row is open for editing. */

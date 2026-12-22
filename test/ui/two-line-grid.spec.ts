@@ -17,6 +17,8 @@ test("a one-line row is 48px and a wrapped row is a whole number of 24px grid un
   for (const title of titles) {
     const response = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: today(), horizon: "day", type: "task", title } });
     expect(response.status()).toBe(201);
+    const { entry } = await response.json();
+    expect((await page.request.post(`${app.baseUrl}/api/entries/${entry.id}/written`)).ok()).toBeTruthy();
   }
   await page.goto(`${app.baseUrl}/journal`);
   // Row heights depend on the font metrics: measure only once the fonts are in and every row has been laid out.

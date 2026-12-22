@@ -19,6 +19,7 @@
   var root = null;
   var handlers = null;
   var booted = false;
+  var gridRequest = 0;
   var LAYER = 'notebook';
   var SUB_LAYER = 'notebook-index';
 
@@ -78,14 +79,14 @@
     var ready = state.detailStatus === 'ready';
     var body = !ready ? B.view.stateNote(state.detailStatus, function () { openDetail(state.id); }) : state.sub === 'index' ? indexBody() : detailBody();
     var header = state.sub === 'index' ? N.view.indexHeader(closeIndexSub) : N.view.detailHeader(head, back);
-    return [header, handlers.switcher(), h('div', { class: 'paper-page' }, body)];
+    return [header, L.capture.navigation(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** The list of notebooks: the start button and one row each, or the loading and error notes. */
   function listScreen() {
     var body = state.status !== 'ready' ? B.view.stateNote(state.status, reloadList)
       : [state.offline ? B.view.offlineHint() : null, N.view.startAction(startNew), N.view.notebookList(state.notebooks, openDetail)];
-    return [N.view.listHeader(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
+    return [N.view.listHeader(), L.capture.navigation(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** Draws the whole screen from the state, then inks its cards. Not while a collection page or the page list is open in the same root. */
@@ -258,8 +259,24 @@
     return showList();
   }
 
+  /** Opens the active notebook's grid directly, retaining the notebook list as a secondary view. */
+  function showGrid() {
+    var request = ++gridRequest;
+    release();
+    state.mode = 'list';
+    state.status = 'loading';
+    draw();
+    return L.api.listNotebooks().then(function (notebooks) {
+      if (request !== gridRequest) return;
+      var active = notebooks.filter(function (notebook) { return notebook.active; })[0];
+      if (!active) { acceptList({ notebooks: notebooks }); return; }
+      return openDetail(active).then(function () { if (state.mode === 'detail' && state.id === active.id) openIndexSub(); });
+    }, failedList);
+  }
+
   /** The notebooks list, the cached list at once on the first show, then read quietly. */
   function showList() {
+    gridRequest += 1;
     release();
     state.mode = 'list';
     state.id = null;
@@ -288,5 +305,5 @@
     window.addEventListener('online', onOnline);
   }
 
-  N.screen = { init: init, show: show, draw: draw, refreshDetail: refreshDetail, leave: release };
+  N.screen = { init: init, show: show, showGrid: showGrid, draw: draw, refreshDetail: refreshDetail, leave: function () { gridRequest += 1; release(); } };
 })();

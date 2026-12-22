@@ -40,10 +40,10 @@ function load(options: { standalone?: boolean; iosStandalone?: boolean; marker?:
 
 const cold = { standalone: true, coldStart: true, search: "", hash: "" };
 
-test("an installed cold start on a plain tab address starts on the Inbox", () => {
+test("an installed cold start on a plain tab address starts on the daily log", () => {
   const { launch } = load({});
   for (const pathname of ["/journal", "/open", "/", "/journal/"]) {
-    assert.equal(launch.decide({ ...cold, pathname }), "inbox", pathname);
+    assert.equal(launch.decide({ ...cold, pathname }), "journal", pathname);
   }
 });
 

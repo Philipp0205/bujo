@@ -57,14 +57,14 @@ test("every line with a day applies, and the entries land in the Month view", as
   await expect(apply(page)).toBeEnabled();
   await expect(alert(page)).toHaveCount(0);
   await apply(page).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(review(page)).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Umzug alpha" })).toHaveCount(1);
   await expect(page.locator(".paper-row", { hasText: "Lesen alpha" })).toHaveCount(1);
 });
 
 test("a day typed into a kept line enables Apply at once, with no tap elsewhere first", async ({ page }) => {
   await scanFromMonth(page, [heading(), line("•", "Wasser trinken beta", 0.9), ...dayRows("beta")]);
-  const habit = rows(page).last();
+  const habit = rows(page).first();
   await expect(habit).toHaveAttribute("data-include", "false");
   await habit.locator('[data-field="include"]').click();
   await expect(apply(page)).toBeDisabled();
@@ -73,25 +73,25 @@ test("a day typed into a kept line enables Apply at once, with no tap elsewhere 
   await expect(apply(page)).toBeEnabled();
   await expect(alert(page)).toHaveCount(0);
   await apply(page).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(review(page)).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Wasser trinken beta" })).toHaveCount(1);
 });
 
 test("a day typed into an unticked line keeps it and counts it before the field is left", async ({ page }) => {
   await scanFromMonth(page, [heading(), line("•", "Wasser trinken gamma", 0.9), ...dayRows("gamma")]);
   await expect(apply(page)).toHaveText("Apply 3 entries");
-  await rows(page).last().locator('[data-field="day"]').fill("12");
+  await rows(page).first().locator('[data-field="day"]').fill("12");
   await expect(apply(page)).toHaveText("Apply 4 entries");
-  await expect(rows(page).last()).toHaveAttribute("data-include", "true");
+  await expect(rows(page).first()).toHaveAttribute("data-include", "true");
 });
 
 test("a kept line with no day is named in the alert, and giving it a day clears it", async ({ page }) => {
   await scanFromMonth(page, [heading(), line("•", "Wasser trinken delta", 0.9), ...dayRows("delta")]);
-  await rows(page).last().locator('[data-field="include"]').click();
+  await rows(page).first().locator('[data-field="include"]').click();
   await expect(apply(page)).toBeDisabled();
   await expect(alert(page)).toContainText("Wasser trinken delta");
   await expect(alert(page)).toContainText("a day of this month");
-  await rows(page).last().locator('[data-field="day"]').fill("12");
+  await rows(page).first().locator('[data-field="day"]').fill("12");
   await expect(alert(page)).toHaveCount(0);
   await expect(apply(page)).toBeEnabled();
 });
@@ -105,6 +105,6 @@ test("a day the month does not have is named in the alert, and fixing it enables
   await umzug.locator('[data-field="day"]').fill("30");
   await expect(apply(page)).toBeEnabled();
   await apply(page).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(review(page)).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Umzug epsilon" })).toHaveCount(1);
 });

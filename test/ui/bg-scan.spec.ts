@@ -83,10 +83,10 @@ test("the page is read while the person uses other screens, the pill follows the
   await expect(page.getByTestId("scanq-pill").locator("[data-action]")).toHaveCount(0);
 
   // On Open and on the Inbox: the same pill, the scan goes on, nothing reloads.
-  await tabBar(page).locator("[data-tab=open]").click();
+  await page.getByRole("link", { name: "Open tasks" }).click();
   await expect(page.locator("#open")).toBeVisible();
   await expect(scanPill(page)).toHaveAttribute("data-state", "running");
-  await tabBar(page).locator("[data-tab=inbox]").click();
+  await page.getByRole("link", { name: "Inbox" }).click();
   await expect(page.locator("#inbox")).toBeVisible();
   await expect(scanPill(page)).toBeVisible();
   expect(ocrCalls()).toBe(1);

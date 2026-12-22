@@ -47,7 +47,7 @@ const queued = (page: Page): Promise<number> => page.evaluate((key) => JSON.pars
 
 /** Opens the Inbox online, so its scripts are in the page before the connection goes (the service worker is blocked in tests). */
 async function openInbox(page: Page): Promise<void> {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(page.getByTestId("inbox-page")).toBeVisible();
   await expect(page.getByTestId("inbox-sub")).toHaveText("Nothing left to write down");
 }
@@ -183,7 +183,7 @@ test("lines wait and send in the order they were added", async ({ page }) => {
 test("Copy all includes a pending line next to a synced one", async ({ page }) => {
   const seeded = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Schon da" } });
   expect(seeded.status()).toBe(201);
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(rows(page)).toHaveCount(1);
   await page.context().setOffline(true);
   await typeLine(page, "Nur offline");

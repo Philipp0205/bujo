@@ -84,20 +84,20 @@ test("start a new notebook, see both in the list, open one and tap a scanned pag
   await expect(page.getByTestId("section-month")).toContainText("Nothing scanned yet.");
   await expect(page.getByTestId("section-collections").getByTestId("collection-row")).toContainText("Books");
   await expect(page.getByTestId("index-cell")).toHaveCount(0);
-  await expect(page.getByTestId("notebook-summary")).toContainText("2 of 100 pages scanned");
+  await expect(page.getByTestId("notebook-summary")).toContainText("2 of 100 pages indexed");
   await openIndexPage(page);
   await expect(page.getByTestId("index-cell")).toHaveCount(100);
-  await expect(page.getByTestId("index-cell").and(page.locator("[data-scanned='1']"))).toHaveCount(2);
+  await expect(page.getByTestId("index-cell").and(page.locator("[data-scanned='1']"))).toHaveCount(1);
   await expect(cell(page, 3)).toHaveAttribute("data-scanned", "1");
   await expect(cell(page, 4)).toHaveAttribute("data-scanned", "0");
-  await expect(cell(page, 5)).toHaveAttribute("data-scanned", "1");
+  await expect(cell(page, 5)).toHaveAttribute("data-scanned", "unknown");
   await expect(cell(page, 7)).toHaveAttribute("data-scanned", "0");
 
   await page.locator("[data-action=index-back]").click();
   await page.locator("[data-action=notebook-back]").click();
   await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).nth(1).getByTestId("notebook-scanned")).toHaveText("2 of 100 pages scanned");
-  await expect(rows(page).nth(0).getByTestId("notebook-scanned")).toHaveText("1 of 40 pages scanned");
+  await expect(rows(page).nth(1).getByTestId("notebook-scanned")).toHaveText("2 of 100 pages indexed");
+  await expect(rows(page).nth(0).getByTestId("notebook-scanned")).toHaveText("1 of 40 pages indexed");
   await openNotebook(page, "Notebook 2");
   await openIndexPage(page);
   await expect(page.getByTestId("index-cell")).toHaveCount(40);

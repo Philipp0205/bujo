@@ -23,7 +23,8 @@
   /** Which tab an address belongs to. The root and anything unknown is the Inbox. */
   function idOf(pathname) {
     var path = pathname.replace(/\/+$/, '') || '/';
-    return Object.keys(N.tabs.PATHS).filter(function (id) { return N.tabs.PATHS[id] === path; })[0] || 'inbox';
+    if (path === '/' && new URLSearchParams(window.location.search).get('view') === 'inbox') return 'inbox';
+    return path === '/open' ? 'open' : 'journal';
   }
 
   /** The element of a tab. */
@@ -53,7 +54,7 @@
   function go(to, ctx) {
     var options = ctx || {};
     if (!views[to]) return;
-    if (to === current) { if (options.open) views[to].show(options); return; }
+    if (to === current) { if (options.open || options.heft || options.daily) views[to].show(options); return; }
     if (views[current] && views[current].leave) views[current].leave();
     N.overlays.whenSettled(function () {
       window.history.pushState(null, '', N.tabs.PATHS[to]);
@@ -92,7 +93,7 @@
   function startTab() {
     var params = new URLSearchParams(window.location.search);
     var logLink = params.has('day') || params.has('view');
-    return logLink && window.location.pathname === '/' ? 'journal' : idOf(window.location.pathname);
+    return logLink && window.location.pathname === '/' && params.get('view') !== 'inbox' ? 'journal' : idOf(window.location.pathname);
   }
 
   /** A tab's script: registers its view. */
@@ -114,7 +115,7 @@
     window.addEventListener('popstate', onPop);
     current = first;
     document.title = titles[first];
-    views[first].show({ scan: link.scan, review: link.review });
+    views[first].show({ scan: link.scan, review: link.review, heft: new URLSearchParams(window.location.search).get('view') === 'heft' });
   }
 
   N.router = { start: start, boot: boot, go: go, scan: scan, review: review };

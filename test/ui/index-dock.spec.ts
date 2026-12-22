@@ -76,7 +76,7 @@ async function expectBackAtIndex(page: Page): Promise<void> {
   expect(tapped.y + tapped.height).toBeLessThanOrEqual((await mainBar(page).boundingBox())!.y);
 }
 
-test("the last index row scrolls fully above the tab bar and the Scan button", async ({ page }) => {
+test("the last index row scrolls fully above the tab bar", async ({ page }) => {
   await seedLongNotebook(page);
   await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
@@ -85,9 +85,7 @@ test("the last index row scrolls fully above the tab bar and the Scan button", a
   const cells = page.getByTestId("index-cell");
   const last = (await cells.last().boundingBox())!;
   const bar = (await mainBar(page).boundingBox())!;
-  const scan = (await mainBar(page).locator("[data-tab=scan]").boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
-  expect(last.y + last.height).toBeLessThanOrEqual(scan.y);
 });
 
 test("Back from the photo viewer leaves the index subpage as it was, at the grid", async ({ page }) => {

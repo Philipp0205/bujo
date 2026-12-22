@@ -70,6 +70,7 @@
     var count = state.status === 'ready' && state.entries.length ? O.copy.sub(state.entries.length) : null;
     return [
       h('div', { class: 'paper-head' }, h('h1', { 'data-testid': 'open-title' }, O.copy.title), BujoNav.tabs.settingsLink()),
+      L.capture.navigation(),
       h('div', { class: 'paper-page', 'data-testid': 'open-page' }, count ? h('p', { class: 'inbox-sub', 'data-testid': 'open-sub' }, count) : null, body(state))
     ];
   }

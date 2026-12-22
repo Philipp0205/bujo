@@ -21,7 +21,7 @@ async function openKeyboard(page: Page): Promise<void> {
 }
 
 test("with the keyboard open the Inbox add field is above the keyboard and the tab bar is hidden, and both come back after it closes", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   const field = page.getByTestId("inbox-add-input");
   await field.focus();
   await expect(bar(page)).toBeVisible();
@@ -38,13 +38,13 @@ test("with the keyboard open the Inbox add field is above the keyboard and the t
 });
 
 test("the keyboard handler runs on the Inbox page with its tab bar rule", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await expect(page.locator("html")).toHaveClass(/ak-kb-hide-tabbar/);
   await expect(page.locator("html")).not.toHaveClass(/ak-kb-open/);
 });
 
 test("the update guard is shared: it blocks with text in the Inbox field and allows when the field is empty and blurred", async ({ page }) => {
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   const field = page.getByTestId("inbox-add-input");
   const canReload = () => page.evaluate(() => (window as unknown as { BujoNav: { update: { canReload(): boolean } } }).BujoNav.update.canReload());
   await field.blur();
@@ -60,7 +60,7 @@ test("the update guard is shared: it blocks with text in the Inbox field and all
 
 test("an Inbox row being edited blocks the update reload", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "call mum" } });
-  await page.goto(app.baseUrl);
+  await page.goto(`${app.baseUrl}/?view=inbox`);
   await page.getByTestId("inbox-row").first().waitFor();
   await page.locator("[data-action=inbox-edit]").first().click();
   await page.getByTestId("inbox-edit-input").blur();

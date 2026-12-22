@@ -108,4 +108,12 @@ html.has-tabbar .notebook-grid:last-child { padding-bottom: calc(var(--ak-tab, 0
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.notebook-kind-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 12px 8px; margin: 0; list-style: none; color: var(--paper-ink); font: 500 13px/24px var(--font-ui); }
+.notebook-kind-legend li::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--page-kind); border-radius: 2px; }
+.notebook-cell-scanned[data-kind], .notebook-kind-legend [data-kind] { --page-kind: var(--ink-sage); }
+.notebook-cell-scanned[data-kind="month"], .notebook-kind-legend [data-kind="month"] { --page-kind: var(--ink-ochre); }
+.notebook-cell-scanned[data-kind="future"], .notebook-kind-legend [data-kind="future"] { --page-kind: var(--ink-brick); }
+.notebook-cell-scanned[data-kind="collection"], .notebook-kind-legend [data-kind="collection"] { --page-kind: var(--page-blue); }
+.notebook-cell-scanned[data-kind] { background: var(--page-kind); border-color: var(--page-kind); color: var(--paper-bg); font-weight: 700; }
+.notebook-cell-scanned[data-scanned="unknown"] { background: var(--paper-bg); border: 2px solid var(--page-kind); color: var(--paper-ink); }
 html.ak-base .notebook-cell-scanned:focus-visible { outline: 2px solid var(--paper-muted); outline-offset: 2px; }
