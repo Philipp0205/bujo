@@ -115,7 +115,7 @@
     window.addEventListener('popstate', onPop);
     current = first;
     document.title = titles[first];
-    views[first].show({ scan: link.scan, review: link.review, heft: new URLSearchParams(window.location.search).get('view') === 'heft' });
+    views[first].show({ start: true, scan: link.scan, review: link.review, heft: new URLSearchParams(window.location.search).get('view') === 'heft' });
   }
 
   N.router = { start: start, boot: boot, go: go, scan: scan, review: review };

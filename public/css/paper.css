@@ -44,6 +44,11 @@
   --pen: #f1ead9;
   --sheet-bg: #241f1a;
   --sheet-shadow: 0 -8px 36px rgba(0, 0, 0, 0.4);
+  --desk: #0d0b09;
+  --cover: #0a0907;
+  --edge: #2a2520;
+  --ribbon: #a8504a;
+  --page-shadow: rgba(0, 0, 0, 0.6);
   --grid: 24px;
   --grid-shift: 4px;
   /* The wash is a paper-coloured halo around the words, so the dots recede behind the letters. */
@@ -100,6 +105,11 @@
     --pen: #241c14;
     --sheet-bg: #fbf7f0;
     --sheet-shadow: 0 -8px 36px rgba(26, 22, 18, 0.12);
+    --desk: #e3dccd;
+    --cover: #3a3129;
+    --edge: #d6cdbb;
+    --ribbon: #8c3f36;
+    --page-shadow: rgba(26, 22, 18, 0.22);
   }
 }
 
@@ -123,6 +133,11 @@ html[data-ak-scheme="light"] {
   --pen: #241c14;
   --sheet-bg: #fbf7f0;
   --sheet-shadow: 0 -8px 36px rgba(26, 22, 18, 0.12);
+  --desk: #e3dccd;
+  --cover: #3a3129;
+  --edge: #d6cdbb;
+  --ribbon: #8c3f36;
+  --page-shadow: rgba(26, 22, 18, 0.22);
 }
 
 /* A forced dark must beat the light media block above. */
@@ -146,6 +161,11 @@ html[data-ak-scheme="dark"] {
   --pen: #f1ead9;
   --sheet-bg: #241f1a;
   --sheet-shadow: 0 -8px 36px rgba(0, 0, 0, 0.4);
+  --desk: #0d0b09;
+  --cover: #0a0907;
+  --edge: #2a2520;
+  --ribbon: #a8504a;
+  --page-shadow: rgba(0, 0, 0, 0.6);
 }
 
 /* The kit's accent becomes ink in every scheme, so focus rings, links and banners stay in the paper palette. */
