@@ -1,11 +1,13 @@
 /*
- * The bottom tab bar in the paper palette, of the app. The colours come from the
+ * The notebook bottom bar in the paper palette, of the app. The colours come from the
  * paper tokens in paper.css, so the bar follows the OS scheme and a forced theme. The kit takes its colours from
  * --ak-* tokens, so they are set on the bar itself: the glass and the bar colour (ak-native paints the glass), the text and
  * muted colours of the tabs, the hairline on top and the accent of the focus ring. No kit blue is left on the bar.
- * The bar has four equal slots: Inbox, Open, the raised Scan button, Journal.
- * Scan is an action, so it is never marked as the current page.
+ * Four items, spread evenly: Index, Today, the round Scan button, Migrate. Scan is an action, so it is never marked as the current page.
  */
+
+/* The bar is 76px above the phone's safe area; --ak-tab is what the page and the toasts keep clear of. */
+html.has-tabbar { --ak-tab: calc(76px + var(--ak-safe-bottom, env(safe-area-inset-bottom, 0px))); }
 
 .ak-tabbar {
   --tab-bg: color-mix(in srgb, var(--paper-bg) 94%, transparent);
@@ -13,39 +15,59 @@
   --ak-glass: var(--tab-bg);
   --ak-text: var(--paper-ink);
   --ak-muted: var(--paper-muted);
-  --ak-hairline: var(--paper-dot);
+  --ak-hairline: color-mix(in srgb, var(--paper-ink) 12%, transparent);
   --ak-accent: var(--paper-ink);
-  display: grid;
-  /* Scan sits in the middle of the screen: two slots on its left (Inbox, Open), and Journal takes the two on its right. */
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding-top: 8px;
+  border-top: 1px solid var(--ak-hairline);
   font-family: var(--font-ui);
 }
 
+.ak-tabbar .ak-tab {
+  flex: none;
+  width: 70px;
+  height: auto;
+  min-height: 48px;
+  justify-content: flex-start;
+  gap: 0;
+  font-size: 11.5px;
+}
+.ak-tabbar .ak-tab .ak-tab-icon {
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 3px;
+}
+.ak-tabbar .ak-tab-label { font-size: 11.5px; font-weight: 400; letter-spacing: 0; }
+.ak-tabbar .ak-tab[aria-current="page"] .ak-tab-label { font-weight: 600; }
+
 .ak-tabbar .ak-tab:focus-visible {
   outline: 2px solid var(--paper-muted);
-  outline-offset: -6px;
+  outline-offset: -2px;
 }
 
-/* Scan is an action, not a page: a raised round ink button with a paper-coloured camera, raised above the bar. */
+/* Scan is an action, not a page: a round ink button with a paper-coloured camera, raised above the bar. Its name stays for screen readers. */
 .ak-tabbar .ak-tab[data-tab="scan"] {
-  min-width: 88px;
-  color: var(--paper-ink);
-  overflow: visible;
-}
-.ak-tabbar .ak-tab[data-tab="scan"] .ak-tab-icon {
-  box-sizing: border-box;
-  width: 52px;
-  height: 52px;
-  margin-top: -26px;
-  padding: 12px;
+  width: 60px;
+  height: 60px;
+  min-height: 0;
+  margin-top: -22px;
   border-radius: 50%;
+  justify-content: center;
   background: var(--paper-ink);
   color: var(--paper-bg);
-  box-shadow: 0 0 0 5px var(--paper-bg), 0 4px 14px rgba(0, 0, 0, 0.28);
-  stroke-width: 1.75;
+  box-shadow: 0 3px 10px var(--page-shadow);
 }
-.ak-tabbar .ak-tab[data-tab="scan"]:focus-visible { outline-offset: -2px; }
+.ak-tabbar .ak-tab[data-tab="scan"] .ak-tab-icon { width: 26px; height: 26px; margin: 0; }
+.ak-tabbar .ak-tab[data-tab="scan"] .ak-tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ak-tabbar .ak-tab[data-tab="scan"]:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: 3px; }
 
 /* The router keeps a tab page in the document while another tab is on screen. A page's own display rules must not show it. */
 main[hidden],

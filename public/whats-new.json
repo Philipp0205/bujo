@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-23-bottom-bar",
+    "date": "2026-12-23",
+    "title": "A new bottom bar",
+    "bullets": [
+      "Index, Today, Scan and Migrate sit at the bottom, and the Inbox link moved under the page title."
+    ]
+  },
+  {
     "id": "2026-12-23-notebook-shell",
     "date": "2026-12-23",
     "title": "The daily page looks like a notebook",

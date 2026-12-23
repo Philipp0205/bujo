@@ -9,11 +9,10 @@
   N.copy = {
     barLabel: 'Main',
     tabs: {
-      inbox: 'Inbox',
-      open: 'Open',
+      heft: 'Index',
+      journal: 'Today',
       scan: 'Scan',
-      journal: 'Tageslog',
-      heft: 'Heft'
+      open: 'Migrate'
     },
     settings: 'Settings'
   };

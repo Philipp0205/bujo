@@ -117,20 +117,15 @@
     return host;
   }
 
-  /** Keeps scan, inbox and open tasks available without giving them primary tabs. */
+  /** The quiet Inbox link under the page head: the bar has no Inbox item, so this keeps it one tap away. */
   function navigation() {
     var copy = L.copy.capture;
-    function link(id, label) {
-      return h('a', { class: 'paper-link', href: BujoNav.tabs.PATHS[id], onclick: function (event) {
+    return h('nav', { class: 'capture-nav', 'aria-label': copy.more },
+      h('a', { class: 'paper-link', href: BujoNav.tabs.PATHS.inbox, onclick: function (event) {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        BujoNav.router.go(id);
-      } }, label);
-    }
-    return h('nav', { class: 'capture-nav', 'aria-label': copy.more },
-      h('button', { class: 'paper-link', type: 'button', 'data-testid': 'scan-page', onclick: function () { BujoNav.router.scan(); } }, copy.scan),
-      link('inbox', copy.inbox),
-      link('open', copy.open));
+        BujoNav.router.go('inbox');
+      } }, copy.inbox));
   }
 
   L.capture = { form: form, actions: actions, navigation: navigation, remember: remember, restore: restore, hasDraft: hasDraft };
