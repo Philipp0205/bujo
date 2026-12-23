@@ -60,7 +60,7 @@
       return;
     }
     if (ctx.open) { showPane('log'); L.main.show(); L.main.openPlace(ctx.open); return; }
-    if (pane === 'log') { showPane('log'); L.main.show(); } else pick(pane);
+    if (pane === 'log') { showPane('log'); L.main.show(ctx); } else pick(pane);
     if (ctx.scan) scan(ctx);
     else if (ctx.review) review(ctx.review);
   }

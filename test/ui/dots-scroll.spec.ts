@@ -37,10 +37,10 @@ async function openLog(page: Page): Promise<void> {
 /**
  * The y of every dot in a narrow, empty column of the screen between top and bottom (CSS pixels, from the top of the viewport).
  * The column is read from a real screenshot, so what counts is where the dots are painted, not which CSS rule paints them.
- * The paper grain (a speckle over the page) and the soft page edge are left out of the shot, so their shading is not read as dots.
+ * The paper grain (a speckle over the page), the soft page edge and the notebook frame (cover and page edges over the side margins) are left out of the shot, so their shading is not read as dots.
  */
 async function dotYs(page: Page, x: number, top: number, bottom: number): Promise<number[]> {
-  const style = "body::before { display: none !important; } .paper { box-shadow: none !important; }";
+  const style = "body::before { display: none !important; } .paper { box-shadow: none !important; } .notebook-frame { display: none !important; }";
   const png = await page.screenshot({ clip: { x, y: top, width: 12, height: bottom - top }, scale: "css", style });
   const reader = await page.context().newPage();
   try {

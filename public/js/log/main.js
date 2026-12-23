@@ -50,6 +50,12 @@
   function arm(quiet) {
     armed = true;
     if (!quiet) remindFuture();
+    window.setTimeout(focusOnOpen, 0);
+  }
+
+  /** Offers the first-open focus to the capture input (js/log/start/focus.js decides whether it may take it). */
+  function focusOnOpen() {
+    L.focus.attempt({ root: root, armed: armed, ready: state.status === 'ready', view: state.view, date: shownPage().date, today: state.today });
   }
 
   /** What the pages draw: the live entries and, after them, the traces that moves left (a day with only a trace is still a page). */
@@ -347,11 +353,17 @@
     var turn = state.turn;
     state.turn = null;
     state.drawnToday = state.today;
-    root.replaceChildren.apply(root, topNodes().concat([pageNode(turn)]));
+    root.replaceChildren.apply(root, L.frame.nodes({ ribbon: ribbonShown() }).concat(topNodes(), [pageNode(turn)]));
     L.capture.restore(root);
     L.pages.scroll.restore(root, seen, !!turn);
     L.ink.decorate.list(root);
     syncAddress();
+    focusOnOpen();
+  }
+
+  /** True when the page on screen is today's daily page: only it carries the ribbon. */
+  function ribbonShown() {
+    return state.view === 'daily' && state.status === 'ready' && shownPage().date === state.today;
   }
 
   /** Reads the window around today, stretched to the day of the last applied scan or picked day. */
@@ -493,6 +505,11 @@
     return state.arrival;
   }
 
+  /** True for the open of the app on its plain address: no link, no scan or review, no other tab or pane asked for. */
+  function wantsFocus(ctx) {
+    return !!ctx.start && !ctx.scan && !ctx.review && !ctx.heft && !window.location.search;
+  }
+
   /** One-time setup of the log, at its first show: the first rows (from the cache when there is one) and the page turn. */
   function boot() {
     booted = true;
@@ -503,9 +520,15 @@
     load(false, 'first');
   }
 
-  /** The Journal shows the log pane: boots it once, else puts the address in step, asks the nudges and reads the rows again quietly. */
-  function show() {
-    if (!booted) { boot(); remindFuture(); return; }
+  /** The Journal shows the log pane: boots it once, else puts the address in step, asks the nudges and reads the rows again quietly.
+   * ctx.start (the first show of the document, js/nav/router.js) on a plain address asks for the capture input to be focused. */
+  function show(ctx) {
+    if (!booted) {
+      if (wantsFocus(ctx || {})) L.focus.want(root);
+      boot();
+      remindFuture();
+      return;
+    }
     syncAddress();
     remindFuture();
     load(true, 'cache');

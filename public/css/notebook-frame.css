@@ -1,0 +1,76 @@
+/*
+ * bujo notebook shell: the daily log sits like a sheet on a desk. A cover edge and a strip of page edges run down each side, the page is
+ * inset between them and casts a soft shadow, and today's page has a ribbon bookmark. The frame is fixed while the sheet scrolls and takes
+ * no touches. It lies over the 16px side margins of the page, so no row, word or dot of the grid moves. Also the handwritten kind line
+ * above the day heading. Loaded after pages.css.
+ */
+
+/* The width of the frame on each side: 6px of cover and 7px of page edges. It stays inside the 16px margin of the rows. */
+#log.paper {
+  --frame-cover: 6px;
+  --frame-edges: 7px;
+  --frame-inset: calc(var(--frame-cover) + var(--frame-edges));
+}
+
+/* ----- The frame ----- */
+
+.notebook-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to right, var(--desk) var(--frame-inset), transparent var(--frame-inset), transparent calc(100% - var(--frame-inset)), var(--desk) calc(100% - var(--frame-inset)));
+}
+.notebook-frame > div { position: absolute; top: 0; bottom: 0; }
+.frame-cover-left,
+.frame-cover-right { width: var(--frame-cover); background: var(--cover); }
+.frame-edges-left,
+.frame-edges-right {
+  width: var(--frame-edges);
+  background: repeating-linear-gradient(to right, var(--edge) 0 1px, var(--paper-bg) 1px 2px);
+}
+.frame-cover-left { left: 0; }
+.frame-edges-left { left: var(--frame-cover); }
+.frame-cover-right { right: 0; }
+.frame-edges-right { right: var(--frame-cover); }
+
+/* The page casts its shadow outward, onto the strips of page edges. */
+.frame-page {
+  left: var(--frame-inset);
+  right: var(--frame-inset);
+  box-shadow: 0 0 14px var(--page-shadow);
+}
+
+/* ----- The ribbon of today ----- */
+
+/* It hangs from the top of the sheet between the more-views links and the Settings link, so no control lies under it. The shape is a pseudo element,
+   so the shadow of the filter follows the notch. */
+.notebook-ribbon {
+  position: absolute;
+  top: 0;
+  right: 100px;
+  z-index: 1;
+  width: 22px;
+  height: 118px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28));
+}
+.notebook-ribbon::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+
+/* ----- The kind line ----- */
+
+/* A small handwritten line above the day heading. It adds one grid unit (24px) to the date row, so the rows keep their dots. */
+.page-head-daily .page-title { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+.page-kind {
+  margin: 0 0 0 6px;
+  color: var(--paper-muted);
+  font: 400 18px/24px var(--font-hand);
+  pointer-events: none;
+}

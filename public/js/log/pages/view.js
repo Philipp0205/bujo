@@ -41,10 +41,15 @@
       ctx.isToday ? L.view.todayMark() : null);
   }
 
-  /** The date row: the heading on the left, the arrows around the page number on the right. Room is left in it for a later switcher. */
+  /** The small handwritten line above the day heading, like the title line of a paper page. A drawing only. */
+  function kindLine() {
+    return h('span', { class: 'page-kind', 'aria-hidden': 'true' }, L.copy.kind);
+  }
+
+  /** The date row: the kind line and the heading on the left, the arrows around the page number on the right. Room is left in it for a later switcher. */
   function head(ctx) {
-    return h('div', { class: 'page-head', 'data-testid': 'page-head' },
-      h('div', { class: 'page-title' }, heading(ctx)),
+    return h('div', { class: 'page-head page-head-daily', 'data-testid': 'page-head' },
+      h('div', { class: 'page-title' }, kindLine(), heading(ctx)),
       h('div', { class: 'page-nav' }, arrow('prev', ctx), folio(ctx), arrow('next', ctx)));
   }
 

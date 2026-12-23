@@ -9,6 +9,7 @@
 
   L.copy = {
     title: 'Daily Log',
+    kind: 'Daily log',
     capture: {
       label: 'Add an entry to this day',
       placeholder: 'Add a line',
