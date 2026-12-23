@@ -43,9 +43,9 @@
     if (name === 'log' && view !== 'log' && view !== L.main.view()) L.main.switchView(view);
   }
 
-  /** The router shows the tab: the pane that was on screen (the log the first time), or the place a request names. Back to the notebook pane shows the Index grid. */
+  /** The router shows the tab: the pane that was on screen (the log the first time), or the place a request names. */
   function show(ctx) {
-    if (ctx.heft || (ctx.back && pane === 'notebook')) {
+    if (ctx.heft) {
       showPane('notebook');
       BujoNav.tabs.mark('heft');
       J.notebook.showGrid();

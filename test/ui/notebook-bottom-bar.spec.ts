@@ -83,10 +83,21 @@ test("Back returns to the place before and the mark follows", async ({ page }) =
   await expect(current(page)).toHaveText("Migrate");
   await page.goBack();
   await expect(current(page)).toHaveText("Index");
-  await expect(page.getByTestId("index-grid")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start new notebook" })).toBeVisible();
   await item(page, "Migrate").click();
+  await expect(current(page)).toHaveText("Migrate");
   await item(page, "Today").click();
   await expect(current(page)).toHaveText("Today");
   await page.goBack();
   await expect(current(page)).toHaveText("Migrate");
+});
+
+test("Back from Migrate restores the Notebook switcher view, the notebooks list", async ({ page }) => {
+  await page.goto(app.baseUrl);
+  await page.getByTestId("view-notebook").locator("visible=true").click();
+  await expect(page.getByRole("button", { name: "Start new notebook" })).toBeVisible();
+  await item(page, "Migrate").click();
+  await page.goBack();
+  await expect(page.getByTestId("index-grid")).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Start new notebook" })).toBeVisible();
 });
