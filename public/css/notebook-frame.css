@@ -24,10 +24,13 @@
 .notebook-frame > div { position: absolute; top: 0; bottom: 0; }
 .frame-cover-left,
 .frame-cover-right { width: var(--frame-cover); background: var(--cover); }
+/* The strips of page edges stop 10px short of the top and bottom of the screen, like the mockup. */
 .frame-edges-left,
 .frame-edges-right {
+  top: 10px;
+  bottom: 10px;
   width: var(--frame-edges);
-  background: repeating-linear-gradient(to right, var(--edge) 0 1px, var(--paper-bg) 1px 2px);
+  background: repeating-linear-gradient(to right, var(--edge) 0 1px, var(--paper-bg) 1px 2.5px);
 }
 .frame-cover-left { left: 0; }
 .frame-edges-left { left: var(--frame-cover); }
@@ -71,6 +74,6 @@
 .page-kind {
   margin: 0 0 0 6px;
   color: var(--paper-muted);
-  font: 400 18px/24px var(--font-hand);
+  font: 600 22px/24px var(--font-hand);
   pointer-events: none;
 }
