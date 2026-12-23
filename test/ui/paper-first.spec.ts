@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { gotoNotebook, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 import { finger } from "./touch.ts";
 
 const app = useBujo();
@@ -243,7 +243,7 @@ test("a scan that matches an inbox item strongly marks it on paper: it leaves th
   await scanToday(page, [line("\u2022", "Zahnarzt anrufen")]);
   await expect(review(page).locator(".scan-row").first()).toHaveAttribute("data-match", "matched");
   await expect(applyButton(page)).toHaveText("Mark 1 on paper");
-  await applyButton(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await inboxTab(page).click();
   await expect(listed(page).locator(".paper-title")).toHaveText(["Brot kaufen"]);
@@ -259,7 +259,7 @@ test("a reworded scan line is only a suggestion: after Confirm in the review the
   await expect(suggest.getByTestId("scan-suggest-q")).toHaveText("same as \u201cZahnarzt anrufen\u201d?");
   await suggest.locator('[data-field="suggest-confirm"]').click();
   await expect(review(page).locator(".scan-row").first()).toHaveAttribute("data-match", "matched");
-  await applyButton(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   // The moved task opens the summary sheet; it closes before the tab bar is used.
   await expect(page.getByTestId("scan-summary")).toBeVisible();
@@ -275,7 +275,7 @@ test("a reworded scan line is only a suggestion: after Confirm in the review the
 test("an unconfirmed suggestion adds a new entry and leaves the inbox item where it is", async ({ page }) => {
   await seed(page, pinnedDay(-1), "Zahnarzt anrufen");
   await scanToday(page, [line("\u2022", "Zahnarzt Termin vereinbaren")]);
-  await applyButton(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await inboxTab(page).click();
   await expect(listed(page)).toHaveCount(1);
@@ -330,7 +330,7 @@ test("after an apply that moved tasks, a summary names the page and Rescan these
   app.ocr.setPageNumber(12);
   await scanToday(page, [line("\u2022", "Post abholen")]);
   await expect(page.getByTestId("scan-paper-number")).toHaveValue("12");
-  await applyButton(page).click();
+  await approveScan(page);
   const summary = page.getByTestId("scan-summary");
   await expect(summary).toBeVisible();
   await expect(summary.getByTestId("scan-summary-sub")).toHaveText("1 task moved");
@@ -346,7 +346,7 @@ test("after an apply that moved tasks, a summary names the page and Rescan these
 test("with no page number the summary names the day instead, and an apply that moved nothing shows no summary", async ({ page }) => {
   await seedMoved(page, "Post abholen", 1);
   await scanToday(page, [line("\u2022", "Post abholen")]);
-  await applyButton(page).click();
+  await approveScan(page);
   await expect(page.getByTestId("scan-summary-pages")).toContainText("Pages of");
   await page.getByTestId("scan-summary-close").click();
   await expect(page.getByTestId("scan-summary")).toHaveCount(0);
@@ -354,7 +354,7 @@ test("with no page number the summary names the day instead, and an apply that m
   app.ocr.setLines([headerLine(pinnedDay(0)), line("\u2022", "Etwas ganz Neues")]);
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
-  await applyButton(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect(page.getByTestId("scan-summary")).toHaveCount(0);
 });

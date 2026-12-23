@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
+import { approveScan, openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -68,7 +68,7 @@ test("tapping the Scan tab opens the file chooser in the same tap, from Inbox an
   expect(await chooser.element().getAttribute("id")).toBe("scan-file");
 
   const screen = page.getByTestId("scan-screen");
-  await expect(screen.getByRole("heading", { name: "Align the page" })).toBeVisible();
+  await expect(screen.getByRole("heading", { name: "Photograph your page" })).toBeVisible();
   await expect(screen.locator("#scan-file")).toHaveAttribute("capture", "environment");
   await expect(screen.locator("#scan-gallery")).not.toHaveAttribute("capture");
   await expect(scanTab(page)).not.toHaveAttribute("aria-current", "page");
@@ -107,7 +107,7 @@ test("the camera screen has the title, frame, shutter, and close, and no mode to
   await openScan(page);
 
   const screen = page.getByTestId("scan-screen");
-  await expect(screen.getByRole("heading", { name: "Align the page" })).toBeVisible();
+  await expect(screen.getByRole("heading", { name: "Photograph your page" })).toBeVisible();
   await expect(screen.locator(".scan-frame")).toBeVisible();
   await expect(screen.locator("#scan-file")).toHaveAttribute("capture", "environment");
   await expect(screen.locator("#scan-file")).toHaveAttribute("accept", "image/*");
@@ -179,7 +179,7 @@ test("nothing is written until Apply: a photo, the review, one line dropped, one
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 2 entries");
   await rows(page).nth(2).locator('[data-field="type"]').selectOption("task");
   await rows(page).nth(2).locator('[data-field="title"]').fill("Library card expires in January");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Tasche für Stuttgart packen")).toHaveAttribute("data-type", "task");
@@ -215,7 +215,7 @@ test("an x line over an open task is an update with before and after, and a repe
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 new, 1 update");
   await expect(page.getByTestId("scan-sub")).toHaveText(`${heading(day(0))} \u00b7 1 new entry, 1 update, 1 marked on paper`);
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Water the office plants")).toHaveCount(1);
   await expect(logRow(page, "Water the office plants")).toHaveAttribute("data-type", "done");
@@ -233,7 +233,7 @@ test("a line with OCR noise is shown as matching the existing item, and apply ad
   await expect(rows(page).nth(1).locator('[data-role="note"]')).toHaveText("was \u2022 Roggenbrot kaufen \u2192 done");
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 update");
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Fensterputzer anrufen")).toHaveCount(1);
   await expect(logRow(page, "Fensterputzer anrufen")).toHaveAttribute("data-type", "task");
@@ -275,7 +275,7 @@ test("Not the same turns a matched line into a new entry, and Match again puts i
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 update");
 
   await unmatch.click();
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Steuererklaerung abgeben")).toHaveCount(1);
   await expect(logRow(page, "Steuererklaerung abgeben")).toHaveAttribute("data-type", "task");
@@ -311,7 +311,7 @@ test("a rescan shows updates, new lines and matched lines, and applies without t
   await review(page).locator('.scan-row[data-id="l5"] [data-field="include"]').click();
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 2 updates");
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Semmeln kaufen")).toHaveAttribute("data-type", "done");
   const kiefer = logRow(page, "Kieferorthopaede anrufen");
@@ -329,7 +329,7 @@ test("a page that only repeats an entry not yet on paper shows its matched line 
   await expect(rows(page).nth(0).locator('[data-role="note"]')).toHaveText("already matches");
   await expect(review(page).locator("[data-action=apply]")).toBeEnabled();
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Mark 1 on paper");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await scanPage(page, [headerLine(day(0)), line("•", "Nur wiederholt", 0.9)]);
@@ -345,7 +345,7 @@ test("a new line has no match words and no Not the same button", async ({ page }
 
 test("a rescan after an app edit does not overwrite the edit", async ({ page }) => {
   await scanPage(page, [headerLine(day(0)), line("•", "Gartentor streichen", 0.9)]);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const stored = await page.request.get(`${app.baseUrl}/api/entries?from=${day(0)}&to=${day(0)}`);
   const made = (await stored.json()).entries.find((entry: { title: string }) => entry.title === "Gartentor streichen");
@@ -355,7 +355,7 @@ test("a rescan after an app edit does not overwrite the edit", async ({ page }) 
   await scanPage(page, [headerLine(day(0)), line("•", "Gartentor streichen", 0.9), line("•", "Eier holen", 0.9)]);
   await expect(review(page).locator('.scan-row[data-status="unchanged"]')).toBeVisible();
   await expect(review(page).locator('.scan-row[data-status="new"]')).toHaveCount(1);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Gartentor streichen")).toHaveAttribute("data-type", "migrated");
   await expect(logRow(page, "Eier holen")).toHaveCount(1);
@@ -382,7 +382,7 @@ test("a page with no date uses today, and picking another day rechecks the lines
   await rows(page).nth(0).locator('[data-field="title"]').press("Tab");
   await expect(rows(page).nth(0)).toHaveAttribute("data-status", "edited");
   await expect(rows(page).nth(0)).toHaveAttribute("data-include", "true");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(`.paper-day-group[data-date="${day(1)}"]`).locator(".paper-row", { hasText: "Butter und Brot" })).toHaveCount(1);
   await expect(page.locator(`.paper-day-group[data-date="${day(1)}"]`).locator(".paper-row", { hasText: "Butter holen" })).toHaveCount(0);
@@ -390,7 +390,7 @@ test("a page with no date uses today, and picking another day rechecks the lines
 
 test("a day outside the usual window is shown after Apply", async ({ page }) => {
   await scanPage(page, [headerLine(day(-20)), line("•", "Alte Seite", 0.9)]);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(`.paper-day-group[data-date="${day(-20)}"]`).locator(".paper-row", { hasText: "Alte Seite" })).toHaveCount(1);
 });
@@ -424,15 +424,17 @@ test("a wrong file stays on the camera screen with its trouble, and the camera s
   await expect(scanPill(page)).toHaveCount(0);
 });
 
-test("a HEIC photo with no type is accepted, and the photo is never put in the page", async ({ page }) => {
+test("a HEIC photo with no type is accepted and shown only as local review evidence", async ({ page }) => {
   app.ocr.setLines([line("•", "Aus dem Foto", 0.9)]);
   await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles({ name: "IMG_0001.HEIC", mimeType: "", buffer: PNG });
   await expect(page.getByTestId("scan-review")).toBeVisible();
-  expect(await page.locator('[data-testid="scan-review"] :is(img, canvas, video)').count()).toBe(0);
-  // The only inline url() allowed is the pen outline of an ink button (a data: mask, data-ink), never a photo.
-  expect(await page.locator('[data-testid="scan-review"] [src], [data-testid="scan-review"] [style*="url("]:not([data-ink])').count()).toBe(0);
+  await expect(page.getByTestId("scan-source-photo")).toHaveAttribute("src", /^data:image\/heic;base64,/);
+  expect(await page.locator('[data-testid="scan-review"] :is(canvas, video)').count()).toBe(0);
+  expect(await page.locator('[data-testid="scan-review"] img:not([data-testid="scan-source-photo"])').count()).toBe(0);
+  // The image stays local; the only inline url() is the pen outline of an ink button.
+  expect(await page.locator('[data-testid="scan-review"] [style*="url("]:not([data-ink])').count()).toBe(0);
   expect(await page.locator('[data-testid="scan-review"] [data-ink][style*="url("]:not([style*="data:image/svg+xml"])').count()).toBe(0);
 });
 
@@ -468,7 +470,7 @@ test("a struck-through line is left out of the review, and applying leaves a mat
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).nth(0).locator('[data-field="title"]')).toHaveValue("Kerzen holen");
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(logRow(page, "Fenster putzen")).toHaveAttribute("data-type", "task");
   await expect(logRow(page, "Alte Idee")).toHaveCount(0);

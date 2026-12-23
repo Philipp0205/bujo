@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { PINNED_NOW, pinClock, useBujo } from "./harness.ts";
-import { choose, openScan, picker, pickStep } from "./scan-helpers.ts";
+import { approveScan, choose, openScan, picker, pickStep } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -70,7 +70,7 @@ test("a future page: the kind is read from the page, rows group under their mont
   await rows(page).nth(1).locator('[data-field="month"]').selectOption(monthKey(2));
   await expect(review(page).locator(".scan-group")).toHaveCount(1);
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("view-future")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("future-bucket").nth(2).locator(".paper-row", { hasText: "Urlaub planen" })).toHaveCount(1);
@@ -86,7 +86,7 @@ test("a month-task page files its lines as month tasks and Apply lands in the Mo
   await expect(page.getByTestId("scan-date")).toBeHidden();
   await expect(rows(page)).toHaveCount(2);
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("month-heading")).toHaveText(new RegExp(`^${monthName(0)}`));
@@ -117,7 +117,7 @@ test("a calendar page groups its rows by day, keeps the day editable, and Apply 
   await rows(page).nth(1).locator('[data-field="day"]').press("Tab");
   await expect(apply(page)).toBeEnabled();
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("month-heading")).toHaveText(new RegExp(`^${monthName(1)}`));
@@ -171,7 +171,7 @@ test("a tasks page reads its Work and Private headings, a row can move between t
   });
   expect(style).toEqual(["0px", "none", "none"]);
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const last = new Date(monthAt(1).getTime() - 86_400_000);
   const day = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}`;
@@ -206,7 +206,7 @@ test("the target of a monthly page is picked in the picker and Apply files the l
   await choose(page, "target", monthLabelOf(1));
   await expect(pickStep(page, "target")).toContainText(monthName(1));
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("month-heading")).toHaveText(new RegExp(`^${monthName(1)}`));
   await expect(page.getByTestId("month-tasks").locator(".paper-row", { hasText: "Geschenke kaufen" })).toHaveCount(1);

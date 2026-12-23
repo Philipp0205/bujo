@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -61,7 +61,7 @@ async function applyThenReleaseStale(page: Page, lines: ReturnType<typeof line>[
   await expect.poll(() => held.reads()).toBe(1);
   await (await openScan(page)).setFiles(photo);
   await expect(review(page)).toBeVisible();
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect.poll(() => held.reads()).toBeGreaterThanOrEqual(2);
   await held.release();

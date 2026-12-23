@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, reviewWhenReady } from "./scan-helpers.ts";
+import { approveScan, openScan, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -61,7 +61,7 @@ test("scanning from yesterday's page files on yesterday, not today", async ({ pa
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date")).toHaveText(heading(day(-1)));
   await expect(page.getByTestId("scan-date-source")).toHaveText("Open day, no date found");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(-1))).toEqual([{ title: "Bravo", page: 1 }, { title: "Alpha", page: 2 }]);
   expect(await dayEntries(page, day(0))).toEqual([]);
@@ -77,7 +77,7 @@ test("a day picked on the camera screen beats the date on the page, and the revi
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date-source")).toHaveText("Picked by you");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(-1))).toEqual([{ title: "Alpha", page: 1 }]);
   expect(await dayEntries(page, day(-3))).toEqual([]);
@@ -91,7 +91,7 @@ test("the date read from the page is used when nothing is picked, and it can be 
   await expect(page.getByTestId("scan-date-source")).toHaveText("Read from the page");
   await page.locator("[data-field=date]").fill(day(-2));
   await expect(page.getByTestId("scan-date-source")).toHaveText("Picked by you");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(-2))).toEqual([{ title: "Alpha", page: 1 }]);
   expect(await dayEntries(page, day(-3))).toEqual([]);
@@ -109,7 +109,7 @@ test("a rescan with the lines in another order moves the matched entries, says s
   await expect(review(page).locator("[data-role=note]").first()).toContainText("moves to position 1");
   await expect(review(page).locator("[data-role=note]").nth(1)).not.toContainText("moves to");
   await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply new order");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect(page.locator(".paper-row:not(.paper-trace) .paper-title")).toHaveText(["Charlie", "Alpha", "Bravo"]);
   expect(await dayEntries(page, date)).toEqual([{ title: "Charlie", page: 1 }, { title: "Alpha", page: 1 }, { title: "Bravo", page: 1 }]);
@@ -126,7 +126,7 @@ test("a rescan of page 1 updates and reorders page 1 in the log and leaves page 
   await reviewWhenReady(page);
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-date-source")).toHaveText("Picked by you");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect(page.locator(".paper-row:not(.paper-trace) .paper-title")).toHaveText(["Buy bread", "Call dentist", "Water plants", "Pack bag"]);
   expect(await dayEntries(page, date)).toEqual([

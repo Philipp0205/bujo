@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -57,7 +57,7 @@ test("a scanned meeting keeps its indented notes nested, in the review and in th
   expect((await left(1)) - (await left(0))).toBe(24);
   expect(await left(2)).toBe(await left(1));
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
 
   // The daily log shows the notes inside the meeting's card, one step in.

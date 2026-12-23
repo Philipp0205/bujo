@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { gotoNotebook, openIndexPage, pinClock, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -58,7 +58,7 @@ for (const kind of KINDS) {
     await scan(page, kind, "•");
     await expect(page.getByTestId("scan-paper-number")).toHaveValue(String(kind.number));
     const uploaded = page.waitForResponse((response) => response.url().includes("/api/page-photos") && response.request().method() === "POST");
-    await apply(page).click();
+    await approveScan(page);
     expect((await uploaded).status()).toBe(201);
     await expect(review(page)).toHaveCount(0);
 
@@ -86,7 +86,7 @@ for (const kind of KINDS) {
     await expect(row).toHaveAttribute("data-status", "edited");
     await expect(row.locator('[data-role="note"]')).toContainText("matches, will be marked as done");
     await expect(apply(page)).toHaveText("Apply 1 update");
-    await apply(page).click();
+    await approveScan(page);
     await expect(review(page)).toHaveCount(0);
   });
 }

@@ -83,13 +83,20 @@ function parseLineMonth(value: unknown, at: string): string | null {
   return value;
 }
 
-/** One sent line: a known id, a real type, text for the title. The title and tags are checked again on apply. */
+/** Accepts an OCR line or a bounded, separately named manual line without confusing the two. */
+function validItemId(value: unknown, draft: LogDraft): value is string {
+  if (typeof value !== "string") return false;
+  if (/^l[1-9]\d*$/.test(value)) return Number(value.slice(1)) <= draft.page.length;
+  return /^m[1-9]\d*$/.test(value) && Number(value.slice(1)) <= MAX_ITEMS;
+}
+
+/** One sent line: a known OCR id or manual id, a real type, text for the title. The title and tags are checked again on apply. */
 function parseItem(raw: unknown, index: number, draft: LogDraft): SentItem {
   const at = `items[${index}]`;
   if (!isObject(raw)) bad(`${at} must be an object`);
   const unknown = Object.keys(raw).find((key) => !ITEM_KEYS.includes(key));
   if (unknown) bad(`${at}: unknown field ${unknown.slice(0, 40)}`);
-  if (typeof raw.id !== "string" || !/^l[1-9]\d*$/.test(raw.id) || Number(raw.id.slice(1)) > draft.page.length) bad(`${at}: unknown item id`);
+  if (!validItemId(raw.id, draft)) bad(`${at}: unknown item id`);
   if (!isEntryType(raw.type)) bad(`${at}: type must be task, note, event, done, migrated, scheduled or dropped`);
   if (typeof raw.title !== "string") bad(`${at}: title must be text`);
   if (raw.include !== undefined && typeof raw.include !== "boolean") bad(`${at}: include must be true or false`);

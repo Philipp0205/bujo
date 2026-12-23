@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line, type OcrStep } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { doneButton, reviewButton, scanPill, scanTab } from "./scan-helpers.ts";
+import { approveScan, doneButton, reviewButton, scanPill, scanTab } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -181,7 +181,7 @@ test("an other page read as a collection asks for a place, and picking a collect
   await expect(review(page).getByTestId("migrate-not-filed")).toContainText("2 lines on collection pages are not added");
   await expect(apply(page)).toBeEnabled();
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   const onCollection = (await (await page.request.get(`${app.baseUrl}/api/entries?collection=${collection}`)).json()).entries as Entry[];
   expect(onCollection.map((entry) => entry.title)).toEqual(["Dune lesen"]);
@@ -245,7 +245,7 @@ test("a new collection name sets the place, sends nothing before Apply, then App
   expect(sent.filter((request) => request.url.includes("/api/collections"))).toEqual([]);
   expect(sent.filter((request) => request.url.includes("/migrate/apply"))).toEqual([]);
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   const apply1 = sent.filter((request) => request.url.includes("/migrate/apply"));
   expect(apply1).toHaveLength(1);
@@ -277,7 +277,7 @@ test("with no log page besides yesterday's, applying a new collection lands on i
   await page.locator("[data-field=place-new-collection]").click();
   await page.locator("[data-field=place-collection-name]").fill("Seed vault");
   await page.locator("[data-field=place-use]").click();
-  await apply(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect(page.getByTestId("collection-title")).toHaveText("Seed vault");
 });
@@ -288,7 +288,7 @@ test("typing the name of an existing collection (other case) reuses it, and the 
   await page.locator("[data-field=place-collection-name]").fill("reading LIST");
   await page.locator("[data-field=place-use]").click();
   await expect(review(page).getByTestId("migrate-role").nth(2)).toHaveText("Other: Reading list");
-  await apply(page).click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect((await collectionsNow(page)).map((collection) => collection.id)).toEqual([existing]);
 });
@@ -317,7 +317,17 @@ test("Apply moves the tasks to today, leaves a > trace on yesterday, marks x don
   const before = (await listed(page)).entries.filter((entry) => entry.title === "Post abholen");
   await rowOf(page, "Zahnarzt anrufen").locator("[data-field=migrate-leave]").click();
   await rowOf(page, "Geschenk besorgen").locator("[data-field=migrate-leave]").click();
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/migrate/apply")) writes.push(request.url());
+  });
   await apply(page).click();
+  const preview = review(page).getByTestId("migrate-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview.locator(".scan-preview-identity")).toHaveText("Moved tasks keep the same entry and history.");
+  await expect(preview.getByTestId("migrate-preview-list")).toContainText("To Today: Post abholen");
+  expect(writes).toEqual([]);
+  await review(page).locator('[data-step="approve"]').click();
   await expect(review(page)).toHaveCount(0);
   await expect(page.getByTestId("scan-summary")).toBeVisible();
 

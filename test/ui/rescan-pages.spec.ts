@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openGallery, reviewWhenReady } from "./scan-helpers.ts";
+import { approveScan, openGallery, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -56,7 +56,7 @@ async function applyTwoPages(page: Page, second: number | null): Promise<void> {
   await (await openGallery(page)).setFiles(photos(2));
   for (let index = 0; index < 2; index += 1) {
     await expect(review(page)).toBeVisible();
-    await review(page).locator("[data-action=apply]").click();
+    await approveScan(page);
   }
   await expect(summary(page)).toBeVisible();
 }
@@ -91,7 +91,7 @@ test("with two pages it goes page by page: the next one is offered once the revi
 
   app.ocr.script([{ lines: [headerLine(pinnedDay(-1)), line("\u2022", "Aufgabe A"), line("\u2022", "Neue Zeile")] }]);
   await shoot(page);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
 
   await expect(camera(page)).toBeVisible();

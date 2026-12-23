@@ -187,6 +187,25 @@
     };
   }
 
+  /** Lists the exact migration effects, leaving the identity rule in the note above. */
+  function previewList(state) {
+    var copy = L.copy.scan.migrate;
+    var found = L.scan.migrate.sections(state);
+    var changes = [];
+    L.scan.migrate.movingRows(state).forEach(function (row) {
+      var spot = L.scan.migrate.destinationOf(state, row);
+      changes.push(h('li', { class: 'scan-preview-item' },
+        h('span', {}, copy.to(placeText(state, spot), spot.title))));
+    });
+    found.done.concat(found.created).filter(function (entry) { return entry.item.include; }).forEach(function (entry) {
+      changes.push(h('li', { class: 'scan-preview-item' },
+        h('strong', {}, entry.item.status === 'edited' ? L.copy.scan.review.previewAction.update : L.copy.scan.review.previewAction.create),
+        h('span', {}, entry.item.title)));
+    });
+    return changes.length ? h('ul', { class: 'scan-preview-list', 'data-testid': 'migrate-preview-list' }, changes)
+      : h('p', { class: 'scan-preview-empty' }, copy.previewEmpty);
+  }
+
   /** The Moved section: one row per > line. */
   function movedView(state, hooks) {
     var copy = L.copy.scan.migrate;
@@ -206,11 +225,16 @@
     var slot = h('div', { class: 'sheet-slot', 'aria-live': 'polite' });
     var subtitle = h('p', { class: 'sheet-sub', 'data-testid': 'migrate-sub' });
     var apply = h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-action': 'apply' });
+    var back = h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-action': 'back-to-review', hidden: true, onclick: function () { showReview(); } }, copy.previewBack);
+    var previewBody = h('div', { class: 'scan-preview', hidden: true, 'data-testid': 'migrate-preview' });
     var tally = h('p', { class: 'scan-mcounts', 'data-testid': 'migrate-counts' });
+    var dock = h('div', { class: 'ak-sheet-dock' }, tally, back, apply);
     var footer = h('p', { class: 'scan-mfoot', 'data-testid': 'migrate-unchanged' });
     var filed = h('p', { class: 'scan-mfoot', 'data-testid': 'migrate-not-filed' });
     var busy = false;
+    var previewing = false;
     var timer = null;
+    var checkWait = Promise.resolve();
     var sheet = null;
 
     var hooks = { typed: function () { schedule(); }, recheck: function () { recheck(); }, changed: function (ask) { if (ask) recheck(); else refreshAll(); } };
@@ -239,10 +263,38 @@
       filed.textContent = found.notFiled ? copy.notFiled(found.notFiled) : '';
       footer.hidden = found.unchanged === 0;
       footer.textContent = found.unchanged ? copy.unchanged(found.unchanged) : '';
-      apply.textContent = busy ? copy.applying : copy.apply;
+      apply.textContent = busy ? copy.applying : previewing ? copy.approve : copy.apply;
+      apply.setAttribute('data-step', previewing ? 'approve' : 'preview');
+      dock.setAttribute('data-preview', previewing ? 'true' : 'false');
       tally.textContent = copy.counts(counts);
       apply.disabled = busy || why !== '' || counts.moved + counts.done + counts.created === 0;
       Bujo.say(slot, { pending: copy.waiting, place: copy.placeFirst, ambiguous: copy.pickFirst }[why] || '');
+    }
+
+    /** Returns to editable migration review without changing the paired choices. */
+    function showReview() {
+      previewing = false;
+      back.hidden = true;
+      reviewBody.hidden = false;
+      previewBody.hidden = true;
+      refreshAll();
+    }
+
+    /** Summarizes the paired moves and selected lines; the server's apply is reserved for explicit approval. */
+    function showPreview() {
+      if (busy || L.scan.migrate.blocked(state)) return;
+      previewing = true;
+      previewBody.replaceChildren(
+        h('h3', { class: 'scan-preview-title' }, copy.previewTitle),
+        h('p', { class: 'scan-preview-summary', 'data-testid': 'migrate-preview-summary' }, copy.counts(L.scan.migrate.counts(state))),
+        h('p', { class: 'scan-preview-identity' }, copy.identity),
+        previewList(state)
+      );
+      reviewBody.hidden = true;
+      previewBody.hidden = false;
+      back.hidden = false;
+      refreshAll();
+      previewBody.scrollIntoView({ block: 'start' });
     }
 
     /** Asks the server about the whole set again and redraws. Apply waits meanwhile. A pick kept after a title edit is asked once more, now with the pick. */
@@ -251,7 +303,7 @@
       var asked = L.scan.migrate.askedOf(state);
       state.inflight += 1;
       refreshAll();
-      return handlers.check(state).then(function (answer) {
+      checkWait = handlers.check(state).then(function (answer) {
         state.inflight -= 1;
         var again = L.scan.migrate.merge(state, answer, asked);
         refreshAll();
@@ -261,6 +313,7 @@
         state.rows.forEach(function (row) { row.pending = false; });
         refreshAll();
       });
+      return checkWait;
     }
 
     /** Opens the card that picks where an other page files. The page is read as that kind (the flow asks the server), then the whole set is paired again. */
@@ -281,7 +334,16 @@
 
     /** Sends the set. Apply is disabled while a rematch is on the way, so the answer it sends is the one on screen. */
     function submit() {
-      if (busy || L.scan.migrate.blocked(state)) return;
+      if (busy) return;
+      if (L.scan.migrate.blocked(state) === 'pending') {
+        checkWait.then(function () { if (!busy && !L.scan.migrate.blocked(state)) submit(); });
+        return;
+      }
+      if (L.scan.migrate.blocked(state)) return;
+      if (!previewing) {
+        showPreview();
+        return;
+      }
       busy = true;
       refreshAll();
       handlers.apply(state).then(function (place) {
@@ -296,10 +358,11 @@
 
     apply.addEventListener('click', submit);
     var pages = strip(state, { change: changePlace });
+    var reviewBody = h('div', { class: 'scan-migrate-content' }, pages.node, moved.node, done.node, created.node, filed, footer);
     var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan sheet-migrate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'migrate-title', 'data-testid': 'migrate-review' },
       h('div', { class: 'ak-sheet-head' }, h('div', { class: 'ak-grabber' }), h('h2', { class: 'sheet-title', id: 'migrate-title' }, copy.title), subtitle),
-      h('div', { class: 'ak-sheet-scroll' }, slot, pages.node, moved.node, done.node, created.node, filed, footer),
-      h('div', { class: 'ak-sheet-dock' }, tally, apply));
+      h('div', { class: 'ak-sheet-scroll' }, slot, reviewBody, previewBody),
+      dock);
     refreshAll();
     sheet = BujoNav.overlays.showSheet(node, { onClose: function () {
       clearTimeout(timer);

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openGallery } from "./scan-helpers.ts";
+import { approveScan, openGallery } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -40,7 +40,7 @@ test("each log page of a batch keeps its own photo for its own paper page", asyn
   });
   for (const number of [5, 6]) {
     await expect(page.getByTestId("scan-paper-number")).toHaveValue(String(number));
-    await page.getByTestId("scan-review").locator("[data-action=apply]").click();
+    await approveScan(page);
     await expect.poll(() => uploads.length).toBe(number - 4);
   }
   expect(uploads[0]).toContain("ref=2026-11-18");
@@ -70,6 +70,6 @@ test("a retried page uploads its own photo when it is applied", async ({ page })
   await page.locator("[data-action=retry]").click();
   await expect(page.getByTestId("scan-paper-number")).toHaveValue("8");
   const uploaded = page.waitForResponse((response) => response.url().includes("/api/page-photos") && response.request().method() === "POST");
-  await page.getByTestId("scan-review").locator("[data-action=apply]").click();
+  await approveScan(page);
   expect((await uploaded).url()).toContain("ref=2026-11-21");
 });

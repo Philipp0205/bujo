@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 const KEY = "bujo-feedback";
@@ -137,7 +137,7 @@ test("a scanned entry and the page number carry the tilt, within the same row he
   await seed(page, { title: "Brot kaufen" });
   await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles({ name: "page.png", mimeType: "image/png", buffer: PNG });
-  await page.getByTestId("scan-review").locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByTestId("scan-review")).toHaveCount(0);
 
   const scanned = row(page, "Milch holen");

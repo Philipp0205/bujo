@@ -43,6 +43,7 @@
       if (state === 'none') return;
       question.textContent = state === 'suggest' ? copy.same(item.suggestion.title) : copy.which;
       confirm.hidden = pick.hidden = state !== 'suggest';
+      keepNew.textContent = state === 'ambiguous' || state === 'picking' ? copy.skipMatch : copy.keepNew;
       list.hidden = !suggest.listOpen(state);
       list.replaceChildren.apply(list, list.hidden ? [] : item.candidates.map(function (candidate) {
         return option(candidate, function (id) { suggest.confirm(item, id); onChange(true); });

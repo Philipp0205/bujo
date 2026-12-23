@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, pinnedLastDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -104,7 +104,7 @@ test("a scanned ^ line is an agent task in the review, can be switched in its ty
   await expect(select(0).locator("option")).toHaveText(["Task", "Agent", "Note", "Event", "Done", "Moved", "Scheduled", "Dropped"]);
   await select(1).selectOption("agent");
   await expect(scanRow(1).locator(".scan-glyph use")).toHaveAttribute("href", "#g-agent");
-  await review.locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(glyph(page, "Scan agent")).toHaveAttribute("data-glyph", "agent");

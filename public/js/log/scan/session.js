@@ -162,6 +162,7 @@
     return L.scan.review.open(page.state, {
       typeRow: top.node,
       picker: top.picker,
+      photo: page.file,
       check: function (current) { return L.scan.api.check(draft.id, L.scan.model.checkBody(current)); },
       apply: function (current) {
         return L.scan.api.apply(draft.id, L.scan.model.applyBody(current)).then(function (result) {

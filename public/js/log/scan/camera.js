@@ -141,6 +141,7 @@
     var galleryInput = fileInput(GALLERY_ID, null);
     var buttons = actions(copy, cameraInput, galleryInput);
     var title = h('h2', { class: 'scan-title', id: 'scan-title' }, copy.title);
+    var instruction = h('p', { class: 'scan-instruction' }, copy.instruction);
     var close = h('button', { class: 'scan-close', type: 'button', 'aria-label': copy.close, 'data-action': 'scan-close', onclick: options.onClose },
       L.glyph.use('g-close', { viewBox: '0 0 24 24', width: 24, height: 24 }));
     var days = dayRows(copy, options.day);
@@ -170,7 +171,7 @@
     tray = L.scan.tray.create({ onDone: function (files, roles) { options.onPhotos(files, days.today.pick(), migration(roles)); }, onChange: sync });
     switcher.show(mode);
     var node = h('div', { class: 'scan-screen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-title', 'data-testid': 'scan-screen' },
-      h('div', { class: 'scan-top' }, close, title), options.modes ? switcher.node : null, targetBlock(copy, options.target), frame(), slot,
+      h('div', { class: 'scan-top' }, close, title), options.modes ? switcher.node : null, targetBlock(copy, options.target), frame(), instruction, slot,
       days.today.node, days.yesterday.node, tray.node, buttons.row, hint, cameraInput, galleryInput);
 
     /** The pages the person adds: they wait in the tray for Done, and a pick past the max says so. */

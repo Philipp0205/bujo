@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -64,7 +64,7 @@ test("a past calendar line ticked by hand is applied", async ({ page }) => {
   await rowAt(page, 0).locator('[data-field="include"]').click();
   await expect(rowAt(page, 0)).toHaveAttribute("data-include", "true");
   await expect(apply(page)).toHaveText("Apply 2 entries");
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Zahnarzt" })).toHaveCount(1);
   await expect(page.locator(".paper-row", { hasText: "Konzert" })).toHaveCount(1);

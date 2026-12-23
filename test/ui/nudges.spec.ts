@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, REMIND_FUTURE_KEY, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { choose, openScan } from "./scan-helpers.ts";
+import { approveScan, choose, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -42,7 +42,7 @@ async function scanNumber(page: Page, number: number, physical: number): Promise
   await expect(review(page)).toBeVisible();
   if (physical > 1) await choose(page, "target", `Page ${physical}`);
   await expect(page.getByTestId("scan-paper-number")).toHaveValue(String(number));
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
 }
 

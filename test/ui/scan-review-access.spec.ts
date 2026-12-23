@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { doneButton, reviewButton, scanPill, scanTab } from "./scan-helpers.ts";
+import { approveScan, doneButton, reviewButton, scanPill, scanTab } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -67,7 +67,7 @@ test("the ready row under the log title stays while a scan is ready and opens th
   await readyRow(page).click();
   await expect(review(page)).toBeVisible();
   await expect(review(page).locator(".scan-row").first().locator('[data-field="title"]')).toHaveValue("Zugang pruefen");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.locator(".paper-row", { hasText: "Zugang pruefen" })).toBeVisible();
   await expect(readyRow(page)).toHaveCount(0);
 });

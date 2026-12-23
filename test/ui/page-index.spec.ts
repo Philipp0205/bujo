@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { gotoNotebook, openIndexPage, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { choose, openScan, pickStep } from "./scan-helpers.ts";
+import { approveScan, choose, openScan, pickStep } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -43,7 +43,7 @@ async function scanPhoto(page: Page): Promise<void> {
 
 /** Applies the open review and waits for its sheet to close. */
 async function applyReview(page: Page): Promise<void> {
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
 }
 

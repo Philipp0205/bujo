@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openGallery, openScan } from "./scan-helpers.ts";
+import { approveScan, openGallery, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -42,7 +42,7 @@ async function pick(page: Page, answers: ReturnType<typeof answer>[]): Promise<v
 /** Applies the page on screen, which must carry this notebook number, and waits for the apply to be answered. */
 async function applyThis(page: Page, number: number): Promise<void> {
   await expect(page.getByTestId("scan-paper-number")).toHaveValue(String(number));
-  await Promise.all([page.waitForResponse((response) => response.url().endsWith("/apply")), review(page).locator("[data-action=apply]").click()]);
+  await Promise.all([page.waitForResponse((response) => response.url().endsWith("/apply")), approveScan(page)]);
 }
 
 /** Applies the last page of the scan and waits for the log to read the active notebook after it (where the reminder is worked out). */

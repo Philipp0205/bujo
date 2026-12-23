@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -62,7 +62,7 @@ test("a monthly log with a task above its first day row can be applied from the 
   await expect(apply(page)).toHaveText("Apply 3 entries");
   await expectPressable(page);
 
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".paper-row", { hasText: "Steuer machen" })).toHaveCount(0);
@@ -84,14 +84,14 @@ test("a day-less line ticked by hand blocks Apply until it has a day", async ({ 
   await dayless.locator('[data-field="day"]').fill("12");
   await dayless.locator('[data-field="day"]').press("Tab");
   await expectPressable(page);
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.locator(".paper-row", { hasText: "Steuer machen" })).toHaveCount(1);
 });
 
 test("a monthly task page scanned from the Month view can be applied", async ({ page }) => {
   await scanFromMonth(page, [line("none", thisMonth(), 0.9), line("•", "Geschenke kaufen", 0.9), line("•", "Steuer", 0.9)]);
   await expectPressable(page);
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("month-tasks").locator(".paper-row", { hasText: "Geschenke kaufen" })).toHaveCount(1);
 });

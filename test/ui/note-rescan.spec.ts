@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { openSavedNote, pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, reviewWhenReady, shootAndDone } from "./scan-helpers.ts";
+import { approveScan, openScan, reviewWhenReady, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -179,7 +179,7 @@ test("the day page offers Scan this page again only when the day has an entry on
   await expect(review.locator('.scan-row[data-status="new"]')).toHaveCount(1);
   await expect(review.locator(".scan-row").first().locator('[data-role="note"]')).toContainText("matches");
 
-  await review.locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const stored = await page.request.get(`${app.baseUrl}/api/entries?from=${past}&to=${past}`);
   const titles = (await stored.json()).entries.map((entry: { title: string }) => entry.title).sort();

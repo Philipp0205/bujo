@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { choose, openScan, picker, pickStep, reviewWhenReady } from "./scan-helpers.ts";
+import { approveScan, choose, openScan, picker, pickStep, reviewWhenReady } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -66,7 +66,7 @@ test("a page with no date continues the latest day, says so, and Save lands ther
   await expect(pickStep(page, "target")).toHaveText("Page 2");
   await expect(page.getByTestId("scan-page-note")).toContainText("A new page");
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect(page.locator(".paper-row:not(.paper-trace) .paper-title")).toHaveText(["Alpha", "Bravo", "Charlie", "Delta"]);
   const stored = await page.request.get(`${app.baseUrl}/api/entries?from=${day(0)}&to=${day(0)}`);
@@ -85,7 +85,7 @@ test("Use today instead moves the day to today and words the source as a fallbac
   await expect(page.getByTestId("scan-picker")).toBeVisible();
   await expect(pickStep(page, "target")).toHaveText("Page 2");
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   const today = await page.request.get(`${app.baseUrl}/api/entries?from=${day(0)}&to=${day(0)}`);
   expect((await today.json()).entries.map((e: { title: string }) => e.title)).toEqual(["Charlie"]);
@@ -113,7 +113,7 @@ test("a dated page that is page 2 of its day files on that date after page 1, an
 
   await choose(page, "target", "Page 3");
   await onPage(page, 3);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(-1))).toEqual([{ title: "Alpha", page: 1 }, { title: "Charlie", page: 3 }]);
 });
@@ -124,7 +124,7 @@ test("a dated page saved with its default page 2 lands after page 1", async ({ p
   await page.goto(`${app.baseUrl}/journal`);
   await (await openScan(page)).setFiles(photo);
   await onPage(page, 2);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(-1))).toEqual([{ title: "Alpha", page: 1 }, { title: "Charlie", page: 2 }]);
 });
@@ -137,7 +137,7 @@ test("Use today instead keeps page 2 and the picker, and Save files page 2 of to
   await expect(page.getByTestId("scan-date")).toHaveText(heading(day(0)));
   await expect(page.getByTestId("scan-picker")).toBeVisible();
   await onPage(page, 2);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(0))).toEqual([{ title: "Charlie", page: 2 }]);
 });
@@ -149,7 +149,7 @@ test("changing the day with the date control keeps page 3", async ({ page }) => 
   await page.locator("[data-field=date]").fill(day(-2));
   await expect(page.getByTestId("scan-date")).toHaveText(heading(day(-2)));
   await onPage(page, 3);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   expect(await dayEntries(page, day(-2))).toEqual([{ title: "Charlie", page: 3 }]);
 });
@@ -177,7 +177,7 @@ test("a rescan of a day page stays on that day, with no continuation row", async
   await expect(page.getByTestId("scan-date")).toHaveText(heading(day(-2)));
   await expect(page.getByTestId("scan-date-source")).toHaveText("Picked by you");
   await expect(page.getByTestId("scan-continue-today")).toBeHidden();
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   const stored = await page.request.get(`${app.baseUrl}/api/entries?from=${day(-2)}&to=${day(-2)}`);
   expect((await stored.json()).entries.map((e: { title: string }) => e.title)).toEqual(["Alpha", "Zulu"]);

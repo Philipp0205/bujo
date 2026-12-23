@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -56,7 +56,7 @@ test("every line with a day applies, and the entries land in the Month view", as
   await expect(apply(page)).toHaveText("Apply 5 entries");
   await expect(apply(page)).toBeEnabled();
   await expect(alert(page)).toHaveCount(0);
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Umzug alpha" })).toHaveCount(1);
   await expect(page.locator(".paper-row", { hasText: "Lesen alpha" })).toHaveCount(1);
@@ -72,7 +72,7 @@ test("a day typed into a kept line enables Apply at once, with no tap elsewhere 
   await habit.locator('[data-field="day"]').fill("12");
   await expect(apply(page)).toBeEnabled();
   await expect(alert(page)).toHaveCount(0);
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Wasser trinken beta" })).toHaveCount(1);
 });
@@ -104,7 +104,7 @@ test("a day the month does not have is named in the alert, and fixing it enables
   const umzug = rows(page).last();
   await umzug.locator('[data-field="day"]').fill("30");
   await expect(apply(page)).toBeEnabled();
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Umzug epsilon" })).toHaveCount(1);
 });

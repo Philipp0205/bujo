@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { choose, openScan, picker, pickStep } from "./scan-helpers.ts";
+import { approveScan, choose, openScan, picker, pickStep } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -110,7 +110,7 @@ test("a free-form guess flipped to log shows the log review from the same read a
   await expect(review(page).locator(".scan-row")).toHaveCount(3);
   expect(ocrCalls() - before).toBe(1);
 
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   const stored = await entriesAround(page);
   expect(stored.length).toBeGreaterThan(0);

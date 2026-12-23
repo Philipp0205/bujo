@@ -141,6 +141,25 @@ test("check: tells the review about another day without writing, and a bad reque
   });
 });
 
+test("manual review lines are checked without writing and cannot be applied twice", async () => {
+  await withLogScan(async ({ base, ocr, signed }) => {
+    ocr.setLines(PAGE);
+    const draft = (await scan(base, signed.headers)).json.draft;
+    const item = { id: "m1", type: "task", title: "Return library book" };
+    const body = { date: DAY, items: [item] };
+    const checked = await api(base, "POST", `/api/log/scan/${draft.id}/check`, { body, headers: signed.headers });
+    assert.equal(checked.status, 200);
+    assert.equal(checked.json.items[0].status, "new");
+    assert.deepEqual(await entriesOf(base, signed), []);
+    assert.equal((await api(base, "POST", `/api/log/scan/${draft.id}/apply`, { body: { ...body, items: [item, item] }, headers: signed.headers })).status, 400);
+    assert.equal((await api(base, "POST", `/api/log/scan/${draft.id}/apply`, { body: { ...body, items: [{ ...item, id: "m201" }] }, headers: signed.headers })).status, 400);
+    assert.deepEqual(await entriesOf(base, signed), []);
+    assert.equal((await api(base, "POST", `/api/log/scan/${draft.id}/apply`, { body, headers: signed.headers })).status, 200);
+    assert.equal((await api(base, "POST", `/api/log/scan/${draft.id}/apply`, { body, headers: signed.headers })).status, 409);
+    assert.deepEqual((await entriesOf(base, signed)).map((entry) => entry.title), ["Return library book"]);
+  });
+});
+
 /** Scans a page and answers the draft. */
 async function scanLines(ctx: Ctx, lines: ReturnType<typeof line>[]) {
   ctx.ocr.setLines(lines);

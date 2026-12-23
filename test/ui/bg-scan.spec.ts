@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { doneButton, reviewButton, scanPill, scanTab } from "./scan-helpers.ts";
+import { approveScan, doneButton, reviewButton, scanPill, scanTab } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -110,7 +110,7 @@ test("the page is read while the person uses other screens, the pill follows the
 
   // Nothing was written before Apply; Apply writes it, and the stored photo goes.
   await expect(page.locator(".paper-row", { hasText: "Erster Scan" })).toHaveCount(0);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.locator(".paper-row", { hasText: "Erster Scan" })).toBeVisible();
   await expect.poll(() => stored(page)).toBe(0);
 });
@@ -204,13 +204,13 @@ test("two queued scans run one after the other, the pill counts them, and each o
   await expect(review(page).locator(".scan-row").first().locator('[data-field="title"]')).toHaveValue("Brot backen");
   // While one review is open the other cannot open over it.
   await expect(reviewButton(page)).toBeDisabled();
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.locator(".paper-row", { hasText: "Brot backen" })).toBeVisible();
 
   await expect(label(page)).toHaveText("Scan ready");
   await reviewButton(page).click();
   await expect(review(page).locator(".scan-row").first().locator('[data-field="title"]')).toHaveValue("Zahnarzt anrufen");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.locator(".paper-row", { hasText: "Zahnarzt anrufen" })).toBeVisible();
   await expect.poll(() => stored(page)).toBe(0);
 });

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openGallery, openScan, scanPill } from "./scan-helpers.ts";
+import { approveScan, openGallery, openScan, scanPill } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -74,7 +74,7 @@ test("three pages from the gallery open on page 1 of 3, and each page is applied
   await expect(review(page).locator(".scan-row").first().locator('[data-field="title"]')).toHaveValue("Eins Brot und Butter");
 
   // Apply the log page: the others stay open, the note page is next.
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(pageOf(page)).toHaveText("Page 2 of 3");
   await expect(noteSheet(page)).toBeVisible();
   await expect(dots(page).nth(0)).toHaveAttribute("data-status", "applied");
@@ -110,7 +110,7 @@ test("three pages from the gallery open on page 1 of 3, and each page is applied
 test("dismissing the review drops only the pages that were not saved", async ({ page }) => {
   await pick(page, 2, [{ lines: FIRST }, { lines: THIRD }]);
   await expect(pageOf(page)).toHaveText("Page 1 of 2");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(pageOf(page)).toHaveText("Page 2 of 2");
   await page.keyboard.press("Escape");
   await expect(page.locator(".ak-sheet-layer")).toHaveCount(0);
@@ -188,7 +188,7 @@ test("one photo from the camera goes straight to the review with no page steps",
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-steps")).toHaveCount(0);
   await expect(page.locator("[data-action=skip-page]")).toHaveCount(0);
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.locator(".ak-sheet-layer")).toHaveCount(0);
   await expect(page.locator("#log").getByText("Eins Brot")).toBeVisible();
 });

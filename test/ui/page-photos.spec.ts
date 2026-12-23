@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { openIndexPage, openNotebook, useBujo, WHATS_NEW_NEWEST, gotoNotes } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -61,7 +61,7 @@ test("applying a scan uploads the photo of the page, linked to its paper page", 
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-paper-number")).toHaveValue("5");
   const uploaded = page.waitForResponse((response) => response.url().includes("/api/page-photos") && response.request().method() === "POST");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   expect((await uploaded).status()).toBe(201);
   const pages = await detailPages(page);
   const kept = pages.find((entry) => entry.ref === "2026-11-18")!;

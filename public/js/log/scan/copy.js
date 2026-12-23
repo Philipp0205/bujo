@@ -18,7 +18,8 @@
   L.copy.scan = {
     camera: {
       close: 'Close',
-      title: 'Align the page',
+      title: 'Photograph your page',
+      instruction: 'Review every reading before it is saved.',
       shutter: 'Take a photo',
       gallery: 'Choose from gallery',
       /** The day row on the camera screen: the day to file on, and whether the person picked it (a picked day beats the date on the page). */
@@ -92,6 +93,12 @@
         return parts.length ? parts.join(', ') : 'Nothing to apply';
       },
       apply: 'Apply migration',
+      preview: 'Review changes',
+      previewTitle: 'Before anything is saved',
+      previewBack: 'Back to migration review',
+      approve: 'Approve migration',
+      identity: 'Moved tasks keep the same entry and history.',
+      previewEmpty: 'No changes will be written.',
       applying: 'Applying\u2026',
       waiting: 'Matching again\u2026',
       pickFirst: 'Pick a line or leave it open for each row that asks.',
@@ -131,6 +138,8 @@
       tooMany: function (max) { return 'Pick at most ' + max + ' pages at once.'; },
       scanFailed: 'Couldn\u2019t read the page right now. Try again.',
       applyFailed: 'Could not save the entries. Try again.',
+      photoPreviewFailed: 'The original photo could not be shown.',
+      tooManyLines: 'This page already has the maximum number of lines.',
       titleRequired: 'Give every kept line a title.',
       dayRequired: function (title) { return 'Give \u201c' + title + '\u201d a day of this month.'; },
       dayMissing: function (title, day) { return 'Day ' + day + ' is not a day of this month. Fix \u201c' + title + '\u201d.'; },
@@ -261,6 +270,7 @@
         confirm: 'Confirm',
         pick: 'Pick another',
         keepNew: 'New',
+        skipMatch: 'Skip match',
         list: 'Open tasks',
         dated: shortDate
       },
@@ -284,6 +294,20 @@
       unmatch: 'Not the same',
       rematch: 'Match again',
       applying: 'Applying\u2026',
+      preview: 'Review changes',
+      previewTitle: 'Before anything is saved',
+      previewBack: 'Back to review',
+      approve: 'Approve and apply',
+      previewEmpty: 'No entries will be written.',
+      addMissed: 'Add a missed bullet',
+      photoLabel: 'Original page photo',
+      originalReading: 'Read as',
+      previewAction: {
+        create: 'Add',
+        update: 'Update',
+        move: 'Carry this same entry forward',
+        confirm: 'Mark as on paper'
+      },
       /** The faint line of a matched entry the paper puts in another place: a rescan moves it. */
       movesTo: function (position) { return 'moves to position ' + position; },
       /** The subtitle and the button say what will be written: new entries and updates, never the unchanged lines. Moved entries are named too. */

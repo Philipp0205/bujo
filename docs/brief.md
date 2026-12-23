@@ -14,6 +14,10 @@ There are no in-app entry actions on the log: no tap to mark done, no type picke
 
 Migrate mode of the scan camera (Pages | Migrate): photograph yesterday's page (its `>` marks), today's page and every page items were moved to, each photo with a role chip (Yesterday, Today, Other page). One review shows each `>` line paired, through the forgiving matcher, with its new line on any of those pages (daily, monthly, future log or a collection), and one Apply moves the tasks (same entry, `>` trace left, migrations count up) with the destination pages applied first and yesterday's page last, so the photo order never matters. A `>` the app cannot pair stays open until the person picks a line or leaves it open.
 
+### Photo-first review redesign
+
+The approved redesign makes capture prominent and puts the original page alongside the review. Each proposed line must expose its evidence, including the original reading when available; the current reader does not supply reliable line coordinates, so the UI must not invent crops or location markers. A person can add a missed task, correct a reading, deliberately resolve an ambiguous match or skip it. Before the existing apply action, a preview describes the proposed changes; capture, analysis, review and preview write no journal entries. A carried task remains the same entry, not a duplicate. Existing note, collection, multi-page and migration flows remain available. No new external image processing or live sync is part of this work.
+
 ## Purpose
 
 During the day the app is opened to:

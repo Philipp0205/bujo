@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -49,7 +49,7 @@ async function scanPage(page: Page, lines: ReturnType<typeof line>[]): Promise<v
 test("a rescan that shows the app's migrated status marks the entry on paper and clears the Inbox count", async ({ page }) => {
   const id = await seed(page, { date: day(0), type: "task", title: "Zahnarzt anrufen" });
   await scanPage(page, [headerLine(day(0)), line("•", "Zahnarzt anrufen", 0.9)]);
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.waitForTimeout(10);
@@ -59,7 +59,7 @@ test("a rescan that shows the app's migrated status marks the entry on paper and
   await expect(rows(page).nth(0)).toHaveAttribute("data-status", "unchanged");
   await expect(apply(page)).toBeEnabled();
   await expect(apply(page)).toHaveText("Mark 1 on paper");
-  await apply(page).click();
+  await approveScan(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(logRow(page, "Zahnarzt anrufen")).toHaveCount(1);

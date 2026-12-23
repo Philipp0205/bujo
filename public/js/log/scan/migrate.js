@@ -319,7 +319,7 @@
 
   L.scan.migrate = {
     create: create, rowById: rowById, effective: effective, destinationOf: destinationOf, retitled: retitled, setTitle: setTitle, settled: settled,
-    pick: pick, leaveOpen: leaveOpen, reopen: reopen, toggleList: toggleList, sections: sections, counts: counts, blocked: blocked, pairsBody: pairsBody,
+    pick: pick, leaveOpen: leaveOpen, reopen: reopen, toggleList: toggleList, movingRows: movingRows, sections: sections, counts: counts, blocked: blocked, pairsBody: pairsBody,
     requestBody: requestBody, nothingPaired: nothingPaired, askedOf: askedOf, merge: merge, landing: landing, gate: gate, pageOfRole: pageOfRole,
     placed: placed, onCollection: onCollection, logKindOf: logKindOf, setPlace: setPlace
   };

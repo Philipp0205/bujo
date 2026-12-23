@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-21-photo-first-review",
+    "date": "2026-12-21",
+    "title": "Review scans beside the page",
+    "bullets": [
+      "See the original photo, add missed bullets and choose or skip uncertain matches.",
+      "Check a change summary and approve it before anything is saved."
+    ]
+  },
+  {
     "id": "2026-12-13-no-event-sync",
     "date": "2026-12-13",
     "title": "Events stay in bujo",

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -59,7 +59,7 @@ test("a reworded line asks 'same as ...?', and Confirm matches it and sends the 
   await expect(apply(page)).toHaveText("Apply 1 update");
 
   const request = page.waitForRequest((r) => r.url().endsWith("/apply"));
-  await apply(page).click();
+  await approveScan(page);
   const items = (await request).postDataJSON().items as Array<{ bindTo?: string }>;
   expect(items[0].bindTo).toBeTruthy();
   await expect(review(page)).toHaveCount(0);
@@ -90,7 +90,7 @@ test("New keeps the line as a new entry and sends no binding", async ({ page }) 
   await expect(apply(page)).toHaveText("Apply 1 entry");
 
   const request = page.waitForRequest((r) => r.url().endsWith("/apply"));
-  await apply(page).click();
+  await approveScan(page);
   expect(((await request).postDataJSON().items as Array<{ bindTo?: string }>)[0].bindTo).toBeUndefined();
   await expect(review(page)).toHaveCount(0);
   const all = (await (await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedDay(-60)}&to=${pinnedDay(5)}`)).json()).entries as Array<{ date: string }>;

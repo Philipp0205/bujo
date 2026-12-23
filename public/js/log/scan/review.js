@@ -121,6 +121,7 @@
   /** One line of the page as an editable row. Returns its node and a refresh that redraws the changing parts. hooks.showUnchanged() says whether unchanged rows are open. */
   function row(state, item, hooks) {
     var note = h('span', { class: 'scan-note', 'data-role': 'note' });
+    var original = h('p', { class: 'scan-original', 'data-testid': 'scan-original' });
     var past = h('span', { class: 'scan-past', 'data-testid': 'scan-past', role: 'note', 'aria-label': L.copy.scan.review.pastLabel }, L.copy.scan.review.past);
     var unmatch = matchToggle(item, function () { hooks.changed(true); });
     var picker = typePicker(item, L.scan.model.allowsEvent(state.kind), function () { hooks.changed(true); });
@@ -132,7 +133,7 @@
     var under = h('div', { class: 'scan-under' }, note, past, unmatch.node);
     var node = h('div', { class: 'scan-row', 'data-id': item.id },
       picker.node,
-      h('div', { class: 'scan-main' }, title.node, under, moved.node, suggest.node, place.node),
+      h('div', { class: 'scan-main' }, title.node, original, under, moved.node, suggest.node, place.node),
       keep.node);
 
     function refresh() {
@@ -145,6 +146,8 @@
       node.setAttribute('data-match', item.unmatched ? 'unmatched' : (L.scan.model.matchOf(item) ? 'matched' : 'none'));
       node.setAttribute('data-low', L.scan.model.isLowConfidence(item) ? 'true' : 'false');
       note.textContent = L.scan.note.note(item);
+      original.hidden = !item.originalTitle || item.originalTitle === item.title;
+      original.textContent = original.hidden ? '' : L.copy.scan.review.originalReading + ': ' + item.originalTitle;
       unmatch.show(L.scan.note.hasMatch(item));
       past.hidden = !L.scan.model.isPast(item);
       note.hidden = note.textContent === '';
@@ -212,8 +215,46 @@
     }
 
     function refresh() { rows.forEach(function (entry) { entry.view.refresh(); }); }
+    function add(item) {
+      rows.push({ item: item, view: row(state, item, hooks) });
+      relayout();
+    }
     build();
-    return { node: node, refresh: refresh, relayout: relayout };
+    return { node: node, refresh: refresh, relayout: relayout, add: add };
+  }
+
+  /** Shows the actual source page without pretending the reader returned line coordinates. */
+  function photoEvidence(file) {
+    if (!file) return null;
+    var img = h('img', { class: 'scan-source-photo-image', alt: L.copy.scan.review.photoLabel, 'data-testid': 'scan-source-photo' });
+    var button = h('button', { class: 'scan-source-photo', type: 'button', 'aria-label': L.copy.scan.review.photoLabel }, img);
+    L.scan.thumbUrl.dataUrl(file).then(function (url) {
+      img.src = url;
+      button.addEventListener('click', function () { L.note.photo.openView(url, button); });
+    }, function () {
+      button.disabled = true;
+      img.alt = L.copy.scan.errors.photoPreviewFailed;
+    });
+    return button;
+  }
+
+  /** Describes every write from the current reviewed state before the person approves it. */
+  function previewList(state) {
+    var copy = L.copy.scan.review;
+    var items = L.scan.model.keptItems(state).map(function (item) {
+      var action = item.movedFrom ? copy.previewAction.move
+        : item.status === 'edited' ? copy.previewAction.update
+          : copy.previewAction.create;
+      return h('li', { class: 'scan-preview-item' }, h('strong', {}, action), h('span', {}, item.title));
+    });
+    state.items.filter(function (item) { return item.status === 'unchanged' && item.offPaper && !item.unmatched; }).forEach(function (item) {
+      items.push(h('li', { class: 'scan-preview-item' }, h('strong', {}, copy.previewAction.confirm), h('span', {}, item.title)));
+    });
+    state.items.filter(function (item) { return item.moveTo && !item.unmatched; }).forEach(function (item) {
+      items.push(h('li', { class: 'scan-preview-item' }, h('strong', {}, copy.previewAction.move), h('span', {}, item.title)));
+    });
+    return items.length ? h('ul', { class: 'scan-preview-list', 'data-testid': 'scan-preview-list' }, items)
+      : h('p', { class: 'scan-preview-empty' }, copy.previewEmpty);
   }
 
   /** The words under the sheet title: the page (a day, a month, or the future log) and what will be written. */
@@ -244,7 +285,23 @@
     var copy = L.copy.scan.review;
     var subtitle = h('p', { class: 'sheet-sub', 'data-testid': 'scan-sub' });
     var slot = h('div', { class: 'sheet-slot', 'aria-live': 'polite' });
+    var reviewBody;
     var apply = h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-action': 'apply' });
+    var back = h('button', { class: 'ak-btn ak-btn-quiet', type: 'button', 'data-action': 'back-to-review', hidden: true, onclick: function () { showReview(); } }, copy.previewBack);
+    var previewBody = h('div', { class: 'scan-preview', hidden: true, 'data-testid': 'scan-preview' });
+    var dock = h('div', { class: 'ak-sheet-dock' }, back, apply);
+    var addMissed = h('button', { class: 'scan-add-missed', type: 'button', 'data-action': 'add-missed', onclick: function () {
+      var item = L.scan.model.addMissed(state);
+      if (!item) {
+        say(L.copy.scan.errors.tooManyLines);
+        return;
+      }
+      rows.add(item);
+      refreshAll();
+      var input = node.querySelector('[data-id="' + item.id + '"] [data-field="title"]');
+      if (input) input.focus();
+    } }, copy.addMissed);
+    var photo = photoEvidence(handlers.photo);
     var date = dateRow(state, function () { recheck(); });
     var number = L.scan.number.row(state, function () { refreshAll(); });
     var rows = rowsView(state, {
@@ -254,6 +311,8 @@
       moved: function () { rows.relayout(); recheck(); }
     });
     var busy = false;
+    var checking = false;
+    var previewing = false;
     var sheet = null;
     var rematchTimer = null;
 
@@ -274,8 +333,10 @@
       var counts = L.scan.model.counts(state);
       var problem = L.scan.model.problem(state);
       subtitle.textContent = subtitleText(state, counts);
-      apply.textContent = busy ? copy.applying : copy.apply(counts);
-      apply.disabled = busy || problem !== '';
+      apply.textContent = busy ? copy.applying : previewing ? copy.approve : copy.apply(counts);
+      apply.setAttribute('data-step', previewing ? 'approve' : 'preview');
+      apply.disabled = busy || checking || problem !== '';
+      dock.setAttribute('data-preview', previewing ? 'true' : 'false');
       say(problemText(state, problem));
       date.node.hidden = state.kind !== 'daily';
       handlers.picker.show();
@@ -284,24 +345,62 @@
       rows.refresh();
     }
 
+    /** Returns from the write preview to editable review without changing the state. */
+    function showReview() {
+      previewing = false;
+      back.hidden = true;
+      reviewBody.hidden = false;
+      previewBody.hidden = true;
+      refreshAll();
+    }
+
+    /** Replaces editing controls with an exact summary; no write happens until the second explicit action. */
+    function showPreview() {
+      if (busy || checking || L.scan.model.problem(state)) return;
+      previewing = true;
+      previewBody.replaceChildren(
+        h('h3', { class: 'scan-preview-title' }, copy.previewTitle),
+        h('p', { class: 'scan-preview-summary', 'data-testid': 'scan-preview-summary' }, subtitleText(state, L.scan.model.counts(state))),
+        previewList(state)
+      );
+      reviewBody.hidden = true;
+      previewBody.hidden = false;
+      back.hidden = false;
+      refreshAll();
+      previewBody.scrollIntoView({ block: 'start' });
+    }
+
     /** Asks the server about the page and the edited lines, then redraws. A failed check keeps what is on screen.
      * An answer is applied to the lines whose title is still the one asked about. A confirmed match kept after an edit is asked once more, bound. */
     function recheck() {
       clearTimeout(rematchTimer);
       rematchDue = false;
+      checking = true;
       refreshAll();
       var asked = L.scan.model.titlesOf(state);
       checkWait = handlers.check(state).then(function (answer) {
+        checking = false;
         var again = L.scan.model.mergeChecks(state, answer, asked);
         refreshAll();
         if (again) return recheck();
-      }, function () { /* a missed hint is harmless: Apply waits for this, then the apply step checks again */ });
+      }, function () {
+        checking = false;
+        refreshAll();
+      });
       return checkWait;
     }
 
     /** Apply waits for a pending rematch, so a tap during the pause does not write the line as a new entry. */
     function submit() {
       if (busy || L.scan.model.problem(state)) return;
+      if (checking) {
+        (checkWait || Promise.resolve()).then(function () { if (!busy && !L.scan.model.problem(state)) submit(); });
+        return;
+      }
+      if (!previewing) {
+        showPreview();
+        return;
+      }
       busy = true;
       refreshAll();
       var ready = rematchDue ? recheck() : (checkWait || Promise.resolve());
@@ -320,8 +419,8 @@
     apply.addEventListener('click', submit);
     var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-review-title', 'data-testid': 'scan-review' },
       h('div', { class: 'ak-sheet-head' }, h('div', { class: 'ak-grabber' }), h('h2', { class: 'sheet-title', id: 'scan-review-title' }, copy.title), subtitle, legend()),
-      h('div', { class: 'ak-sheet-scroll' }, slot, handlers.typeRow, date.node, number.node, rows.node),
-      h('div', { class: 'ak-sheet-dock' }, apply));
+      h('div', { class: 'ak-sheet-scroll' }, slot, photo, handlers.typeRow, date.node, number.node, reviewBody = h('div', { class: 'scan-review-content' }, rows.node, addMissed), previewBody),
+      dock);
     refreshAll();
     sheet = BujoNav.overlays.showSheet(node, { onClose: function () {
       clearTimeout(rematchTimer);

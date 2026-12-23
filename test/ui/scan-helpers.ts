@@ -22,7 +22,7 @@ export async function applyCarriedTask(page: Page, app: Harness, title: string, 
   await page.goto(`${app.baseUrl}/journal`);
   const chooser = await openScan(page);
   await chooser.setFiles({ name: "page.png", mimeType: "image/png", buffer: PNG });
-  await page.getByTestId("scan-review").locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(page.getByTestId("scan-summary")).toBeVisible();
 }
 
@@ -40,6 +40,15 @@ export const reviewButton = (page: Page) => page.locator("[data-action=scanq-rev
 
 /** The indicator pill itself, in any state (reading, ready, failed). */
 export const scanPill = (page: Page) => page.getByTestId("scanq-pill");
+
+/** Opens the exact-change preview and explicitly approves it for either the page or migration review. */
+export async function approveScan(page: Page): Promise<void> {
+  const sheet = page.locator(".sheet-scan").last();
+  const focused = page.locator(":focus");
+  if (await focused.count()) await focused.press("Tab");
+  await sheet.locator("[data-action=apply]").click();
+  await sheet.locator('[data-step="approve"]').click();
+}
 
 /**
  * After a photo was sent from the camera: waits until the page was read in the background, then taps Review on the indicator, so the review

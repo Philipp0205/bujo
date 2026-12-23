@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, pickStep } from "./scan-helpers.ts";
+import { approveScan, openScan, pickStep } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -41,7 +41,7 @@ async function scanAndApply(page: Page, bullets: string[]): Promise<void> {
   const chooser = await openScan(page);
   await chooser.setFiles(photo);
   await expect(review(page)).toBeVisible();
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
   await expect(titles(page).first()).toBeVisible();
 }
@@ -64,7 +64,7 @@ test("page 2 of a long day continues it: a quiet page break shows where it start
   await expect(review(page)).toBeVisible();
   await expect(page.getByTestId("scan-picker")).toBeVisible();
   await expect(pickStep(page, "target")).toHaveText("Page 2");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
 
   await expect(titles(page)).toHaveText(["Alpha", "Bravo", "Charlie", "Delta", "Zeitung holen"]);
@@ -94,7 +94,7 @@ test("a rescan of page 1 is the suggested page, does not wipe page 2 and files a
   await expect(review(page)).toBeVisible();
   await expect(pickStep(page, "target")).toHaveText("Page 1");
   await expect(page.getByTestId("scan-page-note")).toContainText("Rescan of page 1");
-  await review(page).locator("[data-action=apply]").click();
+  await approveScan(page);
   await expect(review(page)).toHaveCount(0);
 
   await expect(titles(page)).toHaveText(["Alpha", "Zulu", "Bravo", "Charlie", "Delta"]);

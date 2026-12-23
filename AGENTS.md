@@ -35,7 +35,7 @@ When a change alters what a user sees in the app:
 The outer loop, for any agent or human:
 
 - One git worktree per change, cut from current `origin/main`.
-- One OpenCode run does the whole loop: implement, then run `scripts/check.sh` and fix until it passes. Use the global default model, no `-m`.
+- One noninteractive GitHub Copilot CLI run does the whole loop: implement, then run `scripts/check.sh` and fix until it passes. Select `--model fusion --fusion-tier standard`.
 - After that run, the bot reads the diff and runs `scripts/check.sh` itself. Green is the proof.
 - Then it opens a PR with phone screenshots of the changed screens. Docs-only or test-only PRs need no screenshots.
 - Philipp picks merge, change, or hold. Squash merge only on his go and only with green checks. Never push to `main` after the initial commit.
@@ -50,9 +50,9 @@ The outer loop, for any agent or human:
 - Don't change contracts the task didn't ask about: route paths, API shapes, `package.json` engines, dependencies, or config. If one has to change for a listed item to work, say what and why in one line.
 - If you spot a useful extra, don't build it. List it under "Not done (ideas)", one line each.
 
-## OpenCode
+## Coding environment
 
-Use OpenCode with the global default model (currently github-copilot/claude-sonnet-5.5); don't pass -m.
+Use the bot’s own Team Computer on Boat (boat.dev), not socrws0396 or the thinkpad. From the repo root, use `copilot --model fusion --fusion-tier standard` for coding. Dev sandboxes are only for heavy UI tests, and only in Philipp’s own chat.
 
 ## Style
 

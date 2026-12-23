@@ -75,6 +75,27 @@
     return item;
   }
 
+  /** Adds a person-entered line to the page state, so it follows the same matching and apply path as a read line. */
+  function addMissed(state) {
+    var used = {};
+    state.items.forEach(function (item) { used[item.id] = true; });
+    var number = 1;
+    while (used['m' + number] && number <= 200) number += 1;
+    if (number > 200) return null;
+    var item = newItem({
+      id: 'm' + number,
+      type: 'task',
+      title: '',
+      tags: [],
+      time: null,
+      confidence: 1,
+      status: 'new',
+      include: false
+    }, state.kind, state.month);
+    state.items.push(item);
+    return item;
+  }
+
   function newItem(line, kind, month) {
     return {
       dated: kind === 'calendar' || kind === 'future' ? kind : null,
@@ -83,6 +104,7 @@
       id: line.id,
       type: line.type,
       title: line.title,
+      originalTitle: line.title,
       tags: (line.tags || []).slice(),
       time: line.time || null,
       important: line.important === true,
@@ -507,6 +529,7 @@
     isPast: isPast,
     setClock: setClock,
     fromDraft: fromDraft,
+    addMissed: addMissed,
     replaceDraft: replaceDraft,
     allowsEvent: allowsEvent,
     setDate: setDate,

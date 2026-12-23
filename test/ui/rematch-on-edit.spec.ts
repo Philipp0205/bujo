@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { approveScan, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -148,7 +148,7 @@ test("Apply during the rematch pause keeps a confirmed typo as the same task, no
   await suggest(page).locator('[data-field="suggest-confirm"]').click();
   await expect(firstRow(page)).toHaveAttribute("data-match", "matched");
   await titleField(page).fill("Zahnarzt Termin vereinbaren n");
-  await apply(page).click();
+  await approveScan(page);
   await expect(review(page)).toBeHidden({ timeout: 15_000 });
   const response = await page.request.get(`${app.baseUrl}/api/entries?from=${pinnedDay(-60)}&to=${pinnedDay(5)}`);
   const entries = (await response.json()).entries as Array<{ id: string; title: string }>;

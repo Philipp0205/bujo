@@ -47,7 +47,7 @@ async function scanNote(page: Page, input = "#scan-file"): Promise<void> {
 
 test("the camera screen has no mode choice: no Log page or Free note toggle", async ({ page }) => {
   await openNoteCamera(page);
-  await expect(screen(page).getByRole("heading", { name: "Align the page" })).toBeVisible();
+  await expect(screen(page).getByRole("heading", { name: "Photograph your page" })).toBeVisible();
   await expect(screen(page).getByRole("button", { name: "Free note" })).toHaveCount(0);
   await expect(screen(page).getByRole("button", { name: "Log page" })).toHaveCount(0);
   await expect(screen(page).getByTestId("scan-pick")).toBeVisible();
