@@ -33,9 +33,9 @@ test.afterEach(async ({ page }) => {
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const review = (page: Page) => page.getByTestId("scan-review");
 
-/** Scans a page of today with these bullet lines (and the notebook page number, when given) and applies it. */
-async function scanToday(page: Page, titles: string[], number: number | null): Promise<void> {
-  const [yyyy, mm, dd] = day(0).split("-");
+/** Scans a page of a day (today unless an offset is given) with these bullet lines (and the notebook page number, when given) and applies it. */
+async function scanToday(page: Page, titles: string[], number: number | null, offset = 0): Promise<void> {
+  const [yyyy, mm, dd] = day(offset).split("-");
   app.ocr.setPage(null);
   app.ocr.setLines([line("none", `${dd}.${mm}.${yyyy}`, 0.9), ...titles.map((title) => line("•", title, 0.9))]);
   app.ocr.setPageNumber(number);
@@ -117,8 +117,9 @@ async function swipeRight(page: Page): Promise<void> {
 }
 
 test("a day swipe turns the page with the curl animation, and not with reduced motion", async ({ page }) => {
-  await addAppEntry(page, "Gestern", -1);
-  await addAppEntry(page, "Heute");
+  // Both days are on paper, one page apart, so yesterday is the page before today in paper order.
+  await scanToday(page, ["Gestern"], 11, -1);
+  await scanToday(page, ["Heute"], 12);
   await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Heute")).toBeVisible();
   await swipeRight(page);

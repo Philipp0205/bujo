@@ -116,9 +116,12 @@ test("the arrows turn to the next page that has entries and stop at the ends", a
   await page.getByTestId("page-prev").click();
   await expect(body(page)).toHaveAttribute("data-date", day(-3));
   await expect(page.getByTestId("page-folio")).toHaveText("1");
-  await expect(page.getByTestId("page-prev")).toBeDisabled();
   await expect(row(page, "Vor Tagen")).toBeVisible();
-  await expect(page.getByTestId("page-edge-prev")).toHaveCount(0);
+  // The first day is not the first page of the notebook: the monthly log lies before it in paper order.
+  await expect(page.getByTestId("page-prev")).toBeEnabled();
+  await expect(page.getByTestId("page-edge-prev")).toHaveCount(1);
+  await page.getByTestId("page-prev").click();
+  await expect(body(page)).toHaveAttribute("data-date", `${day(0).slice(0, 7)}:calendar`);
 });
 
 test("the edge strips turn the page with one tap", async ({ page }) => {
@@ -146,11 +149,11 @@ test("a swipe from the bare paper turns the page and skips the days without entr
   await swipeOnPaper(page, 140);
   await expect(body(page)).toHaveAttribute("data-date", day(-4));
 
-  // No page before the first one: the swipe changes nothing, and neither does a mostly vertical one.
-  await swipeOnPaper(page, 140);
-  await expect(body(page)).toHaveAttribute("data-date", day(-4));
+  // A mostly vertical swipe changes nothing. The page before the first day is the monthly log (paper order puts the logs ahead of the days).
   await swipeOnPaper(page, -70, 90);
   await expect(body(page)).toHaveAttribute("data-date", day(-4));
+  await swipeOnPaper(page, 140);
+  await expect(body(page)).toHaveAttribute("data-date", `${day(0).slice(0, 7)}:calendar`);
 });
 
 test("the day picker marks the days with entries, turns to one with a tap and closes", async ({ page }) => {

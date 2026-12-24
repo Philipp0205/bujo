@@ -31,41 +31,48 @@
 
 /* ----- The page turn ----- */
 
-/* A short slide with a soft curl: the edge the page comes from carries a faint fold shadow that fades as the page settles.
-   Transform, opacity and a shadow on a pseudo element only. Reduced motion turns it all off. */
-/* The slide is 36px, like the turn it replaces: a swipe that starts while it settles must still clear the 24px screen edge zone of turn.js. */
+/* A short slide with a fold (03-page-turn): the page swings in on a perspective around its spine, on a soft shadow, and the edge it comes
+   from carries a fold shade with a pale crease that fades as the page settles. Transform, opacity, a shadow and a pseudo element only.
+   Reduced motion turns it all off. The collection head turns with its page. */
+/* The slide plus the swing keep the page's left edge where the old 36px slide put it: a swipe that starts while it settles must still clear the 24px
+   screen edge zone of turn.js. A prev turn slides 18px because its swing leans the page out by 18px more. */
 @keyframes page-curl-next {
-  from { transform: translateX(36px); opacity: 0.35; }
-  to { transform: none; opacity: 1; }
+  from { transform: perspective(1400px) translateX(36px) rotateY(-14deg); opacity: 0.35; box-shadow: 18px 0 30px rgba(20, 14, 10, 0.22), 0 0 14px rgba(20, 14, 10, 0.18); }
+  to { transform: perspective(1400px) translateX(0) rotateY(0); opacity: 1; box-shadow: 18px 0 30px rgba(20, 14, 10, 0), 0 0 14px rgba(20, 14, 10, 0); }
 }
 @keyframes page-curl-prev {
-  from { transform: translateX(-36px); opacity: 0.35; }
-  to { transform: none; opacity: 1; }
+  from { transform: perspective(1400px) translateX(-18px) rotateY(14deg); opacity: 0.35; box-shadow: -18px 0 30px rgba(20, 14, 10, 0.22), 0 0 14px rgba(20, 14, 10, 0.18); }
+  to { transform: perspective(1400px) translateX(0) rotateY(0); opacity: 1; box-shadow: -18px 0 30px rgba(20, 14, 10, 0), 0 0 14px rgba(20, 14, 10, 0); }
 }
 @keyframes page-fold {
   from { opacity: 1; }
   to { opacity: 0; }
 }
-.paper-page[data-turn="next"] { animation: page-curl-next 250ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-.paper-page[data-turn="prev"] { animation: page-curl-prev 250ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.paper-page[data-turn],
+.collection-head[data-turn] { position: relative; }
+.paper-page[data-turn="next"],
+.collection-head[data-turn="next"] { transform-origin: left center; animation: page-curl-next 250ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.paper-page[data-turn="prev"],
+.collection-head[data-turn="prev"] { transform-origin: right center; animation: page-curl-prev 250ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
 .paper-page[data-turn]::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 28px;
+  width: 48px;
   pointer-events: none;
   animation: page-fold 250ms ease-out both;
 }
 .paper-page[data-turn="next"]::after {
   left: 0;
-  background: linear-gradient(to right, rgba(20, 14, 10, 0.22), rgba(20, 14, 10, 0.06) 45%, transparent);
+  background: linear-gradient(to right, rgba(20, 14, 10, 0.24), rgba(20, 14, 10, 0.08) 45%, rgba(255, 255, 255, 0.18) 80%, transparent);
 }
 .paper-page[data-turn="prev"]::after {
   right: 0;
-  background: linear-gradient(to left, rgba(20, 14, 10, 0.22), rgba(20, 14, 10, 0.06) 45%, transparent);
+  background: linear-gradient(to left, rgba(20, 14, 10, 0.24), rgba(20, 14, 10, 0.08) 45%, rgba(255, 255, 255, 0.18) 80%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .paper-page[data-turn],
+  .collection-head[data-turn],
   .paper-page[data-turn]::after { animation: none; }
 }

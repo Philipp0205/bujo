@@ -4,7 +4,7 @@
  * the Index tab shows the notebook pane on the index and every page (a day, a month, the future log, a collection) opens from it, the Today
  * tab shows the daily page. This file registers the tab with BujoNav.router, shows the pane that is picked, opens a place of the notebook (a
  * day, a month, the future log, a collection) and owns the scan flow: the Scan button runs it from whichever tab is on screen, and a result
- * lands here. Needs js/log/main.js, js/journal/notebook.js and nav/router.js.
+ * lands here. It also turns the pages: one swipe, arrow or key walks the paper order (js/log/pages/walk.js) across both panes. Needs js/log/main.js, js/journal/notebook.js, js/log/pages/turn.js, js/log/pages/keys.js and nav/router.js.
  */
 (function () {
   'use strict';
@@ -93,6 +93,44 @@
     L.main.openPlace(place);
   }
 
-  J.main = { showLog: showLog, showNotebook: showNotebook, openPlace: openPlace };
+  /** The page on screen in the pane that is showing, as the paper order names it, or null when that pane shows no page (the notebooks list). */
+  function currentPage() {
+    return pane === 'log' ? L.main.currentPage() : J.notebook.currentPage();
+  }
+
+  /** True while a page of the Journal is on screen and may turn: the tab is shown and its pane has a page. */
+  function turning() {
+    if (document.getElementById('journal').hidden) return false;
+    return pane === 'log' ? L.main.canFlip() : J.notebook.currentPage() !== null;
+  }
+
+  /** Opens a page of the paper order: the index and collections in the notebook pane, a day, a month or the future log in the log pane. */
+  function openPage(page, direction) {
+    if (page.kind === 'index' || page.kind === 'collection') {
+      showPane('notebook');
+      BujoNav.tabs.mark('heft');
+      J.notebook.turnTo(page, direction);
+      return;
+    }
+    pick('log');
+    L.main.openPage(page, direction);
+  }
+
+  /** The swipe, an arrow, an edge tap or a key: turns to the page that follows ('next') or precedes ('prev') the one on screen in paper order. The ends have none. */
+  function turn(direction) {
+    var here = turning() ? currentPage() : null;
+    var target = here && L.pages.walk.step(here, direction);
+    if (target) openPage(target, direction);
+  }
+
+  /** Wires the swipe and the keys to the page turn, on the log and on the notebook pane. */
+  function wireTurns() {
+    var config = { active: turning, onTurn: turn };
+    L.pages.turn.init(Object.assign({ roots: [document.getElementById('log'), document.getElementById('notes')] }, config));
+    L.pages.keys.init(config);
+  }
+
+  J.main = { showLog: showLog, showNotebook: showNotebook, openPlace: openPlace, turn: turn };
+  wireTurns();
   BujoNav.router.start('journal', { host: '#journal', show: show, leave: leave, scan: scan, review: review });
 })();

@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-24-page-turns",
+    "date": "2026-12-24",
+    "title": "Turn through every page",
+    "bullets": [
+      "Swipe, use the arrows or press the left and right keys to turn through the notebook in paper order: index, future log, months, days and collections by page number.",
+      "A turn folds the page over with a soft shadow."
+    ]
+  },
+  {
     "id": "2026-12-24-index-search",
     "date": "2026-12-24",
     "title": "The Index is the front page",

@@ -3,7 +3,8 @@
  * horizontal, and not from the left screen edge (that is the phone's own Back). A vertical move is a scroll. A swipe that turns a page
  * eats the click that follows it, so it never also starts a line. Mouse and touch both work (pointer events). Needs the DOM and feel/feedback.js (the page turn cue).
  * A swipe that begins on a row does nothing (rows have no gestures), any other start is a page turn.
- * options: root (the page node), active() true while turning is allowed, onTurn('next' | 'prev').
+ * options: roots (the page nodes), active() true while turning is allowed, onTurn('next' | 'prev').
+ * A swipe that begins in a field (the sticky note, the index search) is left to the field.
  */
 (function () {
   'use strict';
@@ -20,12 +21,17 @@
   var start = null;
   var swallowUntil = 0;
 
-  /** A pointer went down off a row, away from the screen edge: a turn may begin. A row start turns nothing. */
+  /** Whether a press began on a row or in a field, which a swipe must leave alone. */
+  function onControl(target) {
+    return !!(target.closest && target.closest('.paper-row, input, textarea, select, [contenteditable="true"]'));
+  }
+
+  /** A pointer went down off a row or a field, away from the screen edge: a turn may begin. A row start turns nothing, and a field keeps its own drag (text selection). */
   function onDown(event) {
     start = null;
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (event.clientX < EDGE_PX || !options.active()) return;
-    if (event.target.closest && event.target.closest('.paper-row')) return;
+    if (onControl(event.target)) return;
     start = { x: event.clientX, y: event.clientY };
   }
 
@@ -60,15 +66,21 @@
     swallowUntil = 0;
   }
 
-  /** Starts watching the page. Call once. */
+  /** Starts watching the pages. Call once. config.roots are the nodes a swipe may begin on (the log and the notebook pane). */
   function init(config) {
     options = config;
     document.addEventListener('pointerdown', onPress, true);
-    config.root.addEventListener('pointerdown', onDown);
+    config.roots.forEach(function (root) { root.addEventListener('pointerdown', onDown); });
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onCancel);
     document.addEventListener('click', onClick, true);
   }
 
-  L.pages.turn = { init: init };
+  /** Plays the turn on the pages drawn into a root (the index, a collection page): they slide in from the side the page comes from, like a log page. */
+  function play(root, direction) {
+    if (!direction) return;
+    root.querySelectorAll('.paper-page, .collection-head').forEach(function (node) { node.setAttribute('data-turn', direction); });
+  }
+
+  L.pages.turn = { init: init, play: play };
 })();

@@ -73,22 +73,27 @@ test("entries are grouped under day headers with glyph, tag, time and sync dot",
   await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Heute Aufgabe")).toBeVisible();
 
-  // One page per day: today opens, with its own heading and rows only. Days outside the window are no pages at all.
+  // One page per day: today opens, with its own heading and rows only. Days outside the window show none of their rows here.
   await expect(page.locator(".paper-day")).toHaveText([new RegExp(`^${heading(day(0))}\\s*Today$`)]);
   await expect(page.getByTestId("page-folio")).toHaveText("2");
   await expect(row(page, "Gestern erledigt")).toHaveCount(0);
   await expect(row(page, "Vermieter")).toHaveCount(0);
 
-  // Yesterday is one page back, tomorrow one forward, and the ends have no more.
+  // Yesterday is one page back, tomorrow one forward. An older day (a page too) lies before the first day shown here, so there is always a page before.
   await page.getByTestId("page-prev").click();
   await expect(page.locator(".paper-day")).toHaveText([heading(day(-1))]);
   await expect(page.getByTestId("page-body")).toHaveAttribute("data-date", day(-1));
   await expect(page.locator(".paper-row")).toHaveCount(2);
-  await expect(page.getByTestId("page-prev")).toBeDisabled();
+  await expect(page.getByTestId("page-prev")).toBeEnabled();
   await page.getByTestId("page-next").click();
   await page.getByTestId("page-next").click();
   await expect(page.locator(".paper-day")).toHaveText([heading(day(1))]);
+  // A day beyond the usual window that still has an open task is a page too, and the last one in paper order.
+  await page.getByTestId("page-next").click();
+  await expect(page.getByTestId("page-body")).toHaveAttribute("data-date", day(30));
+  await expect(row(page, "Viel zu weit weg")).toBeVisible();
   await expect(page.getByTestId("page-next")).toBeDisabled();
+  await page.getByTestId("page-prev").click();
   await page.getByTestId("page-prev").click();
   await expect(page.getByTestId("page-body")).toHaveAttribute("data-date", day(0));
   await expect(row(page, "Viel zu alt")).toHaveCount(0);
