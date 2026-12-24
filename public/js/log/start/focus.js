@@ -1,5 +1,5 @@
 /*
- * Focus on open: when the app opens on today's daily page, the capture input takes focus so the keyboard can come up. The log asks
+ * Focus on open: when the app opens on today's daily page, the sticky note's input takes focus so the keyboard can come up. The log asks
  * for it once (want) and offers a moment after each draw (attempt). It runs at most once, and only when nothing else has the screen:
  * the what's-new boot is done, the page is ready and is today, no sheet is open and the person is not typing elsewhere.
  * A touch, a key or a scroll of the sheet before then means the person is already busy, so the ask is dropped.
@@ -47,12 +47,12 @@
     return box.top >= 0 && box.bottom <= limit;
   }
 
-  /** Focuses the capture input of today's page if it was asked for and the screen is ready. ctx: { root, armed, ready, view, date, today }. */
+  /** Focuses the sticky note input of today's page if it was asked for and the screen is ready. ctx: { root, armed, ready, view, date, today }. */
   function attempt(ctx) {
     if (!pending || !ctx.armed || !ctx.ready) return;
     cancel();
     if (ctx.view !== 'daily' || ctx.date !== ctx.today || blocked(ctx.root)) return;
-    var input = ctx.root.querySelector('[data-testid="daily-add-input"]');
+    var input = ctx.root.querySelector('[data-testid="sticky-input"]');
     if (input && inView(input)) input.focus({ preventScroll: true });
   }
 

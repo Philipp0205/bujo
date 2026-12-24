@@ -24,7 +24,7 @@ const path = (page: Page) => new URL(page.url()).pathname + new URL(page.url()).
 test("an installed cold start whose address is /journal opens the daily log", async ({ page }) => {
   await installed(page);
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("daily-add-input")).toBeVisible();
+  await expect(page.getByTestId("sticky-input")).toBeVisible();
   expect(path(page)).toBe("/");
   await expect(page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
 });
@@ -32,13 +32,15 @@ test("an installed cold start whose address is /journal opens the daily log", as
 test("an installed cold start whose address is /open opens the daily log", async ({ page }) => {
   await installed(page);
   await page.goto(`${app.baseUrl}/open`);
-  await expect(page.getByTestId("daily-add-input")).toBeVisible();
+  await expect(page.getByTestId("sticky-input")).toBeVisible();
   expect(path(page)).toBe("/");
 });
 
-test("after tapping Journal, a reload in the same session stays on the Journal", async ({ page }) => {
+test("after tapping Today, a reload in the same session stays on the Journal", async ({ page }) => {
   await installed(page);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
+  await page.goto(`${app.baseUrl}/`);
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=open]").click();
+  await expect.poll(() => path(page)).toBe("/open");
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
   await expect.poll(() => path(page)).toBe("/journal");
   await page.reload();

@@ -56,6 +56,24 @@ test("POST /:id/written puts the entry on paper without an edit; an app edit aft
   });
 });
 
+test("DELETE /:id/written takes the entry off paper again (the sticky note's undo), without an edit", async () => {
+  await withApp(async ({ base, db }) => {
+    const { headers } = await signUp(base);
+    assert.equal((await api(base, "DELETE", "/api/entries/x/written")).status, 401);
+    assert.equal((await api(base, "DELETE", "/api/entries/nope/written", { headers })).status, 404);
+    const id = (await api(base, "POST", "/api/entries", { body: NEW, headers })).json.entry.id;
+    const row = () => db.prepare("SELECT updated_at, sync FROM entries WHERE id = ?").get(id) as { updated_at: number; sync: string };
+    const before = row();
+    assert.equal((await api(base, "POST", `/api/entries/${id}/written`, { headers })).json.entry.onPaper, true);
+    const undone = await api(base, "DELETE", `/api/entries/${id}/written`, { headers });
+    assert.equal(undone.status, 200);
+    assert.equal(undone.json.entry.onPaper, false);
+    assert.deepEqual(row(), before, "undo is not an edit: updated_at and sync stay");
+    const open = await api(base, "GET", `/api/entries?from=${DAY}&to=${DAY}&onPaper=0`, { headers });
+    assert.deepEqual(open.json.entries.map((e: any) => e.title), ["Brot kaufen"]);
+  });
+});
+
 test("POST /:id/written: 404 for an unknown or foreign entry, 405 for other methods, 401 without a session", async () => {
   await withApp(async ({ base }) => {
     assert.equal((await api(base, "POST", "/api/entries/x/written")).status, 401);

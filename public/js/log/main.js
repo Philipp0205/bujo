@@ -32,7 +32,8 @@
     openNote: function (entry) { openNote(entry); },
     openSync: function (entry) { L.sync.sheet.open({ entry: entry, onRetried: function () { load(true, 'plain'); } }); },
     rescan: function (date) { rescanDay(date); },
-    changed: function () { reload(); }
+    changed: function () { reload(); },
+    sticky: function () { return L.sticky.main.node(function () { load(true, 'plain'); }); }
   };
 
   /** What a nudge may ask of the log: today's date and a switch to a view. */
@@ -207,7 +208,7 @@
 
   /** The nodes above the page: the italic title header (with the Settings link), and under it the "scan ready" row when a scan waits for review. */
   function topNodes() {
-    return [L.view.header(L.copy.horizon.titles[state.view]), L.capture.navigation(), L.scan.pending.current()].filter(Boolean);
+    return [L.view.header(L.copy.horizon.titles[state.view]), L.scan.pending.current()].filter(Boolean);
   }
 
   /** True when a page may turn: only once the days are loaded. */
@@ -349,12 +350,12 @@
   /** Draws the whole page from the state, then inks its cards. The page is small, so nothing is patched in place. A redraw keeps the scroll of the sheet, a turn starts at the top. */
   function render() {
     var seen = L.pages.scroll.capture(root);
-    L.capture.remember(root);
+    L.sticky.main.remember();
     var turn = state.turn;
     state.turn = null;
     state.drawnToday = state.today;
     root.replaceChildren.apply(root, L.frame.nodes({ ribbon: ribbonShown() }).concat(topNodes(), [pageNode(turn)]));
-    L.capture.restore(root);
+    L.sticky.main.restore();
     L.pages.scroll.restore(root, seen, !!turn);
     L.ink.decorate.list(root);
     syncAddress();
@@ -459,12 +460,17 @@
     if (state.status === 'loading') load(false, 'first');
   }
 
-  /** Reads the log again with the loading note. */
+  /** Reads the log again with the loading note, then the sticky note (the log's own read goes first). */
   function reload() {
     state.version += 1; // in-flight reads must not hide a just-applied or just-reloaded list
     state.status = 'loading';
     render();
-    return load(false, 'plain');
+    return load(false, 'plain').then(refreshSticky);
+  }
+
+  /** Reads the sticky note again: it follows the log's reads, so what is written or scanned drops off it. */
+  function refreshSticky() {
+    return L.sticky.main.refresh();
   }
 
   /** True while some entry still waits for its push to Nextcloud. */
@@ -517,7 +523,7 @@
     L.scan.pending.init(root);
     arriveAtView() || arriveAtDay();
     render();
-    load(false, 'first');
+    load(false, 'first').then(refreshSticky);
   }
 
   /** The Journal shows the log pane: boots it once, else puts the address in step, asks the nudges and reads the rows again quietly.
@@ -531,7 +537,7 @@
     }
     syncAddress();
     remindFuture();
-    load(true, 'cache');
+    load(true, 'cache').then(refreshSticky);
   }
 
   /** The device lost its connection: say so above the days (the rows stay). */

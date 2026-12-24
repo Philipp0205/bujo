@@ -20,28 +20,27 @@ test.afterEach(async ({ page }) => {
   for (const entry of (await response.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
 
-const input = (page: Page) => page.getByTestId("daily-add-input");
+const input = (page: Page) => page.getByTestId("sticky-input");
 const ribbon = (page: Page) => page.getByTestId("notebook-ribbon");
 
-test("the app opens on today with the capture input focused", async ({ page }) => {
+test("the app opens on today with the sticky note input focused", async ({ page }) => {
   await page.goto(`${app.baseUrl}/`);
   await expect(input(page)).toBeFocused();
 });
 
-test("a link to another day does not focus the capture input", async ({ page }) => {
+test("a link to another day has no sticky note, so nothing is focused", async ({ page }) => {
   await page.goto(`${app.baseUrl}/journal?day=${pinnedDay(-1)}`);
   await expect(page.getByTestId("page-date")).toBeEnabled();
-  await expect(input(page)).toBeVisible();
-  await expect(input(page)).not.toBeFocused();
+  await expect(input(page)).toHaveCount(0);
 });
 
-test("the Open tab on a cold start does not focus the daily input", async ({ page }) => {
+test("the Open tab on a cold start does not focus the sticky note input", async ({ page }) => {
   await page.goto(`${app.baseUrl}/open`);
   await expect(page.getByTestId("open-title")).toBeVisible();
   await expect(input(page)).toHaveCount(0);
 });
 
-test("a long day keeps the page where it is instead of scrolling to the capture input", async ({ page }) => {
+test("a long day keeps the page where it is instead of scrolling to the sticky note input", async ({ page }) => {
   for (let i = 1; i <= 30; i++) await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: `Zeile ${i}` } });
   await page.goto(`${app.baseUrl}/`);
   await expect(page.locator(".paper-row", { hasText: "Zeile 30" })).toBeAttached();

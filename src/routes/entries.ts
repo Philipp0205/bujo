@@ -2,7 +2,7 @@ import { HttpError, readJson, SECURITY_HEADERS, sendJson } from "../app-kit/http
 import { createCollectionStore } from "../log/collections.ts";
 import { updateEntry } from "../log/move.ts";
 import { createNotebookStore } from "../log/notebooks.ts";
-import { markWritten } from "../log/paper.ts";
+import { markWritten, unmarkWritten } from "../log/paper.ts";
 import { createPhotoStore } from "../log/photo-store.ts";
 import { collectionPhotos } from "../log/page-photos.ts";
 import { createEntryStore, EntryIdTaken, type EntryStore } from "../log/store.ts";
@@ -39,6 +39,7 @@ function methodNotAllowed(allow: string): never {
  *   DELETE /api/entries/:id        remove the entry (a note with its photo too) from bujo (local only, nothing is deleted on Nextcloud), answers its day
  *   POST  /api/entries/:id/sync    push again an entry whose sync failed
  *   POST  /api/entries/:id/written mark the entry as written on paper (stamps its current fields, not an edit), answers { entry } with onPaper true
+ *   DELETE /api/entries/:id/written take that mark back (not an edit), answers { entry } with onPaper false
  *   GET   /api/entries/:id/photo   the scan photo of a free note (JPEG), 404 when it has none
  *   POST  /api/entries/:id/photo   store the scan photo of a note (a JPEG as the raw body), replacing an earlier one
  * A task entry answers with sync "pending" and is pushed to Nextcloud after the answer is sent.
@@ -156,10 +157,10 @@ function isNotOnPaperCandidate(entry: Entry): boolean {
   return !entry.onPaper && entry.type !== "done";
 }
 
-/** POST marks the entry as written on paper: stamps its current fields as the paper state. Not an edit, no push. */
+/** POST marks the entry as written on paper: stamps its current fields as the paper state. DELETE takes that mark back (the sticky note's undo). Not an edit, no push. */
 async function handleWritten(ctx: RouteContext, store: EntryStore, userId: string, id: string): Promise<boolean> {
-  if (ctx.method !== "POST") methodNotAllowed("POST");
-  const entry = markWritten(store, userId, id, ctx.accounts.now());
+  if (ctx.method !== "POST" && ctx.method !== "DELETE") methodNotAllowed("POST or DELETE");
+  const entry = ctx.method === "POST" ? markWritten(store, userId, id, ctx.accounts.now()) : unmarkWritten(store, userId, id);
   if (!entry) throw new HttpError(404, "unknown entry");
   sendJson(ctx.res, 200, { entry });
   return true;

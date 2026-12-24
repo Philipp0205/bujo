@@ -40,3 +40,10 @@ export function markWritten(store: EntryStore, userId: string, id: string, now: 
   store.setScanProvenance(userId, id, snapshotOf(entry, now));
   return store.get(userId, id);
 }
+
+/** Takes the "written" mark back (undo): the entry is not on paper again. Not an edit. Undefined for an unknown entry. */
+export function unmarkWritten(store: EntryStore, userId: string, id: string): Entry | undefined {
+  if (!store.get(userId, id)) return undefined;
+  store.clearScanProvenance(userId, id);
+  return store.get(userId, id);
+}

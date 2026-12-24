@@ -251,12 +251,13 @@ test("a long Future Log ends above the tab bar too", async ({ page }) => {
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
 });
 
-test("the Inbox lists a month-task that is not on paper under its month", async ({ page }) => {
+test("the sticky note leaves out a month-task that is not on paper: it is written on the monthly or future page, not copied from the note", async ({ page }) => {
   await seed(page, [{ date: lastDay(1), title: "Spaeter aufschreiben", horizon: "future" }]);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
+  await page.goto(app.baseUrl);
 
-  await expect(page.getByTestId("inbox-month")).toHaveText(monthName(1));
-  await expect(page.getByTestId("inbox-row")).toHaveCount(1);
+  await expect(page.getByTestId("sticky-note")).toBeVisible();
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down");
+  await expect(page.getByTestId("sticky-line")).toHaveCount(0);
 });
 
 

@@ -1,5 +1,5 @@
 /*
- * The router of the three tabs (Inbox, Open, Journal). They are one document: each tab's main stays in it, and a tap on another tab hides
+ * The router of the two tabs (Open and Journal, which holds Today). They are one document: each tab's main stays in it, and a tap on another tab hides
  * the old one and shows the new one, so a return is instant and keeps its scroll position. The address follows the tab (/, /open, /journal,
  * the history entries are pushed, so Back returns to the tab before) and a cold load of any of them starts on that tab.
  * No cross-document view transitions: the incoming tab only fades in (AppKit.tabbar.animatePage).
@@ -16,14 +16,13 @@
   var N = window.BujoNav = window.BujoNav || {};
 
   var views = {};
-  var titles = { inbox: 'bujo', open: 'bujo', journal: 'bujo' };
+  var titles = { open: 'bujo', journal: 'bujo' };
   var scrolls = {};
   var current = null;
 
-  /** Which tab an address belongs to. The root and anything unknown is the Inbox. */
+  /** Which tab an address belongs to. The root and anything unknown is the Journal (Today). */
   function idOf(pathname) {
     var path = pathname.replace(/\/+$/, '') || '/';
-    if (path === '/' && new URLSearchParams(window.location.search).get('view') === 'inbox') return 'inbox';
     return path === '/open' ? 'open' : 'journal';
   }
 
@@ -89,11 +88,15 @@
     return link;
   }
 
+  /** The old Inbox address (/?view=inbox) is Today now: the address becomes / and the query is dropped, so the sticky note opens focused. */
+  function dropInboxLink() {
+    if (new URLSearchParams(window.location.search).get('view') !== 'inbox') return;
+    window.history.replaceState(window.history.state, '', '/' + window.location.hash);
+  }
+
   /** The Journal's own queries (?day=, ?view=, ?month=) belong to it, so a link that carries one opens the Journal. */
   function startTab() {
-    var params = new URLSearchParams(window.location.search);
-    var logLink = params.has('day') || params.has('view');
-    return logLink && window.location.pathname === '/' && params.get('view') !== 'inbox' ? 'journal' : idOf(window.location.pathname);
+    return idOf(window.location.pathname);
   }
 
   /** A tab's script: registers its view. */
@@ -104,6 +107,7 @@
   /** The one-time setup of the document, after every tab registered: theme colour, service worker, the bar, Back, then the first show. */
   function boot() {
     N.launch.apply();
+    dropInboxLink();
     var link = takeLink();
     var first = link.scan || link.review ? 'journal' : startTab();
     AppKit.themeColor.start();

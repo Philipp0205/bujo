@@ -57,9 +57,8 @@ async function seed(page: Page, entries: Seed[], written: string[] = []): Promis
 
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 const mark = (page: Page, title: string) => row(page, title).getByTestId("not-on-paper-mark");
-const sheet = (page: Page) => page.getByTestId("inbox-page");
-const inboxTab = (page: Page) => page.getByRole("link", { name: "Inbox" });
-const listed = (page: Page) => sheet(page).getByTestId("inbox-row");
+const note = (page: Page) => page.getByTestId("sticky-note");
+const listed = (page: Page) => note(page).getByTestId("sticky-line");
 
 const FAKE: Seed[] = [
   { date: day(0), type: "task", title: "Brot kaufen", tags: ["haushalt"], time: "09:00" },
@@ -81,14 +80,14 @@ test("a row that is not on paper wears the mark; a row that is does not", async 
   await expect(mark(page, "Brot kaufen")).toHaveAttribute("aria-label", "Not on paper yet");
 });
 
-test("an entry older than 14 days is not listed in the Inbox; 14 days back still is", async ({ page }) => {
+test("an entry older than 14 days is not on the sticky note; 14 days back still is", async ({ page }) => {
   await seed(page, [
     { date: day(-15), type: "task", title: "Zu alt" },
     { date: day(-14), type: "task", title: "Gerade noch" },
   ]);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await expect(listed(page).locator(".paper-title")).toHaveText(["Gerade noch"]);
-  await expect(sheet(page)).not.toContainText("Zu alt");
+  await page.goto(app.baseUrl);
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText(["Gerade noch"]);
+  await expect(note(page)).not.toContainText("Zu alt");
 });
 
 test("the row mark follows the same window: old and unwritten shows no mark, recent does", async ({ page }) => {
@@ -107,47 +106,46 @@ test("the row mark follows the same window: old and unwritten shows no mark, rec
   expect(marks).toEqual([["old", 0], ["edge", 1], ["today", 1], ["future", 1]]);
 });
 
-test("the list groups entries by day, oldest day first, with each entry's pills", async ({ page }) => {
+test("the note lists the entries up to today, oldest day first, and leaves out later days and written ones", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await expect(sheet(page)).toBeVisible();
-  await expect(page.getByTestId("inbox-sub")).toHaveText("4 entries to write down");
-  await expect(sheet(page).getByTestId("inbox-day")).toHaveCount(3);
-  await expect(listed(page).locator(".paper-title")).toHaveText(["Letzte Woche", "Brot kaufen", "Zahnarzt", "Gedanke"]);
-  await expect(listed(page).filter({ hasText: "Brot kaufen" }).locator(".pill")).toHaveText(["haushalt", "09:00"]);
-  await expect(sheet(page)).not.toContainText("Schon notiert");
-  await expect(sheet(page)).not.toContainText("Alte Aufgabe");
+  await page.goto(app.baseUrl);
+  await expect(note(page)).toBeVisible();
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down \u00b7 3");
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText(["Letzte Woche", "Brot kaufen", "Zahnarzt"]);
+  await expect(note(page)).not.toContainText("Schon notiert");
+  await expect(note(page)).not.toContainText("Alte Aufgabe");
+  await expect(note(page)).not.toContainText("Gedanke");
 });
 
 test("Copy all copies the listed entries as paper lines grouped by day", async ({ page }) => {
   await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await expect(listed(page)).toHaveCount(4);
-  await sheet(page).getByTestId("copy-all").click();
+  await page.goto(app.baseUrl);
+  await expect(listed(page)).toHaveCount(3);
+  await note(page).getByTestId("copy-all").click();
   const text = [
     header(day(-10)), "\u2022 Letzte Woche", "",
-    header(day(0)), "\u2022 Brot kaufen #haushalt 09:00", "\u25cb Zahnarzt", "",
-    header(day(2)), "\u2013 Gedanke",
+    header(day(0)), "\u2022 Brot kaufen #haushalt 09:00", "\u25cb Zahnarzt",
   ].join("\n");
   expect(await page.evaluate(() => window.__copied)).toEqual([text]);
-  await expect(page.getByTestId("copied-toast")).toHaveText("Copied 4");
-  await expect(listed(page)).toHaveCount(4);
-});
-
-test("Written down removes the entry from the list and the mark from its row", async ({ page }) => {
-  await seed(page, FAKE, ["Schon notiert"]);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await expect(listed(page)).toHaveCount(4);
-  await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Written down" }).click();
+  await expect(page.getByTestId("copied-toast")).toHaveText("Copied 3");
   await expect(listed(page)).toHaveCount(3);
-  await expect(sheet(page)).not.toContainText("Brot kaufen");
-  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
-  await expect(mark(page, "Brot kaufen")).toHaveCount(0);
-  await expect(row(page, "Brot kaufen")).toHaveAttribute("data-on-paper", "true");
-  await expect(mark(page, "Zahnarzt")).toHaveCount(1);
 });
 
-test("an edit through the API puts a written entry back on the list", async ({ page }) => {
+test("written takes the line off the note and the mark from its row", async ({ page }) => {
+  await seed(page, FAKE, ["Schon notiert"]);
+  await page.goto(app.baseUrl);
+  await expect(listed(page)).toHaveCount(3);
+  await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "written" }).click();
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down \u00b7 2");
+  await expect(row(page, "Brot kaufen")).toHaveAttribute("data-on-paper", "true");
+  await expect(mark(page, "Brot kaufen")).toHaveCount(0);
+  await expect(mark(page, "Zahnarzt")).toHaveCount(1);
+  await page.reload();
+  await expect(listed(page)).toHaveCount(2);
+  await expect(note(page)).not.toContainText("Brot kaufen");
+});
+
+test("an edit through the API puts a written entry back on the note", async ({ page }) => {
   const ids = await seed(page, FAKE, ["Schon notiert"]);
   await page.goto(`${app.baseUrl}/journal`);
   await expect(mark(page, "Schon notiert")).toHaveCount(0);
@@ -155,20 +153,19 @@ test("an edit through the API puts a written entry back on the list", async ({ p
   expect((await page.request.patch(`${app.baseUrl}/api/entries/${ids["Schon notiert"]}`, { data: { time: "17:30" } })).status()).toBe(200);
   await page.reload();
   await expect(mark(page, "Schon notiert")).toHaveCount(1);
-  await inboxTab(page).click();
-  await expect(listed(page)).toHaveCount(5);
+  await expect(listed(page)).toHaveCount(4);
 });
 
-test("with everything on paper the Inbox is empty and no row has a mark", async ({ page }) => {
+test("with everything on paper the note is empty and no row has a mark", async ({ page }) => {
   await seed(page, [{ date: day(0), type: "task", title: "Schon notiert" }], ["Schon notiert"]);
   await page.goto(`${app.baseUrl}/journal`);
   await expect(row(page, "Schon notiert")).toBeVisible();
   await expect(mark(page, "Schon notiert")).toHaveCount(0);
-  await inboxTab(page).click();
   await expect(listed(page)).toHaveCount(0);
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down");
 });
 
-test("a done entry is not listed or marked; the same task is", async ({ page }) => {
+test("a done entry is not on the note or marked; the same task is", async ({ page }) => {
   await seed(page, [
     { date: day(0), type: "done", title: "Schon erledigt" },
     { date: day(0), type: "task", title: "Noch offen" },
@@ -177,7 +174,6 @@ test("a done entry is not listed or marked; the same task is", async ({ page }) 
   await expect(row(page, "Schon erledigt")).toBeVisible();
   await expect(mark(page, "Schon erledigt")).toHaveCount(0);
   await expect(mark(page, "Noch offen")).toHaveCount(1);
-  await inboxTab(page).click();
-  await expect(listed(page).locator(".paper-title")).toHaveText(["Noch offen"]);
-  await expect(sheet(page)).not.toContainText("Schon erledigt");
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText(["Noch offen"]);
+  await expect(note(page)).not.toContainText("Schon erledigt");
 });

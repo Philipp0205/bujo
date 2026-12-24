@@ -127,7 +127,7 @@
     return [card.startsPage ? pageBreak(card.startsPage) : null, entryCard(card, actions, today)];
   }
 
-  /** The entries of one day: a card per top-level entry, the traces of moves, then the rescan link when the day is on paper. The date heading is on the page's date row. */
+  /** The entries of one day: a card per top-level entry, the traces of moves, then the rescan link when the day is on paper, and the sticky note on Today. The date heading is on the page's date row. */
   function dayPage(date, entries, actions, today) {
     var dayEntries = L.days.dayEntries(entries, date);
     var onPaper = dayEntries.some(function (entry) { return entry.onPaper; });
@@ -135,7 +135,7 @@
       L.days.cardsOf(dayEntries).map(function (card) { return dayCard(card, actions, today); }),
       traceList(L.days.tracesOf(entries, 'day', date)),
       onPaper ? rescanLink(function () { actions.rescan(date); }) : null,
-      actions.changed ? L.capture.form(date, actions.changed) : null);
+      date === today && actions.sticky ? actions.sticky() : null);
   }
 
   /** The quiet line above the days while the device is offline. */

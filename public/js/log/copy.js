@@ -11,19 +11,14 @@
     title: 'Daily Log',
     kind: 'Daily log',
     capture: {
-      label: 'Add an entry to this day',
-      placeholder: 'Add a line',
-      add: 'Add',
-      type: 'Entry type',
-      digital: 'Digital only',
+      editLabel: 'Entry text',
       edit: 'Edit',
       save: 'Save',
       cancel: 'Cancel',
       remove: 'Delete',
       confirmDelete: 'Delete this digital entry?',
+      digital: 'Digital only',
       written: 'Written down',
-      more: 'More views',
-      inbox: 'Inbox',
       failed: 'Could not save this entry. Try again.'
     },
     today: 'Today',
@@ -150,27 +145,23 @@
     paper: {
       mark: 'Not on paper yet'
     },
-    /** The phone inbox: things added during the day, to copy to paper later. */
-    inbox: {
-      heading: 'Inbox',
-      sub: function (count) { return count === 1 ? '1 entry to write down' : count + ' entries to write down'; },
-      subEmpty: 'Nothing left to write down',
-      empty: 'Everything is on paper.',
-      failed: 'Could not load the inbox. Try again.',
-      addLabel: 'Add to the inbox',
-      placeholder: 'Something to write down later',
+    /** The sticky note on Today: things jotted down during the day, to copy to paper later. */
+    sticky: {
+      title: 'to write down',
+      /** The note's header: the words, with the number of lines still to write down when there are any. */
+      heading: function (count) { return count ? 'to write down \u00b7 ' + count : 'to write down'; },
+      inputLabel: 'Jot something down',
+      placeholder: 'jot something',
+      typeLabel: 'Entry type',
       add: 'Add',
-      copyAll: 'Copy all',
-      edit: 'Edit',
-      editLabel: 'Entry text',
-      save: 'Save',
-      cancel: 'Cancel',
-      remove: 'Delete',
-      written: 'Written down',
+      written: 'written',
+      undo: 'undo',
+      copyAll: 'copy all',
+      /** The bullet drawn before a line, by entry type. */
+      bullets: { task: '\u2022', event: '\u25cb', note: '\u2013' },
       addFailed: 'Could not add it. Try again.',
-      saveFailed: 'Could not save it. Try again.',
-      removeFailed: 'Could not delete it. Try again.',
       writtenFailed: 'Could not mark it. Try again.',
+      undoFailed: 'Could not undo it. Try again.',
       /** The mark of a line that waits for a connection. */
       pending: 'not synced yet'
     },

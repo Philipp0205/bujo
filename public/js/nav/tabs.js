@@ -2,7 +2,7 @@
  * The notebook bottom bar (AppKit.tabbar): Index, Today, the round Scan button in the middle, Migrate. The kit does no routing: a tap goes to
  * BujoNav.router, which shows the place in this document. Scan is an action, not a page: it never becomes the active item.
  * Tab ids: heft = Index (the notebook grid), journal = Today (the daily page), scan, open = Migrate (the open list for now).
- * The bar is mounted once and mark() moves the active item after that; mark('') leaves none active (the Inbox).
+ * The bar is mounted once and mark() moves the active item after that; mark('') leaves none active.
  * Also the Settings link every tab shows in its header. Needs ak-tabbar.js, nav/copy.js and nav/icons.js.
  */
 (function () {
@@ -11,7 +11,7 @@
   var N = window.BujoNav = window.BujoNav || {};
 
   var ORDER = ['heft', 'journal', 'scan', 'open'];
-  var PATHS = { inbox: '/?view=inbox', open: '/open', journal: '/journal' };
+  var PATHS = { open: '/open', journal: '/journal' };
   var bar = null;
 
   /** The tab definitions, with their words and icons. */

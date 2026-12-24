@@ -20,9 +20,9 @@ async function openKeyboard(page: Page): Promise<void> {
   await page.setViewportSize(KEYBOARD_OPEN);
 }
 
-test("with the keyboard open the Inbox add field is above the keyboard and the tab bar is hidden, and both come back after it closes", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  const field = page.getByTestId("inbox-add-input");
+test("with the keyboard open the sticky note field is above the keyboard and the tab bar is hidden, and both come back after it closes", async ({ page }) => {
+  await page.goto(app.baseUrl);
+  const field = page.getByTestId("sticky-input");
   await field.focus();
   await expect(bar(page)).toBeVisible();
   await openKeyboard(page);
@@ -37,15 +37,15 @@ test("with the keyboard open the Inbox add field is above the keyboard and the t
   await expect(bar(page)).toBeVisible();
 });
 
-test("the keyboard handler runs on the Inbox page with its tab bar rule", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/?view=inbox`);
+test("the keyboard handler runs on Today with its tab bar rule", async ({ page }) => {
+  await page.goto(app.baseUrl);
   await expect(page.locator("html")).toHaveClass(/ak-kb-hide-tabbar/);
   await expect(page.locator("html")).not.toHaveClass(/ak-kb-open/);
 });
 
-test("the update guard is shared: it blocks with text in the Inbox field and allows when the field is empty and blurred", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  const field = page.getByTestId("inbox-add-input");
+test("the update guard is shared: it blocks with text in the sticky note field and allows when the field is empty and blurred", async ({ page }) => {
+  await page.goto(app.baseUrl);
+  const field = page.getByTestId("sticky-input");
   const canReload = () => page.evaluate(() => (window as unknown as { BujoNav: { update: { canReload(): boolean } } }).BujoNav.update.canReload());
   await field.blur();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -58,13 +58,12 @@ test("the update guard is shared: it blocks with text in the Inbox field and all
   expect(await canReload()).toBe(true);
 });
 
-test("an Inbox row being edited blocks the update reload", async ({ page }) => {
+test("a row being edited on the page blocks the update reload", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "call mum" } });
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await page.getByTestId("inbox-row").first().waitFor();
-  await page.locator("[data-action=inbox-edit]").first().click();
-  await page.getByTestId("inbox-edit-input").blur();
+  await page.goto(app.baseUrl);
+  await page.locator(".paper-row [data-action=digital-edit]").first().click();
+  await page.locator(".inbox-edit .inbox-input").blur();
   expect(await page.evaluate(() => (window as unknown as { BujoNav: { update: { canReload(): boolean } } }).BujoNav.update.canReload())).toBe(false);
-  await page.locator("[data-action=inbox-cancel]").click();
-  expect(await page.evaluate(() => (window as unknown as { BujoNav: { update: { canReload(): boolean } } }).BujoNav.update.canReload())).toBe(true);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { BujoNav: { update: { canReload(): boolean } } }).BujoNav.update.canReload())).toBe(true);
 });

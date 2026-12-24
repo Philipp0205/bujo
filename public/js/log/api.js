@@ -53,6 +53,13 @@
     });
   }
 
+  /** Takes that back (the sticky note's undo). Resolves with the entry, which is then not on paper. */
+  function unmarkWritten(id) {
+    return call('DELETE', '/api/entries/' + encodeURIComponent(id) + '/written').then(function (body) {
+      return body.entry;
+    });
+  }
+
   /** Every free note of any day, newest day first (the Notes screen). */
   function listNotes() {
     return call('GET', '/api/entries?kind=notes').then(function (body) {
@@ -197,5 +204,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, listOpen: listOpen, search: search, markWritten: markWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, listOpen: listOpen, search: search, markWritten: markWritten, unmarkWritten: unmarkWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

@@ -32,9 +32,9 @@ test("there is no Backlog: not in the tab bar, and its page and API are gone", a
   expect((await page.request.get(`${app.baseUrl}/api/backlog`)).status()).toBe(404);
 });
 
-test("the app starts on the daily log and Enter adds an item", async ({ page }) => {
+test("the app starts on the daily log and Enter adds an item on the sticky note", async ({ page }) => {
   await page.goto(app.baseUrl);
-  const field = page.getByTestId("daily-add-input");
+  const field = page.getByTestId("sticky-input");
   await field.fill("Brot kaufen");
   await field.press("Enter");
   await expect(page.locator(".paper-row").filter({ hasText: "Brot kaufen" })).toBeVisible();
@@ -43,15 +43,17 @@ test("the app starts on the daily log and Enter adds an item", async ({ page }) 
   expect(listed.entries.map((entry: { title: string }) => entry.title)).toEqual(["Brot kaufen"]);
 });
 
-test("the Inbox keeps edit, delete, Written down and Copy all", async ({ page }) => {
+test("the sticky note keeps written and Copy all, and the page row keeps edit and delete", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Zahnarzt anrufen" } });
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  const row = page.getByTestId("inbox-row").filter({ hasText: "Zahnarzt anrufen" });
-  await expect(row.locator("[data-action=inbox-edit]")).toBeVisible();
-  await expect(row.locator("[data-action=inbox-delete]")).toBeVisible();
+  await page.goto(app.baseUrl);
+  const line = page.getByTestId("sticky-line").filter({ hasText: "Zahnarzt anrufen" });
+  const row = page.locator(".paper-row").filter({ hasText: "Zahnarzt anrufen" });
+  await expect(row.locator("[data-action=digital-edit]")).toBeVisible();
+  await expect(row.locator("[data-action=digital-delete]")).toBeVisible();
   await expect(page.getByTestId("copy-all")).toBeEnabled();
-  await row.locator("[data-action=mark-written]").click();
-  await expect(row).toHaveCount(0);
+  await line.locator("[data-action=sticky-written]").click();
+  await expect(line).toHaveAttribute("data-written", "true");
+  await expect(page.getByTestId("copy-all")).toBeDisabled();
 });
 
 test("the tabs switch in place and each tab has a Settings link", async ({ page }) => {

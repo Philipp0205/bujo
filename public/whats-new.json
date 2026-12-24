@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-24-sticky-note",
+    "date": "2026-12-24",
+    "title": "A sticky note on Today",
+    "bullets": [
+      "Jot things down on the sticky note on Today's page. Lines you have not written yet follow you there until you tick them written.",
+      "The Inbox is gone: its link left the page title, and a scan that finds a line marks it written."
+    ]
+  },
+  {
     "id": "2026-12-23-bottom-bar",
     "date": "2026-12-23",
     "title": "A new bottom bar",
