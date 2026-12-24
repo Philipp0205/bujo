@@ -1,7 +1,7 @@
 /*
  * The index home: the front page of the notebook, drawn into the Notebook pane inside the notebook frame (dot grid, page edges, page number 1).
  * The head names the notebook and opens the notebooks; under it the search field and, while nothing is typed, the three sections of pages.
- * It reads GET /api/index/home each time it opens, keeps its own state and hands every tap to the host:
+ * It reads GET /api/index/home each time it opens, hands the read to the page order (log/pages/walk.js, so a swipe off the index needs no read), keeps its own state and hands every tap to the host:
  * handlers.onOpen(target) (a place of the log, or { collection }), handlers.onNotebooks() and handlers.onNewCollection(). A failed read shows
  * the quiet error or offline note. Needs ak-dom.js, index/home/*, index/search/*, log/frame/view.js, log/api.js, log/dates.js and log/offline.js.
  */
@@ -48,6 +48,7 @@
     return L.api.indexHome(state.today).then(function (home) {
       if (!state.open) return;
       state.home = home;
+      L.pages.walk.take(home, state.today);
       state.status = 'ready';
       paintHead();
       paintBody();

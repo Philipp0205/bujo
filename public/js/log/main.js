@@ -4,8 +4,9 @@
  * learns of it. The scan flow (the Scan button, ?scan=1) and the review of a finished scan (the scan indicator, ?review=) start from here,
  * whichever tab is on screen. The log is a notebook with three views (Future, Month, Daily, js/log/horizon), one pane of the Journal tab
  * (js/journal), which owns the other pane (the Notebook, with the index). There is no switcher row: the other views are opened from the index.
- * Daily is a page per day (js/log/pages), turned by swipe, arrows, the date picker or a ?day= link; state.page is the day on screen,
- * or null to follow today. Month shows one month (state.month, null follows this month) and Future the next six months. Month and
+ * Daily is a page per day (js/log/pages), turned by swipe, arrows, keys, the date picker or a ?day= link; state.page is the day on screen,
+ * or null to follow today. A swipe, an arrow of a day, an edge tap and a key turn through every page of the notebook in paper order
+ * (js/log/pages/walk.js, the Journal host opens the page, also a collection or the index); the arrows of Month and Future step through their own pages. Month shows one month (state.month, null follows this month) and Future the next six months. Month and
  * Future read one span of days, Daily its window around today, so a switch reads again (state.loadedKey says which read is held).
  * The Journal shows it on a cold load of /journal and again whenever its tab is shown (the log stays in the document, hidden, while another tab
  * is on screen). The last rows come from AppKit.swr at once.
@@ -20,7 +21,7 @@
   var root = document.getElementById('log');
   var state = {
     status: 'loading', entries: [], traces: [], offline: false, today: L.dates.todayIso(), focus: null, version: 0, drawnToday: null,
-    page: null, turn: null, arrival: false, view: 'daily', month: null, part: 'calendar', futurePage: 0, loadedKey: null
+    page: null, turn: null, arrival: false, view: 'daily', month: null, part: 'calendar', futurePage: 0, loadedKey: null, orderSeen: 0
   };
   var booted = false;
   var armed = false;
@@ -64,11 +65,13 @@
     return L.move.traces.withTraces(state.entries, state.traces);
   }
 
-  /** The page on screen: its day and the days that are pages. While loading the day is the one asked for, since there are no entries to check it against. */
+  /** The page on screen: its day and the days that are pages. While loading the day is the one asked for, since there are no entries to check it against.
+   * A day the notebook holds (it has a number) is a page too, even with no entries. */
   function shownPage() {
     var days = L.pages.model.sequence(drawn(), state.today);
     var ready = state.status === 'ready';
-    return { days: days, date: ready ? L.pages.model.settle(days, state.page, state.today) : state.page || state.today };
+    var known = days.concat(L.pages.walk.dayRefs());
+    return { days: days, date: ready ? L.pages.model.settle(known, state.page, state.today) : state.page || state.today };
   }
 
   /** Shows a day (today is the page that follows today, so it is stored as null). */
@@ -216,6 +219,11 @@
     return state.status === 'ready';
   }
 
+  /** True once the log is on screen: a swipe, arrow or key may ask for the next page in paper order even while a page is still loading (that page is dropped). */
+  function canFlip() {
+    return booted;
+  }
+
   /** Shows another day of the notebook. direction ('next' or 'prev') only picks the way the leaf slides in. */
   function turnTo(date, direction) {
     if (!canTurn()) return;
@@ -243,22 +251,69 @@
     render();
   }
 
-  /** The arrow, edge tap or swipe: turns to the page before or after the one on screen. A month has two (calendar, tasks), Future has two. The ends have none. */
+  /** The arrow of a date row: a day turns to the page before or after it in paper order, Month and Future step through their own pages. */
   function turnBy(direction) {
+    if (state.view === 'daily') flip(direction);
+    else stepView(direction);
+  }
+
+  /** The swipe, an edge tap or a key: the Journal host opens the page that follows or precedes this one in paper order, whatever kind it is. */
+  function flip(direction) {
+    BujoJournal.main.turn(direction);
+  }
+
+  /** The arrow of Month or Future: a month has two pages (calendar, tasks) in each of six months, Future has two. The ends have none. */
+  function stepView(direction) {
     var step = direction === 'next' ? 1 : -1;
     if (state.view === 'future') {
       var future = L.horizon.model.futureStep(state.futurePage, step);
       if (future) turnToFuturePage(future.page, direction);
       return;
     }
-    if (state.view === 'month') {
-      var page = L.horizon.model.monthStep({ month: shownMonth(), part: state.part }, step, state.today);
-      if (page) turnToMonthPage(page, direction);
+    var page = L.horizon.model.monthStep({ month: shownMonth(), part: state.part }, step, state.today);
+    if (page) turnToMonthPage(page, direction);
+  }
+
+  /** The page of the log on screen as the paper order names it: { kind: 'day' | 'month' | 'future', ref }. */
+  function currentPage() {
+    if (state.view === 'month') return { kind: 'month', ref: shownMonth() };
+    if (state.view === 'future') return { kind: 'future', ref: 'future' };
+    return { kind: 'day', ref: shownPage().date };
+  }
+
+  /** Shows the view the state names with the leaf sliding in. A view whose read is not the one held starts loading. */
+  function enterView(direction) {
+    state.turn = direction || null;
+    state.version += 1;
+    if (state.loadedKey !== sourceOf(state.view).key) state.status = 'loading';
+    render();
+    if (state.status === 'loading') load(false, 'first');
+  }
+
+  /** Turns to a day from another view: the Daily view shows it, reading a window that reaches it first when it lies outside the usual one. */
+  function enterDay(date, direction) {
+    state.view = 'daily';
+    setPage(date);
+    if (!L.pages.model.within(L.dates.windowWith(state.today, state.focus), date)) state.focus = date;
+    enterView(direction);
+  }
+
+  /** The place of a page of the paper order, as openPlace takes it. */
+  function placeOf(page) {
+    if (page.kind === 'day') return { view: 'daily', date: page.ref };
+    return page.kind === 'month' ? { view: 'month', month: page.ref, part: 'calendar' } : { view: 'future' };
+  }
+
+  /** Opens a day, a month or the future log by a page turn (the Journal host asks, with the way the leaf slides in). Before the log has its rows it opens the place plainly. */
+  function openPage(page, direction) {
+    if (!canTurn()) { openPlace(placeOf(page)); return; }
+    if (page.kind === 'day') {
+      if (state.view === 'daily') turnToPicked(page.ref, direction);
+      else enterDay(page.ref, direction);
       return;
     }
-    var shown = shownPage();
-    var target = L.pages.model.neighbours(shown.days, shown.date)[direction];
-    if (target) turnTo(target, direction);
+    showHorizon(page.kind, page.kind === 'month' ? page.ref : null, 'calendar');
+    enterView(direction);
   }
 
   /** The Today jump: back to the page of today, or to the calendar page of this month. */
@@ -269,11 +324,11 @@
     turnToMonthPage({ month: here, part: 'calendar' }, later ? 'prev' : 'next');
   }
 
-  /** A day picked in the calendar: a page of the loaded days turns at once, a day beyond them is read first (the window stretches to it). */
-  function turnToPicked(date) {
-    if (L.pages.model.within(L.dates.windowWith(state.today, state.focus), date)) { turnTo(date); return; }
+  /** A day picked in the calendar or turned to: a page of the loaded days turns at once, a day beyond them is read first (the window stretches to it). */
+  function turnToPicked(date, direction) {
+    if (L.pages.model.within(L.dates.windowWith(state.today, state.focus), date)) { turnTo(date, direction); return; }
     if (!canTurn()) return;
-    state.turn = date > shownPage().date ? 'next' : 'prev';
+    state.turn = direction || (date > shownPage().date ? 'next' : 'prev');
     state.focus = date;
     setPage(date);
     reload();
@@ -289,17 +344,25 @@
     });
   }
 
-  var nav = { turn: turnBy, pick: openPicker, home: turnHome };
+  var nav = { turn: turnBy, flip: flip, pick: openPicker, home: turnHome };
+
+  /** Which pages lie before and after the one on screen in paper order, as booleans (the edge strips and the arrows of a day show only where one lies). */
+  function paperAround(ready) {
+    if (!ready) return { prev: false, next: false };
+    var here = currentPage();
+    return { prev: !!L.pages.walk.step(here, 'prev'), next: !!L.pages.walk.step(here, 'next') };
+  }
 
   /** The page of the notebook on screen: a day, a month or the six months, with the leaf that slides in after a turn. */
   function pageNode(turn) {
     if (state.view !== 'daily') return horizonNode(turn);
     var shown = shownPage();
     var ready = state.status === 'ready';
+    var around = paperAround(ready);
     return L.pages.view.page({
       date: shown.date, ready: ready, isToday: shown.date === state.today, number: ready ? L.pages.model.numberOf(shown.days, shown.date) : 0,
       notebookNumber: ready ? L.pages.number.forDay(shown.date) : 0,
-      around: ready ? L.pages.model.neighbours(shown.days, shown.date) : { prev: null, next: null },
+      around: around, paper: around,
       turn: turn, body: body(shown.date), nav: nav, view: 'daily'
     });
   }
@@ -325,7 +388,7 @@
     var around = horizonAround(state.status === 'ready');
     var ctx = {
       ready: state.status === 'ready', turn: turn, body: body(null), nav: nav, view: state.view,
-      around: around, number: 0
+      around: around, paper: paperAround(state.status === 'ready'), number: 0
     };
     var month = shownMonth();
     var head = state.view === 'month'
@@ -366,15 +429,16 @@
   function fetchWindow() {
     state.today = L.dates.todayIso();
     var range = L.dates.windowWith(state.today, state.focus);
-    var numbers = L.pages.number.load();
+    var numbers = Promise.all([L.pages.number.load(), L.pages.walk.load(state.today)]);
     return L.api.listWithTraces(range.from, range.to).then(function (list) { return numbers.then(function () { return list; }); });
   }
 
-  /** Reads the span of Month and Future: the first of this month through the end of the sixth month. */
+  /** Reads the span of Month and Future: the first of this month through the end of the sixth month, and the page order. */
   function fetchSpan() {
     state.today = L.dates.todayIso();
     var range = L.horizon.model.span(state.today);
-    return L.api.listWithTraces(range.from, range.to);
+    var order = L.pages.walk.load(state.today);
+    return L.api.listWithTraces(range.from, range.to).then(function (list) { return order.then(function () { return list; }); });
   }
 
   /** What a view reads: its cache key and its fetcher. Month and Future share one span, so a switch between them needs no read. */
@@ -398,9 +462,12 @@
     if (seen !== state.version) return false;
     var before = JSON.stringify([state.entries, state.traces]);
     take(list);
-    var same = state.status === 'ready' && state.drawnToday === state.today && state.loadedKey === key && JSON.stringify([state.entries, state.traces]) === before;
+    L.pages.walk.noteDays(L.pages.model.sequence(drawn(), state.today));
+    var same = state.status === 'ready' && state.drawnToday === state.today && state.loadedKey === key && state.orderSeen === L.pages.walk.version() &&
+      JSON.stringify([state.entries, state.traces]) === before;
     state.status = 'ready';
     state.loadedKey = key;
+    state.orderSeen = L.pages.walk.version();
     var moved = final && settleArrival();
     return !same || moved;
   }
@@ -519,10 +586,9 @@
     return !!ctx.start && !ctx.scan && !ctx.review && !ctx.heft && !window.location.search;
   }
 
-  /** One-time setup of the log, at its first show: the first rows (from the cache when there is one) and the page turn. */
+  /** One-time setup of the log, at its first show: the first rows (from the cache when there is one). The page turn is wired by the Journal host. */
   function boot() {
     booted = true;
-    L.pages.turn.init({ root: root, active: canTurn, onTurn: turnBy });
     L.scan.pending.init(root);
     arriveAtView() || arriveAtDay();
     render();
@@ -562,5 +628,8 @@
   }
 
   watchConnection();
-  L.main = { show: show, arm: arm, scan: scanFor, review: reviewScan, openPlace: openPlace, switchView: switchView, showToday: showToday };
+  L.main = {
+    show: show, arm: arm, scan: scanFor, review: reviewScan, openPlace: openPlace, switchView: switchView, showToday: showToday,
+    canFlip: canFlip, currentPage: currentPage, openPage: openPage
+  };
 })();

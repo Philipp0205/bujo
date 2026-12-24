@@ -104,6 +104,30 @@
     BujoNotebooks.screen.leave();
   }
 
+  /** The page of the notebook pane on screen as the paper order names it ({ kind: 'index' | 'collection', ref }), or null on any other screen of the pane. */
+  function currentPage() {
+    if (home.isOpen()) return { kind: 'index', ref: 'index' };
+    var id = L.collections.page.currentId();
+    return id ? { kind: 'collection', ref: id } : null;
+  }
+
+  /** Turns to the index or to a collection page, sliding in from the side the page comes from. Back from a collection returns to the index. */
+  function turnTo(page, direction) {
+    if (page.kind === 'index') showIndex();
+    else {
+      L.collections.page.close();
+      pageList.close();
+      BujoNotebooks.screen.leave();
+      onIndex = true;
+      window.scrollTo(0, 0);
+      openCollection({ id: page.ref, name: page.label || '', count: 0, pages: [] });
+    }
+    L.pages.turn.play(root, direction);
+  }
+
   BujoNotebooks.screen.init(root, { onOpenCollection: openCollection, onOpenPage: openPage, onOpenPageList: openPageList, leaveSub: leaveSub, suspended: suspended });
-  J.notebook = { show: show, showIndex: showIndex, onIndex: function () { return onIndex; }, leave: leave, openCollection: openCollection };
+  J.notebook = {
+    show: show, showIndex: showIndex, onIndex: function () { return onIndex; }, leave: leave, openCollection: openCollection,
+    currentPage: currentPage, turnTo: turnTo
+  };
 })();

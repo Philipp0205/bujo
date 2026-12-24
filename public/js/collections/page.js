@@ -1,7 +1,7 @@
 /*
  * The collection page: one named page opened from the Notes index. Its entries are drawn with the log's own read-only rows (the same bullet,
- * important star and inked words), under the name of the page. Entries come onto it by a scan. The page turn of the daily log is left out:
- * a collection has no days. It draws into the root it is given and keeps its own state. Needs view.js, sync/sheet.js, note/ and
+ * important star and inked words), under the name of the page. Entries come onto it by a scan. It is a page of the notebook like any other: it
+ * turns by swipe and keys (the Journal host, js/journal/main.js). It draws into the root it is given and keeps its own state. Needs view.js, sync/sheet.js, note/ and
  * collections/copy.js, collections/model.js, collections/scans.js, collections/chooser.js, index/photo.js (the scan viewer), api.js, nav/router.js and ink/decorate.js.
  */
 (function () {
@@ -174,5 +174,10 @@
     return state.collection !== null;
   }
 
-  L.collections.page = { open: open, close: close, isOpen: isOpen };
+  /** The id of the collection on screen, or null when none is open. */
+  function currentId() {
+    return state.collection ? state.collection.id : null;
+  }
+
+  L.collections.page = { open: open, close: close, isOpen: isOpen, currentId: currentId };
 })();

@@ -2,8 +2,8 @@
  * Render functions of one daily page: the date row (heading, arrows, page number), the body of rows and the edge
  * turn targets. They build nodes and call back, they never fetch and know nothing of the state. Needs ak-dom.js, copy.js, dates.js,
  * glyph.js and view.js (the Today mark). The cards of the day come in as the body.
- * page(ctx): date, ready, isToday, number, around { prev, next }, turn ('next' | 'prev' | null), body (nodes),
- *            nav { turn(direction), pick() }.
+ * page(ctx): date, ready, isToday, number, around { prev, next }, paper { prev, next } (where the edge strips turn to), turn ('next' | 'prev' | null), body (nodes),
+ *            nav { turn(direction), flip(direction), pick() }.
  * shell(ctx, key, headNode) is the same page around any head row: the Month and Future views use it with their own head.
  */
 (function () {
@@ -53,12 +53,12 @@
       h('div', { class: 'page-nav' }, arrow('prev', ctx), folio(ctx), arrow('next', ctx)));
   }
 
-  /** A strip along the side of the page that turns it with one tap. Only where a page lies that way. */
+  /** A strip along the side of the page that turns it with one tap, to the page that follows in paper order. Only where a page lies that way. */
   function edge(direction, ctx) {
-    if (!ctx.around[direction]) return null;
+    if (!ctx.paper[direction]) return null;
     return h('div', {
       class: 'page-edge page-edge-' + direction, 'data-testid': 'page-edge-' + direction, 'aria-hidden': 'true',
-      onclick: function () { ctx.nav.turn(direction); }
+      onclick: function () { ctx.nav.flip(direction); }
     });
   }
 
