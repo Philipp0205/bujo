@@ -144,7 +144,7 @@ test("the Inbox link is gone from Today, Index and Migrate, and an old /?view=in
   await page.goto(app.baseUrl);
   await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
   await bar.getByRole("button", { name: "Index", exact: true }).click();
-  await expect(page.getByTestId("index-grid")).toBeVisible();
+  await expect(page.getByTestId("index-home")).toBeVisible();
   await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
   await bar.getByRole("button", { name: "Migrate", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();

@@ -26,10 +26,10 @@ test.beforeEach(async ({ page }) => {
 const review = (page: Page) => page.getByTestId("scan-review");
 const banner = (page: Page) => page.getByTestId("gap-reminder");
 
-/** Opens the log and waits until its view switcher is there. */
+/** Opens the log and waits until its page head is there. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("view-daily")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
 }
 
 /** Scans a daily page with this paper number onto physical page `physical`, applies it and waits for the review to go. */

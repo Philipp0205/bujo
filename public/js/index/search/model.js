@@ -1,11 +1,12 @@
 /*
- * Pure model of the Journal search: what is worth asking, and where a tap on a result goes. No DOM, no fetch, no words.
- * Needs nothing; a result is an entry as GET /api/search answers it.
+ * Pure model of the index search: what is worth asking, where a tap on a result goes and its page number. No DOM, no fetch, no words
+ * (those are in index/search/copy.js). A result is an entry as GET /api/search answers it, with number (the notebook page, or null).
+ * Needs index/search/copy.js.
  */
 (function () {
   'use strict';
 
-  var J = window.BujoJournal = window.BujoJournal || {};
+  var I = window.BujoIndex = window.BujoIndex || {};
 
   /** The text to ask the server for: trimmed, or '' when there is nothing to ask. */
   function queryOf(text) {
@@ -30,5 +31,10 @@
     return { view: 'daily', date: result.date };
   }
 
-  J.searchModel = { queryOf: queryOf, isNote: isNote, targetOf: targetOf };
+  /** The page number of a result as words ("p. 18"), or '' when it is not known. */
+  function markOf(result) {
+    return typeof result.number === 'number' ? I.searchCopy.page(result.number) : '';
+  }
+
+  I.searchModel = { queryOf: queryOf, isNote: isNote, targetOf: targetOf, markOf: markOf };
 })();

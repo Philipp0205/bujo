@@ -60,6 +60,8 @@ export type EntryStore = {
   list(userId: string, range: DateRange): Entry[];
   /** Every open task of the daily log from a day before `before`, with no limit on how far back, oldest day first then page order. For the migration review. */
   listOpenBefore(userId: string, before: string): Entry[];
+  /** How many open tasks each day of the daily log holds, { date: count }, for the days that hold any. For the index. */
+  openCountsByDay(userId: string): Record<string, number>;
   /** Every free note of the user (an entry with a non-empty body, whatever its day), newest day first, then newest created. With a notebook id: only that notebook's. */
   listNotes(userId: string, notebookId?: string): Entry[];
   /** Every entry of the user (day lines, free notes, collection lines) whose title or note body holds the text, ignoring case (umlauts too). Newest day first, at most `limit`. */
@@ -307,6 +309,12 @@ export function createEntryStore(db: Db): EntryStore {
         )
         .all(userId, before) as Row[];
       return rows.map(toEntry);
+    },
+
+    openCountsByDay(userId) {
+      const sql = `SELECT date, COUNT(*) AS n FROM entries WHERE user_id = ? AND ${ON_THE_LOG} AND (horizon IS NULL OR horizon = 'day') AND type = 'task' GROUP BY date`;
+      const rows = db.prepare(sql).all(userId) as Array<{ date: string; n: number }>;
+      return Object.fromEntries(rows.map((row) => [row.date, Number(row.n)]));
     },
 
     listCollection(userId, collectionId) {

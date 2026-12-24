@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, pinnedDay, showView, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -128,7 +128,7 @@ async function checkTravels(page: Page, scroller: Locator, row: Locator): Promis
   expect(apart(phase(after, rowAfter), phase(before, rowBefore))).toBeLessThanOrEqual(1);
 }
 
-/** The sheet that scrolls the whole log page: the title, the switcher, the date row and the rows. */
+/** The sheet that scrolls the whole log page: the title, the date row and the rows. */
 const sheet = (page: Page) => page.locator("#log");
 
 /** The y below which the tab bar starts (the bar is 84px tall at 390x844): dots are read above it. */
@@ -153,7 +153,7 @@ test("the log keeps one grid: it is painted once, on the scrolling sheet, and ru
   expectUnbroken(await dotYs(page, 4, 0, rowTop + 240));
 
   // The bands paint no dots of their own, and the page-turning unit paints none either, so nothing keeps still while the sheet moves.
-  for (const selector of [".paper-head", ".view-switcher", ".page-head", ".page-body", ".paper-page"]) {
+  for (const selector of [".paper-head", ".page-head", ".page-body", ".paper-page"]) {
     expect(await page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundImage), selector).toBe("none");
   }
   const own = await sheet(page).evaluate((el) => {
@@ -187,7 +187,7 @@ test("the dots run on through the status-bar inset, with no seam above the title
 test("in Month the dots scroll with the rows", async ({ page }) => {
   await seedMany(page, 0, 30, "month-calendar");
   await openLog(page);
-  await page.getByTestId("view-month").click();
+  await showView(page, "month");
   await expect(page.getByTestId("month-heading")).toBeVisible();
   await checkTravels(page, sheet(page), page.locator(".paper-row").first());
 });

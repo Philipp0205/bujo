@@ -74,6 +74,26 @@ test("an empty or blank query finds nothing, and another user's entries are neve
   });
 });
 
+test("each result carries the notebook page number it is written on, or null", async () => {
+  await withApp(async ({ base, db }) => {
+    const signed = await signUp(base);
+    const notebook = (await api(base, "GET", "/api/notebooks", { headers: signed.headers })).json.notebooks[0].id;
+    const user = (db.prepare("SELECT id FROM users").get() as { id: string }).id;
+    db.prepare("INSERT INTO paper_pages (user_id, kind, ref, page, number, notebook_id) VALUES (?, 'day', '2026-11-20', 1, 12, ?)").run(user, notebook);
+    await add(base, signed, { title: "Plan on a numbered day" });
+    await add(base, signed, { title: "Plan on a day without a number", date: "2026-11-21" });
+    await add(base, signed, { type: "note", title: "Plan note", body: "# Plan note\n- text" });
+    const made = await api(base, "POST", "/api/collections", { body: { name: "Plans", paperPage: 40 }, headers: signed.headers });
+    await add(base, signed, { title: "Plan on a collection", collectionId: made.json.collection.id });
+    const results = (await api(base, "GET", "/api/search?q=plan", { headers: signed.headers })).json.results;
+    const numberOf = (title: string) => results.find((entry: { title: string }) => entry.title === title).number;
+    assert.equal(numberOf("Plan on a numbered day"), 12);
+    assert.equal(numberOf("Plan on a day without a number"), null);
+    assert.equal(numberOf("Plan note"), null);
+    assert.equal(numberOf("Plan on a collection"), 40);
+  });
+});
+
 test("results are newest day first and capped", async () => {
   await withApp(async ({ base }) => {
     const signed = await signUp(base);

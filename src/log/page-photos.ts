@@ -97,6 +97,17 @@ export function deletePhotoFiles(dir: string, ids: readonly string[]): void {
   for (const id of ids) fs.rmSync(path.join(dir, `${id}.jpg`), { force: true });
 }
 
+/** The newest photo of every page, keyed `kind|ref` (all physical pages of a day or collection share a key). One query for the whole index. */
+export function newestPhotoByRef(db: Db, userId: string): Map<string, PagePhoto> {
+  const rows = db.prepare("SELECT id, kind, ref, created_at FROM page_photos WHERE user_id = ? ORDER BY created_at DESC, rowid DESC").all(userId) as Array<Omit<Row, "page">>;
+  const newest = new Map<string, PagePhoto>();
+  for (const row of rows) {
+    const key = `${row.kind}|${row.ref}`;
+    if (!newest.has(key)) newest.set(key, { id: row.id, createdAt: Number(row.created_at) });
+  }
+  return newest;
+}
+
 /** Every photo of the user, newest first, grouped by `photoKey`. One query for a whole notebook detail. Needs no folder: it only reads rows. */
 export function photosByPage(db: Db, userId: string): Map<string, PagePhoto[]> {
   const rows = db.prepare("SELECT id, kind, ref, page, created_at FROM page_photos WHERE user_id = ? ORDER BY created_at DESC, rowid DESC").all(userId) as Row[];

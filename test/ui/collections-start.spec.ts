@@ -23,8 +23,8 @@ test("after a cold Settings load, the Notebook pane's New collection button stil
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-card=account]")).toBeVisible();
   await page.getByTestId("settings-back").click();
-  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
-  await page.getByTestId("view-notebook").locator("visible=true").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
+  await page.getByTestId("index-notebook").click();
   await openNotebook(page);
   await expect(page.getByTestId("new-collection")).toHaveText("New collection");
 });

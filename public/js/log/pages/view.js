@@ -3,7 +3,7 @@
  * turn targets. They build nodes and call back, they never fetch and know nothing of the state. Needs ak-dom.js, copy.js, dates.js,
  * glyph.js and view.js (the Today mark). The cards of the day come in as the body.
  * page(ctx): date, ready, isToday, number, around { prev, next }, turn ('next' | 'prev' | null), body (nodes),
- *            nav { turn(direction), pick() }, switcher (the view switcher row, or nothing).
+ *            nav { turn(direction), pick() }.
  * shell(ctx, key, headNode) is the same page around any head row: the Month and Future views use it with their own head.
  */
 (function () {
@@ -46,7 +46,7 @@
     return h('span', { class: 'page-kind', 'aria-hidden': 'true' }, L.copy.kind);
   }
 
-  /** The date row: the kind line and the heading on the left, the arrows around the page number on the right. Room is left in it for a later switcher. */
+  /** The date row: the kind line and the heading on the left, the arrows around the page number on the right. */
   function head(ctx) {
     return h('div', { class: 'page-head page-head-daily', 'data-testid': 'page-head' },
       h('div', { class: 'page-title' }, kindLine(), heading(ctx)),
@@ -77,13 +77,13 @@
       edge('next', ctx));
   }
 
-  /** The shell of every view: the switcher row, the head row, then the leaf. key is the day, the month or "future" (it lets a redraw keep the scroll).
+  /** The shell of every view: the head row, then the leaf. key is the day, the month or "future" (it lets a redraw keep the scroll).
    * The whole page is the unit that slides in after a turn (log pages.css), so the header travels with the rows and the one grid under them stays still. */
   function shell(ctx, key, headNode) {
     return h('div', {
       class: 'paper-page daily-page', 'data-date': key, 'data-view': ctx.view || 'daily', 'data-page': ctx.number ? String(ctx.number) : null,
       'data-turn': ctx.turn
-    }, ctx.switcher || null, headNode, leaf(ctx, key));
+    }, headNode, leaf(ctx, key));
   }
 
   /** One page of the notebook for a day. */

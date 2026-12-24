@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { gotoIndex, openSavedNote, pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -57,10 +57,9 @@ test("a saved note opens read-only: rendered body, title as text, no textarea, t
   await expect(sheet(page).getByTestId("note-delete")).toBeVisible();
 });
 
-test("a note opened from Journal search is the same read-only sheet", async ({ page }) => {
+test("a note opened from the Index search is the same read-only sheet", async ({ page }) => {
   await seed(page, "Garten", BODY);
-  await page.goto(`${app.baseUrl}/journal`);
-  await page.getByTestId("view-search").locator("visible=true").click();
+  await gotoIndex(page, app.baseUrl);
   await page.getByTestId("search-input").fill("carrots");
   await page.getByTestId("search-result").click();
   await expect(sheet(page)).toHaveAttribute("data-mode", "saved");

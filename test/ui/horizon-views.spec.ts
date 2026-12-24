@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pinClock, pinnedLastDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, pinnedLastDay, showView, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -10,21 +10,18 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-test("the switcher shows Future, Month, Daily in that order and each opens its view", async ({ page }) => {
+test("Future and Month open from the Index and Daily from Today, each with its own title", async ({ page }) => {
   await page.goto(`${app.baseUrl}/journal`);
-  const switcher = page.getByTestId("view-switcher");
-  await expect(switcher.getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
-  await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("view-switcher")).toHaveCount(0);
 
-  await page.getByTestId("view-future").click();
+  await showView(page, "future");
   await expect(page.getByRole("heading", { name: "Future Log", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("view-future")).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByTestId("view-month").click();
+  await showView(page, "month");
   await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
   await expect(page.getByTestId("month-heading")).toBeVisible();
 
-  await page.getByTestId("view-daily").click();
+  await showView(page, "daily");
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
 });
 
@@ -38,10 +35,13 @@ test("a month task is shown by the Month view", async ({ page }) => {
   for (const entry of (await found.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
 
-test("after a cold Settings load, the Journal opened from the Settings link still labels the switcher Future, Month, Daily, Notebook, Search", async ({ page }) => {
+test("after a cold Settings load, the Journal opened from the Settings link has no switcher row and its Index tab lists the sections", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-card=account]")).toBeVisible();
   await page.getByTestId("settings-back").click();
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
-  await expect(page.getByTestId("view-switcher").getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
+  await expect(page.getByTestId("page-date")).toBeVisible();
+  await expect(page.getByTestId("view-switcher")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
+  await expect(page.getByTestId("index-heading")).toHaveText(["Future and monthly logs", "Daily logs", "Collections"]);
 });

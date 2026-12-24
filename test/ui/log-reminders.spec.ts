@@ -32,10 +32,10 @@ const monthlyNudge = (page: Page) => page.getByTestId("remind-monthly");
 const futureNudge = (page: Page) => page.getByTestId("remind-future");
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 
-/** Opens the log and waits until its view switcher is there. */
+/** Opens the log and waits until its page head is there. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("view-daily")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
 }
 
 /** Clears one reminder's stored dismissal (the harness seeds both as dismissed), or sets it to a value. "" means nothing stored. */
@@ -58,7 +58,7 @@ test("after a scan that moved a task the summary offers the monthly log; Open th
   await page.getByTestId("remind-monthly-open").click();
   await expect(summary(page)).toHaveCount(0);
   await expect(page.getByTestId("month-heading")).toBeVisible();
-  await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 });
 
@@ -68,7 +68,7 @@ test("Not now and Escape dismiss the monthly nudge for today and leave the Daily
   await carryOne(page, "Alt zwei");
   await page.getByTestId("remind-monthly-later").click();
   await expect(summary(page)).toHaveCount(0);
-  await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 
   // Escape is another way out of the same nudge, on another day.
@@ -77,7 +77,7 @@ test("Not now and Escape dismiss the monthly nudge for today and leave the Daily
   await expect(monthlyNudge(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(summary(page)).toHaveCount(0);
-  await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   expect(await stored(page, REMIND_MONTHLY_KEY)).toBe(day(0));
 });
 
@@ -131,7 +131,7 @@ test("the first open of a month shows the future-log nudge; Open the future log 
   await page.getByTestId("remind-future-open").click();
   await expect(futureNudge(page)).toHaveCount(0);
   await expect(page.getByTestId("future-heading")).toBeVisible();
-  await expect(page.getByTestId("view-future")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Future Log", level: 1 })).toBeVisible();
   expect(await stored(page, REMIND_FUTURE_KEY)).toBe(month(0));
 });
 
@@ -139,11 +139,11 @@ test("Not now dismisses the future nudge without changing the view, and a reload
   await firstOpen(page);
   await page.getByTestId("remind-future-later").click();
   await expect(futureNudge(page)).toHaveCount(0);
-  await expect(page.getByTestId("view-daily")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
   expect(await stored(page, REMIND_FUTURE_KEY)).toBe(month(0));
 
   await openLog(page);
-  await expect(page.getByTestId("view-daily")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
   await expect(futureNudge(page)).toHaveCount(0);
 });
 

@@ -45,7 +45,7 @@ async function send(page: Page): Promise<void> {
 
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("view-switcher")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
 }
 
 test("the ready row under the log title stays while a scan is ready and opens the review", async ({ page }) => {

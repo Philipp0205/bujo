@@ -3,8 +3,8 @@
  * (its daily, monthly and future logs, its collections and free notes, and an Index row that opens the index subpage: the grid of page
  * numbers and the way to the page list). It keeps its own state,
  * reads through the tab cache (the list) and a cache per notebook (the detail), and hands what only the Notes host can do to handlers:
- * onOpenCollection(collection), onOpenPage(item), onOpenPageList(detail), leaveSub() and suspended() (true while a collection page or the page list
- * is drawn into the same root; leaveSub closes it). An open notebook is a Back layer, and its index subpage is a second one on top (nav/overlays.js). Needs ak-dom.js, notebooks/*, notes/model.js and notes/view.js (cards, collection rows), index/*,
+ * onOpenCollection(collection), onOpenPage(item), onOpenPageList(detail), leaveSub() and suspended() (true while a collection page, the page list or the
+ * index is drawn into the same root; leaveSub closes it). An open notebook is a Back layer, and its index subpage is a second one on top (nav/overlays.js). Needs ak-dom.js, notebooks/*, notes/model.js and notes/view.js (cards, collection rows), index/*,
  * collections/chooser.js, log/note/*, log/ink/decorate.js, log/scan/marker.js, log/api.js, log/offline.js and the nav files (data cache).
  */
 (function () {
@@ -19,8 +19,6 @@
   var root = null;
   var handlers = null;
   var booted = false;
-  var gridRequest = 0;
-  var wantGrid = false;
   var LAYER = 'notebook';
   var SUB_LAYER = 'notebook-index';
 
@@ -80,14 +78,14 @@
     var ready = state.detailStatus === 'ready';
     var body = !ready ? B.view.stateNote(state.detailStatus, function () { openDetail(state.id); }) : state.sub === 'index' ? indexBody() : detailBody();
     var header = state.sub === 'index' ? N.view.indexHeader(closeIndexSub) : N.view.detailHeader(head, back);
-    return [header, handlers.switcher(), h('div', { class: 'paper-page' }, body)];
+    return [header, h('div', { class: 'paper-page' }, body)];
   }
 
   /** The list of notebooks: the start button and one row each, or the loading and error notes. */
   function listScreen() {
     var body = state.status !== 'ready' ? B.view.stateNote(state.status, reloadList)
       : [state.offline ? B.view.offlineHint() : null, N.view.startAction(startNew), N.view.notebookList(state.notebooks, openDetail)];
-    return [N.view.listHeader(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
+    return [N.view.listHeader(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** Draws the whole screen from the state, then inks its cards. Not while a collection page or the page list is open in the same root. */
@@ -196,7 +194,6 @@
   /** Draws the notebook itself again, from the top, after the index subpage went. */
   function showNotebook() {
     state.sub = null;
-    wantGrid = false;
     draw();
     window.scrollTo(0, 0);
   }
@@ -261,31 +258,8 @@
     return showList();
   }
 
-  /** Opens the active notebook's grid directly, retaining the notebook list as a secondary view. */
-  function showGrid() {
-    var request = ++gridRequest;
-    wantGrid = true;
-    release();
-    state.mode = 'list';
-    state.status = 'loading';
-    draw();
-    return L.api.listNotebooks().then(function (notebooks) {
-      if (request !== gridRequest) return;
-      var active = notebooks.filter(function (notebook) { return notebook.active; })[0];
-      if (!active) { acceptList({ notebooks: notebooks }); return; }
-      return openDetail(active).then(function () { if (state.mode === 'detail' && state.id === active.id) openIndexSub(); });
-    }, failedList);
-  }
-
-  /** True while the page number grid is what the screen shows or is about to show (still loading): Back uses it to restore the grid. */
-  function onGrid() {
-    return wantGrid;
-  }
-
   /** The notebooks list, the cached list at once on the first show, then read quietly. */
   function showList() {
-    gridRequest += 1;
-    wantGrid = false;
     release();
     state.mode = 'list';
     state.id = null;
@@ -314,5 +288,5 @@
     window.addEventListener('online', onOnline);
   }
 
-  N.screen = { init: init, show: show, showGrid: showGrid, onGrid: onGrid, draw: draw, refreshDetail: refreshDetail, leave: function () { gridRequest += 1; release(); } };
+  N.screen = { init: init, show: show, draw: draw, refreshDetail: refreshDetail, leave: release };
 })();

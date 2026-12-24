@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-24-index-search",
+    "date": "2026-12-24",
+    "title": "The Index is the front page",
+    "bullets": [
+      "The Index lists the future and monthly logs, daily logs and collections with page numbers, open counts and photos, and searches the whole notebook.",
+      "The Future, Month, Daily row above the pages is gone: open a page from the Index, or tap Today."
+    ]
+  },
+  {
     "id": "2026-12-24-sticky-note",
     "date": "2026-12-24",
     "title": "A sticky note on Today",

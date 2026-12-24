@@ -85,11 +85,36 @@ export async function openIndexPage(page: Page): Promise<void> {
   await page.getByTestId("index-grid").waitFor();
 }
 
-/** Goes to the Journal and shows its Notebook pane (the list of notebooks), where the notes, collections and index are. */
-export async function gotoNotes(page: Page, baseUrl: string): Promise<void> {
+/** Opens the Index tab (the front page of the notebook) and waits until its sections are drawn. */
+export async function gotoIndex(page: Page, baseUrl: string): Promise<void> {
   await page.goto(`${baseUrl}/journal`);
-  await page.getByTestId("view-notebook").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
+  await page.getByTestId("index-notebook").waitFor();
+  await page.getByTestId("index-section-daily").waitFor();
+}
+
+/** Goes to the Index and opens the list of notebooks from the notebook's name, where the notes, collections and index are. */
+export async function gotoNotes(page: Page, baseUrl: string): Promise<void> {
+  await gotoIndex(page, baseUrl);
+  await page.getByTestId("index-notebook").click();
   await page.getByTestId("notebook-row").first().waitFor();
+}
+
+/**
+ * Shows a log view the way a person gets there now (there is no switcher row): Daily is the Today tab, Month (this month's calendar, or the
+ * month given as YYYY-MM) and Future are rows of the Index. Waits for the view's own heading.
+ */
+export async function showView(page: Page, view: "daily" | "month" | "future", month?: string): Promise<void> {
+  const bar = page.getByRole("navigation", { name: "Main" });
+  if (view === "daily") {
+    await bar.locator("[data-tab=journal]").click();
+    await page.getByTestId("page-date").waitFor();
+    return;
+  }
+  await bar.locator("[data-tab=heft]").click();
+  const ref = view === "month" ? month ?? (await page.evaluate(() => (window as unknown as { BujoLog: { dates: { todayIso(): string } } }).BujoLog.dates.todayIso().slice(0, 7))) : "future";
+  await page.locator(`[data-testid=home-row][data-kind=${view}][data-ref="${ref}"]`).click();
+  await page.getByTestId(`${view}-heading`).waitFor();
 }
 
 /** Goes to the Journal's Notebook pane and opens the active notebook, where the notes, collections and index are. */

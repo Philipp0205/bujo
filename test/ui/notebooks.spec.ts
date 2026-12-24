@@ -111,7 +111,7 @@ test("start a new notebook, see both in the list, open one and tap a scanned pag
 
 const listTitle = (page: Page) => page.getByTestId("notebooks-title");
 const detailTitle = (page: Page) => page.getByTestId("notebook-title");
-const pane = (page: Page, name: string) => page.getByTestId(`view-${name}`).locator("visible=true");
+const tab = (page: Page, id: "journal" | "heft") => page.getByRole("navigation", { name: "Main" }).locator(`[data-tab=${id}]`);
 const logMain = (page: Page) => page.getByRole("heading", { name: "Daily Log", level: 1 });
 
 /** Waits until no overlay entry is left on top of history (the kit steps back one entry after a layer closes on its own). */
@@ -140,12 +140,13 @@ test("Back from a notebook shows the list and stays in the Journal, the in-page 
   await expect(page).toHaveURL(/\/journal$/);
 });
 
-test("leaving a notebook for the Daily view and coming back shows the list", async ({ page }) => {
+test("leaving a notebook for Today and coming back through the Index and the notebook name shows the list", async ({ page }) => {
   await gotoNotes(page, app.baseUrl);
   await openNotebook(page);
-  await pane(page, "daily").click();
+  await tab(page, "journal").click();
   await expect(logMain(page)).toBeVisible();
-  await pane(page, "notebook").click();
+  await tab(page, "heft").click();
+  await page.getByTestId("index-notebook").click();
   await expect(listTitle(page)).toBeVisible();
   await expect(detailTitle(page)).toHaveCount(0);
   await layerGone(page);

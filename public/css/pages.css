@@ -1,6 +1,6 @@
 /*
  * bujo daily pages: the log is one sheet of paper, one day (or month) per page. #log is the scroller and fills the screen: the title,
- * the view switcher, the date row and the rows all scroll away together over one dot grid, so a long day ends above the tab bar with
+ * the date row and the rows all scroll away together over one dot grid, so a long day ends above the tab bar with
  * the last row and "+ Add entry" clear of it. Also the page turn, the edge turn targets and the day picker. Everything is ink on
  * paper, in the paper tokens. Loaded after log.css and tabs.css.
  */
@@ -30,7 +30,7 @@
 /* The title row keeps its height whatever the page below is: the sheet scrolls, nothing is squeezed. */
 #log .paper-head { flex: none; }
 
-/* The page is the turning unit: the switcher, the date row, the rows and the edge strips. It fills the screen at least, so a short day
+/* The page is the turning unit: the date row, the rows and the edge strips. It fills the screen at least, so a short day
    still has paper to tap. It paints nothing of its own, so the grid under it never moves with the slide. The foot leaves room for the tab bar. */
 .paper-page.daily-page {
   position: relative;
@@ -115,7 +115,7 @@ html.has-tabbar .paper-page.daily-page { padding-bottom: calc(var(--ak-tab, 0px)
 .page-today-jump::after { content: ""; position: absolute; inset: -8px -4px; }
 .page-today-jump:disabled { opacity: 0.35; cursor: default; }
 
-/* The arrows around the page number. Room is left to the left of them for a later view switcher. */
+/* The arrows around the page number. */
 .page-nav { flex: none; display: flex; align-items: center; }
 .page-arrow {
   appearance: none;
@@ -162,7 +162,7 @@ html.ak-base .day-picker :focus-visible { outline: 1px solid var(--paper-muted);
 }
 
 /* The rows are as wide as the screen (the page's own padding is cancelled and given back), so nothing is clipped at their edge. The first
-   row starts 16px down, so its words land on the dots of the grid (the title, the switcher and the date row are four grid units tall together).
+   row starts 16px down, so its words land on the dots of the grid (the title and the date row are four grid units tall together).
    The body does not scroll: the sheet (#log) does. */
 .page-body {
   flex: 1 1 auto;
@@ -185,7 +185,7 @@ html.ak-base .day-picker :focus-visible { outline: 1px solid var(--paper-muted);
 
 /* ----- The page turn ----- */
 
-/* The whole page (switcher, date row, rows) slides in from the side it comes from, on a soft paper shadow that fades as it settles.
+/* The whole page (date row, rows) slides in from the side it comes from, on a soft paper shadow that fades as it settles.
    The page paints no dots, so the one grid of the sheet stays put under it and nothing in the slide can fall out of step. */
 @keyframes leaf-in-next {
   from { transform: translateX(36px); opacity: 0.4; box-shadow: -14px 0 26px rgba(20, 14, 10, 0.26); }

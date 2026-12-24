@@ -5,7 +5,8 @@
  * above the day heading. Loaded after pages.css.
  */
 
-/* The width of the frame on each side: 6px of cover and 7px of page edges. It stays inside the 16px margin of the rows. */
+/* The width of the frame on each side: 6px of cover and 7px of page edges. It stays inside the 16px margin of the rows. The notebook pane (the index)
+   has the same frame, with its variables in index-home.css. */
 #log.paper {
   --frame-cover: 6px;
   --frame-edges: 7px;
@@ -46,7 +47,7 @@
 
 /* ----- The ribbon of today ----- */
 
-/* It hangs from the top of the sheet between the more-views links and the Settings link, so no control lies under it. The shape is a pseudo element,
+/* It hangs from the top of the sheet beside the title, above the date row, so no control lies under it. The shape is a pseudo element,
    so the shadow of the filter follows the notch. */
 .notebook-ribbon {
   position: absolute;
@@ -54,7 +55,7 @@
   right: 100px;
   z-index: 1;
   width: 22px;
-  height: 118px;
+  height: 100px;
   pointer-events: none;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28));
 }

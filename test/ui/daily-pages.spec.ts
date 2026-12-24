@@ -273,8 +273,9 @@ test("a ?day= link to a day without a page, or to nonsense, falls back to today"
   await expect(body(page)).toHaveAttribute("data-date", day(0));
 });
 
-/** The sheet is the scroller: #log holds the title, the switcher, the date row and the rows, and the window never scrolls. */
+/** The sheet is the scroller: #log holds the title, the date row and the rows, and the window never scrolls. */
 const sheet = (page: Page) => page.locator("#log");
+const title = (page: Page) => page.getByRole("heading", { name: "Daily Log", level: 1 });
 
 /** Scrolls the sheet by a distance and waits two frames for the paint. */
 async function scrollSheet(page: Page, top: number | "end"): Promise<void> {
@@ -299,29 +300,29 @@ test("a long page scrolls as one sheet: its last row sits clear of the tab bar a
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   // The window itself does not scroll: the sheet inside it does, and the header is gone with the rows.
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect(await offScreenTop(page.getByTestId("view-switcher"))).toBe(true);
+  expect(await offScreenTop(title(page))).toBe(true);
   expect(await offScreenTop(page.getByTestId("page-head"))).toBe(true);
 });
 
-test("a mid-page scroll moves the switcher and the date row off the screen with the rows, and they come back at the top", async ({ page }) => {
+test("a mid-page scroll moves the title and the date row off the screen with the rows, and they come back at the top", async ({ page }) => {
   const titles = Array.from({ length: 24 }, (_, index) => `Zeile ${String(index + 1).padStart(2, "0")}`);
   await seed(page, titles.map((title) => ({ offset: 0, title })));
   await openLog(page);
 
-  const switcherTop = (await page.getByTestId("view-switcher").boundingBox())!.y;
+  const titleTop = (await title(page).boundingBox())!.y;
   const dateTop = (await page.getByTestId("page-head").boundingBox())!.y;
   const rowTop = (await row(page, "Zeile 01").boundingBox())!.y;
   await scrollSheet(page, 300);
   expect(await sheet(page).evaluate((node) => node.scrollTop)).toBe(300);
-  expect((await page.getByTestId("view-switcher").boundingBox())!.y).toBe(switcherTop - 300);
+  expect((await title(page).boundingBox())!.y).toBe(titleTop - 300);
   expect((await page.getByTestId("page-head").boundingBox())!.y).toBe(dateTop - 300);
   expect((await row(page, "Zeile 01").boundingBox())!.y).toBe(rowTop - 300);
-  expect(await offScreenTop(page.getByTestId("view-switcher"))).toBe(true);
+  expect(await offScreenTop(title(page))).toBe(true);
   expect(await offScreenTop(page.getByTestId("page-head"))).toBe(true);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   await scrollSheet(page, 0);
-  await expect(page.getByTestId("view-switcher")).toBeInViewport();
+  await expect(title(page)).toBeInViewport();
   await expect(page.getByTestId("page-date")).toBeInViewport();
 });
 
@@ -337,7 +338,7 @@ test("a page turn from mid-page starts the new page at the top with its header v
   await page.mouse.click(382, 400);
   await expect(body(page)).toHaveAttribute("data-date", day(1));
   expect(await sheet(page).evaluate((node) => node.scrollTop)).toBe(0);
-  await expect(page.getByTestId("view-switcher")).toBeInViewport();
+  await expect(title(page)).toBeInViewport();
   await expect(page.getByTestId("page-date")).toBeInViewport();
   await expect(row(page, "Morgen")).toBeVisible();
 });

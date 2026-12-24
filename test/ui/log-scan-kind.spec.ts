@@ -72,7 +72,7 @@ test("a future page: the kind is read from the page, rows group under their mont
 
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByTestId("view-future")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Future Log", level: 1 })).toBeVisible();
   await expect(page.getByTestId("future-bucket").nth(2).locator(".paper-row", { hasText: "Urlaub planen" })).toHaveCount(1);
   await expect(page.getByTestId("future-bucket").nth(2).locator(".paper-row", { hasText: "Steuer machen" })).toHaveCount(1);
 });
@@ -88,7 +88,7 @@ test("a month-task page files its lines as month tasks and Apply lands in the Mo
 
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
   await expect(page.getByTestId("month-heading")).toHaveText(new RegExp(`^${monthName(0)}`));
   await expect(page.getByTestId("month-tasks").locator(".paper-row", { hasText: "Geschenke kaufen" })).toHaveAttribute("data-horizon", "month-task");
   await expect(page.getByTestId("month-tasks").locator(".paper-row", { hasText: "Steuer" })).toHaveCount(1);
@@ -119,7 +119,7 @@ test("a calendar page groups its rows by day, keeps the day editable, and Apply 
 
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
   await expect(page.getByTestId("month-heading")).toHaveText(new RegExp(`^${monthName(1)}`));
   await expect(page.locator(".paper-row", { hasText: "Lunch mit Mira" })).toHaveCount(1);
   await expect(page.locator(".paper-row", { hasText: "Konzert" })).toHaveCount(1);
