@@ -20,9 +20,9 @@ test("the bar shows Index, Today, Scan, Migrate in that order", async ({ page })
   await expect(item(page, "Scan")).toBeVisible();
 });
 
-test("a cold start on / focuses the daily capture input and marks Today", async ({ page }) => {
+test("a cold start on / focuses the sticky note input and marks Today", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await expect(page.getByTestId("daily-add-input")).toBeFocused();
+  await expect(page.getByTestId("sticky-input")).toBeFocused();
   await expect(current(page)).toHaveText("Today");
   await expect(current(page)).toHaveCount(1);
 });
@@ -51,14 +51,13 @@ test("Migrate opens the Open page and is marked active", async ({ page }) => {
   await expect(current(page)).toHaveCount(1);
 });
 
-test("the old top link row is gone and the Inbox has a quiet link on Today", async ({ page }) => {
+test("the old top link row is gone and there is no Inbox link on Today", async ({ page }) => {
   await page.goto(app.baseUrl);
   await expect(page.getByRole("button", { name: "Scan page" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open tasks" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Inbox" }).click();
-  await expect(page).toHaveURL(`${app.baseUrl}/?view=inbox`);
-  await expect(page.getByTestId("inbox-title")).toBeVisible();
-  await expect(current(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
+  await expect(page.getByTestId("sticky-note")).toBeVisible();
+  await expect(current(page)).toHaveText("Today");
 });
 
 test("the switcher views still work and the bar never has two active items", async ({ page }) => {

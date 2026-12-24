@@ -17,13 +17,13 @@ test.beforeEach(async ({ page }) => {
   await page.request.put(`${app.baseUrl}/api/whats-new/seen`, { data: { id: WHATS_NEW_NEWEST } });
 });
 
-test("daily capture is inline and digital actions require an explicit choice", async ({ page }) => {
+test("the sticky note captures a line and digital actions on the page require an explicit choice", async ({ page }) => {
   await page.goto(app.baseUrl);
   const bar = page.getByRole("navigation", { name: "Main" });
   await expect(bar.locator(".ak-tab")).toHaveText(["Index", "Today", "Scan", "Migrate"]);
   await expect(page.getByTestId("page-date")).toBeVisible();
-  await page.getByTestId("daily-add-input").fill("Synthetic task");
-  await page.getByTestId("daily-add").click();
+  await page.getByTestId("sticky-input").fill("Synthetic task");
+  await page.getByTestId("sticky-add").click();
   const row = page.locator(".paper-row").filter({ hasText: "Synthetic task" });
   await expect(row.getByText("Digital only")).toBeVisible();
   await row.locator("[data-action=digital-edit]").click();
@@ -49,31 +49,31 @@ test("Index opens the active notebook's numbered grid and existing views remain 
   await expect(page.locator('[data-testid="index-cell"][data-number="5"]')).toHaveAccessibleName(/Collection, scan status unknown/);
   await expect(page.getByRole("list", { name: "Page types" }).getByRole("listitem")).toHaveText(["Daily", "Monthly", "Future", "Collection"]);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
-  await expect(page.getByTestId("daily-add-input")).toBeVisible();
+  await expect(page.getByTestId("sticky-input")).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Migrate" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
   await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
 });
 
-test("a failed add keeps the draft, and a refresh does not erase it", async ({ page }) => {
+test("a refused add keeps the draft, and a refresh does not erase it", async ({ page }) => {
   await page.goto(app.baseUrl);
-  const input = page.getByTestId("daily-add-input");
+  const input = page.getByTestId("sticky-input");
   await input.fill("Unfinished synthetic line");
   await page.route("**/api/entries", async (route) => {
-    if (route.request().method() === "POST") await route.fulfill({ status: 500, body: "failure" });
+    if (route.request().method() === "POST") await route.fulfill({ status: 400, json: { error: "title is too long" } });
     else await route.continue();
   });
-  await page.getByTestId("daily-add").click();
-  await expect(page.locator(".paper-toast")).toContainText("Could not save");
+  await page.getByTestId("sticky-add").click();
+  await expect(page.locator(".paper-toast")).toContainText("Could not add it");
   await expect(input).toHaveValue("Unfinished synthetic line");
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Another synthetic line" } });
   await page.evaluate(() => window.BujoLog.main.show());
   await expect(page.locator(".paper-row").filter({ hasText: "Another synthetic line" })).toBeVisible();
-  await expect(page.getByTestId("daily-add-input")).toHaveValue("Unfinished synthetic line");
-  await page.getByTestId("daily-add-input").blur();
+  await expect(page.getByTestId("sticky-input")).toHaveValue("Unfinished synthetic line");
+  await page.getByTestId("sticky-input").blur();
   const canReload = () => page.evaluate(() => window.BujoNav.update.canReload());
   expect(await canReload()).toBe(false);
-  await page.getByTestId("daily-add-input").fill("");
-  await page.getByTestId("daily-add-input").blur();
+  await page.getByTestId("sticky-input").fill("");
+  await page.getByTestId("sticky-input").blur();
   expect(await canReload()).toBe(true);
 });

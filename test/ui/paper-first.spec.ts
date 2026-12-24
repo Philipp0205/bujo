@@ -59,10 +59,8 @@ async function serverEntries(page: Page): Promise<Array<{ id: string; title: str
 }
 
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
-const sheet = (page: Page) => page.getByTestId("inbox-page");
-const listed = (page: Page) => sheet(page).getByTestId("inbox-row");
-const inboxTab = (page: Page) => page.getByRole("link", { name: "Inbox" });
-const journalTab = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]");
+const note = (page: Page) => page.getByTestId("sticky-note");
+const listed = (page: Page) => note(page).getByTestId("sticky-line");
 
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/journal`);
@@ -137,65 +135,67 @@ test("a collection page has no add-entry field", async ({ page }) => {
   await expect(page.locator(".paper-row button")).toHaveCount(0);
 });
 
-// ----- The Inbox -----
+// ----- The sticky note -----
 
-test("add a line from the phone: it is a task for today, listed in the Inbox, and shown in the Journal with its page mark", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await page.getByTestId("inbox-add-input").fill("Zahnarzt anrufen");
-  await page.getByTestId("inbox-add").click();
+test("add a line from the phone: it is a task for today, listed on the sticky note, and shown on the page with its page mark", async ({ page }) => {
+  await page.goto(app.baseUrl);
+  await page.getByTestId("sticky-input").fill("Zahnarzt anrufen");
+  await page.getByTestId("sticky-add").click();
   await expect(listed(page)).toHaveCount(1);
-  await expect(listed(page).locator(".paper-title")).toHaveText("Zahnarzt anrufen");
-  await expect(page.getByTestId("inbox-add-input")).toHaveValue("");
-  await expect(sheet(page).getByTestId("inbox-sub")).toHaveText("1 entry to write down");
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText("Zahnarzt anrufen");
+  await expect(page.getByTestId("sticky-input")).toHaveValue("");
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down \u00b7 1");
   const [added] = await serverEntries(page);
   expect([added.title, added.type, added.date, added.onPaper]).toEqual(["Zahnarzt anrufen", "task", pinnedDay(0), false]);
-  await journalTab(page).click();
   await expect(row(page, "Zahnarzt anrufen").getByTestId("not-on-paper-mark")).toHaveCount(1);
 });
 
 test("a blank line is not added, and Enter adds", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await page.getByTestId("inbox-add-input").fill("   ");
-  await page.getByTestId("inbox-add").click();
+  await page.goto(app.baseUrl);
+  await page.getByTestId("sticky-input").fill("   ");
+  await page.getByTestId("sticky-add").click();
   await expect(listed(page)).toHaveCount(0);
-  await page.getByTestId("inbox-add-input").fill("Brot kaufen");
-  await page.getByTestId("inbox-add-input").press("Enter");
+  await page.getByTestId("sticky-input").fill("Brot kaufen");
+  await page.getByTestId("sticky-input").press("Enter");
   await expect(listed(page)).toHaveCount(1);
   expect(await serverEntries(page)).toHaveLength(1);
 });
 
-test("edit the text of an inbox item: Save keeps it, Cancel leaves it as it was", async ({ page }) => {
+test("edit the text of a line on its page: Save keeps it, Cancel leaves it as it was", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await listed(page).getByRole("button", { name: "Edit" }).click();
-  await page.getByTestId("inbox-edit-input").fill("Vollkornbrot kaufen");
-  await listed(page).getByRole("button", { name: "Cancel" }).click();
-  await expect(listed(page).locator(".paper-title")).toHaveText("Brot kaufen");
-  await listed(page).getByRole("button", { name: "Edit" }).click();
-  await page.getByTestId("inbox-edit-input").fill("Vollkornbrot kaufen");
-  await listed(page).getByRole("button", { name: "Save" }).click();
-  await expect(listed(page).locator(".paper-title")).toHaveText("Vollkornbrot kaufen");
-  expect((await serverEntries(page)).map((entry) => entry.title)).toEqual(["Vollkornbrot kaufen"]);
+  await page.goto(app.baseUrl);
+  const entry = row(page, "Brot kaufen");
+  await entry.getByRole("button", { name: "Edit" }).click();
+  await entry.getByRole("textbox").fill("Vollkornbrot kaufen");
+  await entry.getByRole("button", { name: "Cancel" }).click();
+  await expect(row(page, "Brot kaufen").locator(".paper-title")).toHaveText("Brot kaufen");
+  await row(page, "Brot kaufen").getByRole("button", { name: "Edit" }).click();
+  await row(page, "Brot kaufen").getByRole("textbox").fill("Vollkornbrot kaufen");
+  await row(page, "Brot kaufen").getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "Vollkornbrot kaufen").locator(".paper-title")).toHaveText("Vollkornbrot kaufen");
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText("Vollkornbrot kaufen");
+  expect((await serverEntries(page)).map((item) => item.title)).toEqual(["Vollkornbrot kaufen"]);
 });
 
-test("delete an inbox item: it is gone from the inbox and the Journal", async ({ page }) => {
+test("delete a line on its page: it is gone from the sticky note and the page", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
   await seed(page, pinnedDay(0), "Milch kaufen");
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Delete" }).click();
-  await expect(listed(page)).toHaveCount(1);
-  await expect(sheet(page).getByTestId("inbox-sub")).toHaveText("1 entry to write down");
-  expect((await serverEntries(page)).map((entry) => entry.title)).toEqual(["Milch kaufen"]);
-  await journalTab(page).click();
+  await page.goto(app.baseUrl);
+  await expect(listed(page)).toHaveCount(2);
+  page.once("dialog", (dialog) => dialog.accept());
+  await row(page, "Brot kaufen").getByRole("button", { name: "Delete" }).click();
   await expect(row(page, "Brot kaufen")).toHaveCount(0);
+  await expect(listed(page)).toHaveCount(1);
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down \u00b7 1");
+  expect((await serverEntries(page)).map((item) => item.title)).toEqual(["Milch kaufen"]);
 });
 
-test("Copy all copies the inbox as paper lines grouped by day, and keeps the items listed", async ({ page }) => {
+test("Copy all copies the note as paper lines grouped by day, and keeps the lines listed", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
   await seed(page, pinnedDay(-1), "Zahnarzt anrufen");
-  await page.goto(`${app.baseUrl}/?view=inbox`);
+  await page.goto(app.baseUrl);
   await expect(listed(page)).toHaveCount(2);
-  await sheet(page).getByTestId("copy-all").click();
+  await note(page).getByTestId("copy-all").click();
   const copied = await page.evaluate(() => window.__copied);
   expect(copied).toHaveLength(1);
   expect(copied[0]).toContain("\u2022 Zahnarzt anrufen");
@@ -204,25 +204,24 @@ test("Copy all copies the inbox as paper lines grouped by day, and keeps the ite
   await expect(listed(page)).toHaveCount(2);
 });
 
-test("Written down takes the item out of the inbox and puts it on paper", async ({ page }) => {
+test("written strikes the line and puts the entry on paper", async ({ page }) => {
   const id = await seed(page, pinnedDay(0), "Brot kaufen");
   await seed(page, pinnedDay(0), "Milch kaufen");
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "Written down" }).click();
-  await expect(listed(page)).toHaveCount(1);
-  await expect(listed(page).locator(".paper-title")).toHaveText("Milch kaufen");
+  await page.goto(app.baseUrl);
+  await listed(page).filter({ hasText: "Brot kaufen" }).getByRole("button", { name: "written" }).click();
+  await expect(listed(page).filter({ hasText: "Brot kaufen" })).toHaveAttribute("data-written", "true");
+  await expect(listed(page).filter({ hasText: "Milch kaufen" })).toHaveAttribute("data-written", "false");
   expect((await serverEntries(page)).find((entry) => entry.id === id)?.onPaper).toBe(true);
-  await journalTab(page).click();
   await expect(row(page, "Brot kaufen").getByTestId("not-on-paper-mark")).toHaveCount(0);
 });
 
-test("an inbox row has Edit, Delete and Written down only: no done, no type, no migrate", async ({ page }) => {
+test("a sticky note line has written and nothing else: no edit, delete, done, type or migrate", async ({ page }) => {
   await seed(page, pinnedDay(0), "Brot kaufen");
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await expect(listed(page).getByRole("button")).toHaveText(["Edit", "Delete", "Written down"]);
+  await page.goto(app.baseUrl);
+  await expect(listed(page).getByRole("button")).toHaveText(["written"]);
 });
 
-// ----- A scan takes an item out of the inbox -----
+// ----- A scan takes a line off the sticky note -----
 
 const headerLine = (iso: string) => line("none", `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`, 0.9);
 const review = (page: Page) => page.getByTestId("scan-review");
@@ -237,7 +236,7 @@ async function scanToday(page: Page, lines: ReturnType<typeof line>[]): Promise<
   await expect(review(page)).toBeVisible();
 }
 
-test("a scan that matches an inbox item strongly marks it on paper: it leaves the inbox", async ({ page }) => {
+test("a scan that matches a sticky note line strongly marks it on paper: it leaves the note", async ({ page }) => {
   await seed(page, pinnedDay(0), "Zahnarzt anrufen");
   await seed(page, pinnedDay(0), "Brot kaufen");
   await scanToday(page, [line("\u2022", "Zahnarzt anrufen")]);
@@ -245,14 +244,13 @@ test("a scan that matches an inbox item strongly marks it on paper: it leaves th
   await expect(applyButton(page)).toHaveText("Mark 1 on paper");
   await applyButton(page).click();
   await expect(review(page)).toHaveCount(0);
-  await inboxTab(page).click();
-  await expect(listed(page).locator(".paper-title")).toHaveText(["Brot kaufen"]);
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText(["Brot kaufen"]);
   const entries = await serverEntries(page);
   expect(entries.find((entry) => entry.title === "Zahnarzt anrufen")?.onPaper).toBe(true);
   expect(entries).toHaveLength(2);
 });
 
-test("a reworded scan line is only a suggestion: after Confirm in the review the inbox item leaves the inbox", async ({ page }) => {
+test("a reworded scan line is only a suggestion: after Confirm in the review the sticky note line leaves the note", async ({ page }) => {
   const id = await seed(page, pinnedDay(-1), "Zahnarzt anrufen");
   await scanToday(page, [line("\u2022", "Zahnarzt Termin vereinbaren")]);
   const suggest = review(page).getByTestId("scan-suggest");
@@ -261,24 +259,22 @@ test("a reworded scan line is only a suggestion: after Confirm in the review the
   await expect(review(page).locator(".scan-row").first()).toHaveAttribute("data-match", "matched");
   await applyButton(page).click();
   await expect(review(page)).toHaveCount(0);
-  // The moved task opens the summary sheet; it closes before the tab bar is used.
+  // The moved task opens the summary sheet; it closes before the note is looked at.
   await expect(page.getByTestId("scan-summary")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("scan-summary")).toHaveCount(0);
-  await inboxTab(page).click();
   await expect(listed(page)).toHaveCount(0);
   const entries = await serverEntries(page);
   expect(entries).toHaveLength(1);
   expect([entries[0].id, entries[0].date, entries[0].onPaper]).toEqual([id, pinnedDay(0), true]);
 });
 
-test("an unconfirmed suggestion adds a new entry and leaves the inbox item where it is", async ({ page }) => {
+test("an unconfirmed suggestion adds a new entry and leaves the sticky note line where it is", async ({ page }) => {
   await seed(page, pinnedDay(-1), "Zahnarzt anrufen");
   await scanToday(page, [line("\u2022", "Zahnarzt Termin vereinbaren")]);
   await applyButton(page).click();
   await expect(review(page)).toHaveCount(0);
-  await inboxTab(page).click();
-  await expect(listed(page)).toHaveCount(1);
+  await expect(listed(page).getByTestId("sticky-text")).toHaveText(["Zahnarzt anrufen"]);
 });
 
 // ----- The review says how often a task was moved before -----

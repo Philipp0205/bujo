@@ -133,19 +133,13 @@ test("the day picker opens centred under the date, inside the screen", async ({ 
   await expect(page.getByTestId("day-picker")).toHaveCount(0);
 });
 
-test("inbox: the rows are plain too, with the tags after the title", async ({ page }) => {
+test("sticky note: the lines are plain too, with no pen strokes around them", async ({ page }) => {
   await seed(page, [{ date: day(-1), title: "Zahnarzt", tags: ["gesundheit"], time: "14:30" }]);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  const listed = page.getByTestId("inbox-row").filter({ hasText: "Zahnarzt" });
+  await page.goto(app.baseUrl);
+  const listed = page.getByTestId("sticky-line").filter({ hasText: "Zahnarzt" });
   await expect(listed).toBeVisible();
-  await expect(listed.locator(".pill")).toHaveText(["gesundheit", "14:30"]);
   await expect(listed.locator("svg.ink-stroke")).toHaveCount(0);
-
-  const title = (await listed.locator(".paper-title").boundingBox())!;
-  const tag = (await listed.locator(".pill-tag").boundingBox())!;
-  expect(tag.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
-  expect(tag.y).toBeLessThan(title.y + title.height);
-  expect(await listed.locator(".pill-tag").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Caveat");
+  await expect(listed.locator(".sticky-word")).toHaveText("written");
 });
 
 test("the not-on-paper mark and the sync dot flow in the same line as the title", async ({ page }) => {

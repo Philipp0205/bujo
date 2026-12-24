@@ -1,5 +1,5 @@
 /*
- * bujo Inbox (the entries not on paper yet): the page mark at the end of a row, the Settings link of the headers and the Inbox tab.
+ * bujo not-on-paper rows: the page mark at the end of a row, the Settings link of the headers and the Open list rows.
  * Everything is ink on paper, in the paper tokens. Loaded after log.css and sheet.css.
  */
 
@@ -87,8 +87,6 @@
 }
 .todo-row .paper-sym { margin-left: 0; }
 .todo-row .paper-title { color: var(--paper-ink); }
-/* A line that waits for a connection says so quietly, in the muted ink after its title. */
-.inbox-pending { margin-left: 8px; color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); }
 .todo-row[data-type="done"] .paper-title { color: var(--paper-done); text-decoration: line-through; text-decoration-thickness: 0.75px; }
 
 .todo-note {
@@ -130,8 +128,7 @@
 html.ak-base .inbox-input:focus-visible,
 .inbox-input:focus-visible { outline: none; border-bottom-style: solid; border-bottom-color: var(--paper-ink); }
 
-/* The quiet actions of a row: Edit, Delete and Written down, underlined words in a line under the title. */
-.inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+/* The quiet actions of a row on a day page: Edit, Written down and Delete, underlined words. */
 .inbox-action {
   appearance: none;
   -webkit-appearance: none;
@@ -148,17 +145,9 @@ html.ak-base .inbox-input:focus-visible,
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.inbox-action[data-action="inbox-edit"],
-.inbox-action[data-action="inbox-delete"] { color: var(--paper-muted); }
-.inbox-add .inbox-action { padding: 0 4px; }
 html.ak-base .inbox-action:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
 
-.capture-nav { display: flex; flex-wrap: wrap; gap: 16px; padding: 0 20px; }
-.capture-nav .paper-link { min-height: 44px; display: inline-flex; align-items: center; }
 .capture-row-body { flex: 1; min-width: 0; }
 .capture-actions { display: flex; align-items: center; gap: 0 12px; flex-wrap: wrap; }
 .capture-label { color: var(--paper-muted); font: 500 12px/20px var(--font-ui); }
 .capture-actions .inbox-action { font-size: 14px; }
-.capture-add { padding: 8px 0 0 38px; }
-.capture-type { max-width: 80px; min-height: 40px; background: var(--paper-bg); color: var(--paper-ink); border: 1px solid var(--paper-muted); font: 14px var(--font-ui); }
-html.ak-base .capture-type:focus-visible { outline: 2px solid var(--paper-muted); }

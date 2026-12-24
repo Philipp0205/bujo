@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="/css/log-scan.css">
   <link rel="stylesheet" href="/css/log-migrate.css">
   <link rel="stylesheet" href="/css/paper-todo.css">
+  <link rel="stylesheet" href="/css/sticky.css">
   <link rel="stylesheet" href="/css/ink-script.css">
   <link rel="stylesheet" href="/css/ink-bullets.css">
   <link rel="stylesheet" href="/css/whats-new.css">
@@ -87,7 +88,6 @@
     <symbol id="g-scan-page" viewBox="0 0 40 52"><rect x=".75" y=".75" width="38.5" height="50.5" rx="3" fill="#f1ece0" stroke="#d8cfbd" stroke-width="1"/><path d="M8 12h24M8 18h20M8 24h24M8 30h18M8 36h22M8 42h14" fill="none" stroke="#6f675c" stroke-width="1.1" stroke-linecap="round"/></symbol>
   </svg>
 
-  <main id="inbox" class="paper" aria-label="Inbox"></main>
   <main id="open" class="paper" aria-label="Open" hidden></main>
   <div id="journal" hidden>
     <main id="log" class="paper" aria-label="Daily Log"></main>
@@ -154,10 +154,11 @@
   <script src="/js/log/paper/recent.js"></script>
   <script src="/js/log/paper/model.js"></script>
   <script src="/js/log/paper/view.js"></script>
-  <script src="/js/log/inbox/model.js"></script>
   <script src="/js/log/inbox/queue.js"></script>
   <script src="/js/log/inbox/outbox.js"></script>
-  <script src="/js/log/inbox/view.js"></script>
+  <script src="/js/log/sticky/model.js"></script>
+  <script src="/js/log/sticky/view.js"></script>
+  <script src="/js/log/sticky/main.js"></script>
   <script src="/js/log/note/model.js"></script>
   <script src="/js/log/note/photo.js"></script>
   <script src="/js/log/note/render.js"></script>
@@ -246,7 +247,6 @@
   <script src="/js/notebooks/view.js"></script>
   <script src="/js/notebooks/sheet.js"></script>
   <script src="/js/notebooks/main.js"></script>
-  <script src="/js/log/inbox/page.js"></script>
   <script src="/js/open/copy.js"></script>
   <script src="/js/open/model.js"></script>
   <script src="/js/open/view.js"></script>

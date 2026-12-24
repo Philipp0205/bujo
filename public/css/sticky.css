@@ -1,0 +1,108 @@
+/*
+ * The sticky note on Today's page: a slightly tilted note card stuck on the page, in a warm yellow in the light paper and a dark note
+ * tint in the dark paper. Its lines, add row and foot are ink on the note, in the note's own tokens. Loaded after paper-todo.css.
+ */
+
+/* ----- The note colours, by scheme: dark by default, light for the OS preference or the forced choice ----- */
+
+:root {
+  --sticky: #5a4d22;
+  --sticky-ink: #f6ecc4;
+  --sticky-muted: #cdbf8a;
+  --sticky-tape: rgba(255, 255, 255, 0.12);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --sticky: #f6e7a8;
+    --sticky-ink: #2a2416;
+    --sticky-muted: #6f6236;
+    --sticky-tape: rgba(255, 255, 255, 0.38);
+  }
+}
+html[data-ak-scheme="light"] {
+  --sticky: #f6e7a8;
+  --sticky-ink: #2a2416;
+  --sticky-muted: #6f6236;
+  --sticky-tape: rgba(255, 255, 255, 0.38);
+}
+html[data-ak-scheme="dark"] {
+  --sticky: #5a4d22;
+  --sticky-ink: #f6ecc4;
+  --sticky-muted: #cdbf8a;
+  --sticky-tape: rgba(255, 255, 255, 0.12);
+}
+
+/* ----- The note ----- */
+
+.sticky-note {
+  position: relative;
+  box-sizing: border-box;
+  margin: 28px 20px 24px 56px;
+  padding: 12px 14px 10px;
+  background: var(--sticky);
+  color: var(--sticky-ink);
+  box-shadow: 2px 4px 10px var(--page-shadow);
+  transform: rotate(-1.6deg);
+  text-shadow: none;
+}
+/* The piece of tape at the top of the note. */
+.sticky-note::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 58px;
+  height: 18px;
+  margin-left: -29px;
+  background: var(--sticky-tape);
+  transform: rotate(2deg);
+}
+.sticky-title { margin: 0 0 4px; font: 600 24px/28px Caveat, cursive; color: var(--sticky-ink); }
+
+.sticky-line { display: flex; align-items: baseline; gap: 8px; font: var(--text-weight) 18px/30px var(--font-text); }
+.sticky-bullet { flex: none; width: 1em; text-align: center; }
+.sticky-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sticky-line[data-written="true"] .sticky-text,
+.sticky-line[data-written="true"] .sticky-bullet { color: var(--sticky-muted); text-decoration: line-through; }
+.sticky-pending { flex: none; color: var(--sticky-muted); font: italic var(--text-weight) 14px/30px var(--font-text); }
+
+/* The quiet words of the note (written, undo, add, copy all): underlined, with a 44px tap area that overlaps the line instead of growing it. */
+.sticky-word {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sticky-muted);
+  font: 13px/30px var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.sticky-word::after { content: ""; position: absolute; inset: -8px -6px; }
+.sticky-word:disabled { text-decoration: none; cursor: default; opacity: 0.6; }
+html.ak-base .sticky-word:focus-visible { outline: 1px solid var(--sticky-muted); outline-offset: 2px; }
+.sticky-line .sticky-word { margin-left: auto; }
+
+/* The add row: the field on a rule, the type and the add word at its right. */
+.sticky-note .sticky-add { min-height: 0; margin-top: 6px; padding: 0; gap: 8px; border-bottom: 1px solid var(--sticky-muted); }
+.sticky-note .sticky-input { height: 36px; padding: 0; border-bottom: 0; color: var(--sticky-ink); font: italic var(--text-weight) 17px/30px var(--font-text); }
+.sticky-note .sticky-input::placeholder { color: var(--sticky-muted); }
+.sticky-type {
+  flex: none;
+  max-width: 76px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sticky-muted);
+  font: 13px/30px var(--font-ui);
+}
+.sticky-type option { color: #2a2416; }
+html.ak-base .sticky-type:focus-visible { outline: 1px solid var(--sticky-muted); outline-offset: 2px; }
+
+.sticky-foot { margin-top: 8px; display: flex; justify-content: space-between; }
+.sticky-foot .sticky-word { font-size: 12.5px; line-height: 20px; }

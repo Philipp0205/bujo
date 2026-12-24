@@ -80,14 +80,14 @@
     var ready = state.detailStatus === 'ready';
     var body = !ready ? B.view.stateNote(state.detailStatus, function () { openDetail(state.id); }) : state.sub === 'index' ? indexBody() : detailBody();
     var header = state.sub === 'index' ? N.view.indexHeader(closeIndexSub) : N.view.detailHeader(head, back);
-    return [header, L.capture.navigation(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
+    return [header, handlers.switcher(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** The list of notebooks: the start button and one row each, or the loading and error notes. */
   function listScreen() {
     var body = state.status !== 'ready' ? B.view.stateNote(state.status, reloadList)
       : [state.offline ? B.view.offlineHint() : null, N.view.startAction(startNew), N.view.notebookList(state.notebooks, openDetail)];
-    return [N.view.listHeader(), L.capture.navigation(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
+    return [N.view.listHeader(), handlers.switcher(), h('div', { class: 'paper-page' }, body)];
   }
 
   /** Draws the whole screen from the state, then inks its cards. Not while a collection page or the page list is open in the same root. */

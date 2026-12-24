@@ -1,8 +1,8 @@
 /*
  * The safe update reload of every page: AppKit.sw.autoReload lets a new build take over and reloads the page, and this guard says when that
- * is safe. It is not safe while the person is typing, has text in the Inbox add field or a row being edited, has a sheet or dialog open
+ * is safe. It is not safe while the person is typing, has text in the sticky note's field or a row being edited, has a sheet or dialog open
  * (the scan review, the migrate review, any sheet), or has a scan waiting, being read or under review. A lookup that throws counts as not
- * safe, and a page that lacks a part (the settings page has no Inbox or overlays) is not blocked by it. The kit polls canReload again
+ * safe, and a page that lacks a part (the settings page has no sticky note or overlays) is not blocked by it. The kit polls canReload again
  * every second, so nothing here asks it to retry. Needs ak-sw-register.js. No UI.
  */
 (function () {
@@ -18,11 +18,11 @@
     return !!(AppKit.sw && AppKit.sw.isTypingTarget(document.activeElement));
   }
 
-  /** The Inbox add field holds text that is not sent yet. */
+  /** The sticky note's field holds text that is not sent yet (also while the note is off the page during a redraw). */
   function draft() {
     var fields = Array.prototype.slice.call(document.querySelectorAll(ADD_FIELD));
-    var capture = window.BujoLog && BujoLog.capture;
-    return fields.some(function (field) { return String(field.value).trim() !== ''; }) || !!(capture && capture.hasDraft());
+    var sticky = window.BujoLog && BujoLog.sticky;
+    return fields.some(function (field) { return String(field.value).trim() !== ''; }) || !!(sticky && sticky.main && sticky.main.hasDraft());
   }
 
   /** An Inbox row is open for editing. */

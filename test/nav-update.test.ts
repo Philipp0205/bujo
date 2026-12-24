@@ -36,7 +36,7 @@ function load(world: World) {
       ? {}
       : { overlays: { busy: () => { if (world.sheet === "throws") throw new Error("boom"); return world.sheet === true; } } },
   };
-  if (world.dailyDraft !== undefined) sandbox.BujoLog = { capture: { hasDraft: () => world.dailyDraft } };
+  if (world.dailyDraft !== undefined) sandbox.BujoLog = { sticky: { main: { hasDraft: () => world.dailyDraft } } };
   if (!world.noQueue) {
     sandbox.BujoScanq = { queue: { active: () => { if (world.scan === "throws") throw new Error("boom"); return world.scan === true; } } };
   }

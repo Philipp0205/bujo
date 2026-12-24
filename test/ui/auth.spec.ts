@@ -29,7 +29,7 @@ test("first run: sign up, save the recovery code, sign out, sign in again with i
   await page.locator("[data-action=code-saved]").click();
   await expect(page).toHaveURL(`${app.baseUrl}/`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("daily-add-input")).toBeVisible();
+  await expect(page.getByTestId("sticky-input")).toBeVisible();
 
   // Sign out from settings.
   await page.goto(`${app.baseUrl}/settings`);

@@ -31,9 +31,10 @@ test.afterEach(async ({ page }) => {
   for (const entry of (await response.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
 
-const rows = (page: Page) => page.getByTestId("inbox-row");
+const rows = (page: Page) => page.getByTestId("sticky-line");
 const rowOf = (page: Page, title: string) => rows(page).filter({ hasText: title });
-const pendingMarks = (page: Page) => page.getByTestId("inbox-pending");
+const texts = (page: Page) => rows(page).getByTestId("sticky-text");
+const pendingMarks = (page: Page) => page.getByTestId("sticky-pending");
 const QUEUE_KEY = "bujo-inbox-queue";
 
 /** The titles the server holds, so a duplicate shows up as a second one. */
@@ -45,36 +46,33 @@ async function serverTitles(page: Page): Promise<string[]> {
 /** The lines waiting in the offline queue of the page. */
 const queued = (page: Page): Promise<number> => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]").length, QUEUE_KEY);
 
-/** Opens the Inbox online, so its scripts are in the page before the connection goes (the service worker is blocked in tests). */
-async function openInbox(page: Page): Promise<void> {
-  await page.goto(`${app.baseUrl}/?view=inbox`);
-  await expect(page.getByTestId("inbox-page")).toBeVisible();
-  await expect(page.getByTestId("inbox-sub")).toHaveText("Nothing left to write down");
+/** Opens Today online, so its scripts are in the page before the connection goes (the service worker is blocked in tests). */
+async function openToday(page: Page): Promise<void> {
+  await page.goto(app.baseUrl);
+  await expect(page.getByTestId("sticky-note")).toBeVisible();
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down");
 }
 
 async function typeLine(page: Page, text: string): Promise<void> {
-  await page.getByTestId("inbox-add-input").fill(text);
-  await page.getByTestId("inbox-add").click();
+  await page.getByTestId("sticky-input").fill(text);
+  await page.getByTestId("sticky-add").click();
 }
 
-test("offline, an added line shows at once as pending, counts in the list, and has only Delete", async ({ page }) => {
-  await openInbox(page);
+test("offline, an added line shows at once as pending, counts on the note, and has no written word", async ({ page }) => {
+  await openToday(page);
   await page.context().setOffline(true);
   await typeLine(page, "Brot kaufen");
 
   await expect(rows(page)).toHaveCount(1);
-  await expect(rowOf(page, "Brot kaufen").getByTestId("inbox-pending")).toHaveText("not synced yet");
-  await expect(page.getByTestId("inbox-sub")).toHaveText("1 entry to write down");
-  await expect(page.getByTestId("inbox-add-input")).toHaveValue("");
-  const row = rowOf(page, "Brot kaufen");
-  await expect(row.locator("[data-action=inbox-delete]")).toHaveCount(1);
-  await expect(row.locator("[data-action=inbox-edit]")).toHaveCount(0);
-  await expect(row.locator("[data-action=mark-written]")).toHaveCount(0);
+  await expect(rowOf(page, "Brot kaufen").getByTestId("sticky-pending")).toHaveText("not synced yet");
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down \u00b7 1");
+  await expect(page.getByTestId("sticky-input")).toHaveValue("");
+  await expect(rowOf(page, "Brot kaufen").getByRole("button")).toHaveCount(0);
   expect(await queued(page)).toBe(1);
 });
 
-test("going online sends the queued line once and it becomes a normal row without a second one", async ({ page }) => {
-  await openInbox(page);
+test("going online sends the queued line once and it becomes a normal line without a second one", async ({ page }) => {
+  await openToday(page);
   await page.context().setOffline(true);
   await typeLine(page, "Brot kaufen");
   await expect(pendingMarks(page)).toHaveCount(1);
@@ -82,24 +80,13 @@ test("going online sends the queued line once and it becomes a normal row withou
   await page.context().setOffline(false);
   await expect(pendingMarks(page)).toHaveCount(0);
   await expect(rows(page)).toHaveCount(1);
-  await expect(rowOf(page, "Brot kaufen").locator("[data-action=mark-written]")).toHaveCount(1);
+  await expect(rowOf(page, "Brot kaufen").locator("[data-action=sticky-written]")).toHaveCount(1);
   expect(await serverTitles(page)).toEqual(["Brot kaufen"]);
   expect(await queued(page)).toBe(0);
 });
 
-test("a delete of a pending line drops it from the queue and nothing reaches the server", async ({ page }) => {
-  await openInbox(page);
-  await page.context().setOffline(true);
-  await typeLine(page, "Doch nicht");
-  await rowOf(page, "Doch nicht").locator("[data-action=inbox-delete]").click();
-  await expect(rows(page)).toHaveCount(0);
-  expect(await queued(page)).toBe(0);
-  await page.context().setOffline(false);
-  expect(await serverTitles(page)).toEqual([]);
-});
-
 test("a request whose answer is lost is retried with the same id: the server holds one entry", async ({ page }) => {
-  await openInbox(page);
+  await openToday(page);
   let lost = 0;
   await page.route("**/api/entries", async (route) => {
     if (route.request().method() !== "POST" || lost > 0) return route.continue();
@@ -116,7 +103,7 @@ test("a request whose answer is lost is retried with the same id: the server hol
 });
 
 test("a reload in the middle of a send never adds the line twice", async ({ page }) => {
-  await openInbox(page);
+  await openToday(page);
   await page.context().setOffline(true);
   await typeLine(page, "Mitten im Senden");
   await expect(pendingMarks(page)).toHaveCount(1);
@@ -141,10 +128,10 @@ test("a reload in the middle of a send never adds the line twice", async ({ page
 });
 
 test("a failing server (500) queues the line, and it is sent when the server answers again", async ({ page }) => {
-  await openInbox(page);
+  await openToday(page);
   await page.route("**/api/entries", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, json: { error: "boom" } }) : route.continue()));
   await typeLine(page, "Server krank");
-  await expect(rowOf(page, "Server krank").getByTestId("inbox-pending")).toBeVisible();
+  await expect(rowOf(page, "Server krank").getByTestId("sticky-pending")).toBeVisible();
   expect(await queued(page)).toBe(1);
 
   await page.unroute("**/api/entries");
@@ -154,8 +141,8 @@ test("a failing server (500) queues the line, and it is sent when the server ans
   expect(await serverTitles(page)).toEqual(["Server krank"]);
 });
 
-test("reopening the Inbox sends what waits", async ({ page }) => {
-  await openInbox(page);
+test("reopening Today sends what waits", async ({ page }) => {
+  await openToday(page);
   await page.route("**/api/entries", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 503, json: { error: "down" } }) : route.continue()));
   await typeLine(page, "Beim Öffnen");
   await expect(pendingMarks(page)).toHaveCount(1);
@@ -168,27 +155,27 @@ test("reopening the Inbox sends what waits", async ({ page }) => {
 });
 
 test("lines wait and send in the order they were added", async ({ page }) => {
-  await openInbox(page);
+  await openToday(page);
   await page.context().setOffline(true);
   await typeLine(page, "Erste");
   await expect(rows(page)).toHaveCount(1);
   await typeLine(page, "Zweite");
-  await expect(rows(page).locator(".paper-title")).toHaveText(["Erste", "Zweite"]);
+  await expect(texts(page)).toHaveText(["Erste", "Zweite"]);
   await page.context().setOffline(false);
   await expect(pendingMarks(page)).toHaveCount(0);
-  await expect(rows(page).locator(".paper-title")).toHaveText(["Erste", "Zweite"]);
+  await expect(texts(page)).toHaveText(["Erste", "Zweite"]);
   expect(await serverTitles(page)).toEqual(["Erste", "Zweite"]);
 });
 
 test("Copy all includes a pending line next to a synced one", async ({ page }) => {
   const seeded = await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Schon da" } });
   expect(seeded.status()).toBe(201);
-  await page.goto(`${app.baseUrl}/?view=inbox`);
+  await page.goto(app.baseUrl);
   await expect(rows(page)).toHaveCount(1);
   await page.context().setOffline(true);
   await typeLine(page, "Nur offline");
   await expect(rows(page)).toHaveCount(2);
-  await expect(page.getByTestId("inbox-sub")).toHaveText("2 entries to write down");
+  await expect(page.getByTestId("sticky-title")).toHaveText("to write down \u00b7 2");
 
   await page.getByTestId("copy-all").click();
   expect(await page.evaluate(() => window.__copied)).toEqual(["\u2022 Schon da\n\u2022 Nur offline"]);
@@ -196,11 +183,11 @@ test("Copy all includes a pending line next to a synced one", async ({ page }) =
 });
 
 test("a refusal (400) is not queued: the line stays in the field and the failure is said", async ({ page }) => {
-  await openInbox(page);
+  await openToday(page);
   await page.route("**/api/entries", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 400, json: { error: "title is too long" } }) : route.continue()));
   await typeLine(page, "Zu lang");
   await expect(page.getByTestId("copy-failed-toast")).toHaveText("Could not add it. Try again.");
-  await expect(page.getByTestId("inbox-add-input")).toHaveValue("Zu lang");
+  await expect(page.getByTestId("sticky-input")).toHaveValue("Zu lang");
   await expect(rows(page)).toHaveCount(0);
   expect(await queued(page)).toBe(0);
 });
