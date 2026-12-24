@@ -96,7 +96,7 @@ test("the /?scan=1 link still opens the scan screen on the Journal, drops the qu
 
 test("a programmatic router.scan() from the Open tab opens the scan screen over it and stays there", async ({ page }) => {
   await page.goto(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
   await page.evaluate(() => (window as unknown as { BujoNav: { router: { scan(): void } } }).BujoNav.router.scan());
   await expect(page.getByTestId("scan-screen")).toBeVisible();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);

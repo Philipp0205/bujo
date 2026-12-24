@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-24-migrate",
+    "date": "2026-12-24",
+    "title": "Migrate by tapping the bullets",
+    "bullets": [
+      "The Migrate tab shows your open items as bullets: tap one to plan x, > or <, and tap again to clear it.",
+      "All open to > plans everything left for tomorrow, and a Write down list shows what to copy to which page."
+    ]
+  },
+  {
     "id": "2026-12-24-scan-review",
     "date": "2026-12-24",
     "title": "Scan review shows where it goes",
