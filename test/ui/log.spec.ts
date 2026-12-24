@@ -52,7 +52,7 @@ test("an empty log shows today, two primary tabs, scan and settings, and no erro
   await expect(page.locator("[data-action=scan]")).toHaveCount(0);
   await expect(page.locator("#log").getByTestId("open-settings")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Main" });
-  await expect(tabs.locator(".ak-tab")).toHaveText(["Tageslog", "Heft"]);
+  await expect(tabs.locator(".ak-tab")).toHaveText(["Index", "Today", "Scan", "Migrate"]);
   await expect(page.getByTestId("scan-page")).toBeEnabled();
   await expect(tabs.locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("scan-page")).not.toHaveAttribute("aria-current", "page");

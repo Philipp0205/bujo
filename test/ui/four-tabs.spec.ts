@@ -18,9 +18,9 @@ test.afterEach(async ({ page }) => {
 
 const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-test("the tab bar has only Tageslog and Heft", async ({ page }) => {
+test("the tab bar has Index, Today, Scan and Migrate", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await expect(bar(page).locator(".ak-tab")).toHaveText(["Tageslog", "Heft"]);
+  await expect(bar(page).locator(".ak-tab")).toHaveText(["Index", "Today", "Scan", "Migrate"]);
   await expect(bar(page).locator("[data-tab=journal]")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("scan-page")).toBeVisible();
 });
@@ -56,7 +56,7 @@ test("the Inbox keeps edit, delete, Written down and Copy all", async ({ page })
 
 test("the tabs switch in place and each tab has a Settings link", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await page.getByRole("link", { name: "Open tasks" }).click();
+  await bar(page).getByRole("button", { name: "Migrate" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
   await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
   await expect(page.getByTestId("open-settings").locator("visible=true")).toHaveCount(1);

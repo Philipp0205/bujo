@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 test("daily capture is inline and digital actions require an explicit choice", async ({ page }) => {
   await page.goto(app.baseUrl);
   const bar = page.getByRole("navigation", { name: "Main" });
-  await expect(bar.locator(".ak-tab")).toHaveText(["Tageslog", "Heft"]);
+  await expect(bar.locator(".ak-tab")).toHaveText(["Index", "Today", "Scan", "Migrate"]);
   await expect(page.getByTestId("page-date")).toBeVisible();
   await page.getByTestId("daily-add-input").fill("Synthetic task");
   await page.getByTestId("daily-add").click();
@@ -39,7 +39,7 @@ test("daily capture is inline and digital actions require an explicit choice", a
   expect(entries.entries.find((entry: { title: string }) => entry.title === "Edited task").onPaper).toBe(true);
 });
 
-test("Heft opens the active notebook's numbered grid and existing views remain reachable", async ({ page }) => {
+test("Index opens the active notebook's numbered grid and existing views remain reachable", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Synthetic collection", paperPage: 5 } });
   await page.goto(app.baseUrl);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
@@ -50,7 +50,7 @@ test("Heft opens the active notebook's numbered grid and existing views remain r
   await expect(page.getByRole("list", { name: "Page types" }).getByRole("listitem")).toHaveText(["Daily", "Monthly", "Future", "Collection"]);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
   await expect(page.getByTestId("daily-add-input")).toBeVisible();
-  await page.getByRole("link", { name: "Open tasks" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Migrate" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
   await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
 });

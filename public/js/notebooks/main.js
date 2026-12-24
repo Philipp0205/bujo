@@ -20,6 +20,7 @@
   var handlers = null;
   var booted = false;
   var gridRequest = 0;
+  var wantGrid = false;
   var LAYER = 'notebook';
   var SUB_LAYER = 'notebook-index';
 
@@ -195,6 +196,7 @@
   /** Draws the notebook itself again, from the top, after the index subpage went. */
   function showNotebook() {
     state.sub = null;
+    wantGrid = false;
     draw();
     window.scrollTo(0, 0);
   }
@@ -262,6 +264,7 @@
   /** Opens the active notebook's grid directly, retaining the notebook list as a secondary view. */
   function showGrid() {
     var request = ++gridRequest;
+    wantGrid = true;
     release();
     state.mode = 'list';
     state.status = 'loading';
@@ -274,9 +277,15 @@
     }, failedList);
   }
 
+  /** True while the page number grid is what the screen shows or is about to show (still loading): Back uses it to restore the grid. */
+  function onGrid() {
+    return wantGrid;
+  }
+
   /** The notebooks list, the cached list at once on the first show, then read quietly. */
   function showList() {
     gridRequest += 1;
+    wantGrid = false;
     release();
     state.mode = 'list';
     state.id = null;
@@ -305,5 +314,5 @@
     window.addEventListener('online', onOnline);
   }
 
-  N.screen = { init: init, show: show, showGrid: showGrid, draw: draw, refreshDetail: refreshDetail, leave: function () { gridRequest += 1; release(); } };
+  N.screen = { init: init, show: show, showGrid: showGrid, onGrid: onGrid, draw: draw, refreshDetail: refreshDetail, leave: function () { gridRequest += 1; release(); } };
 })();

@@ -126,7 +126,6 @@
     };
     parts.nodes = [
       h('div', { class: 'paper-head' }, h('h1', { 'data-testid': 'inbox-title' }, L.copy.inbox.heading), BujoNav.tabs.settingsLink()),
-      L.capture.navigation(),
       h('div', { class: 'paper-page', 'data-testid': 'inbox-page' }, parts.sub, parts.add.node, parts.slot, h('div', { class: 'inbox-foot' }, parts.copy))
     ];
     return parts;

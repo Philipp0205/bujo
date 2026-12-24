@@ -22,10 +22,8 @@
       remove: 'Delete',
       confirmDelete: 'Delete this digital entry?',
       written: 'Written down',
-      scan: 'Scan page',
       more: 'More views',
       inbox: 'Inbox',
-      open: 'Open tasks',
       failed: 'Could not save this entry. Try again.'
     },
     today: 'Today',

@@ -72,5 +72,5 @@
     onOpenCollection: openCollection, onOpenPage: openPage, onOpenPageList: openPageList, leaveSub: leaveSub, suspended: suspended,
     switcher: function () { return J.main.switcher('notebook'); }
   });
-  J.notebook = { show: show, showGrid: function () { L.collections.page.close(); pageList.close(); return BujoNotebooks.screen.showGrid(); }, leave: leave, openCollection: openCollection };
+  J.notebook = { show: show, showGrid: function () { L.collections.page.close(); pageList.close(); return BujoNotebooks.screen.showGrid(); }, leave: leave, onGrid: BujoNotebooks.screen.onGrid, openCollection: openCollection };
 })();

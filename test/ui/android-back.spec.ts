@@ -15,7 +15,7 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 test("Back from a tab returns to the tab before it, without a page load", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await page.getByRole("link", { name: "Open tasks" }).click();
+  await tabs(page).getByRole("button", { name: "Migrate" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
   await tabs(page).locator("[data-tab=journal]").click();
   await expect(page).toHaveURL(`${app.baseUrl}/journal`);

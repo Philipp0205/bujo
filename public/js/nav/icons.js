@@ -1,5 +1,5 @@
 /*
- * The four tab icons (Inbox, Open, Journal and the camera of Scan) as inline SVG nodes, drawn with the same fine pen line as the paper glyphs.
+ * The four tab icons (Index, Today, Migrate and the camera of Scan) as inline SVG nodes, drawn with the same fine pen line as the paper glyphs.
  * The kit adds ak-tab-icon.
  */
 (function () {
@@ -10,30 +10,23 @@
 
   /** The parts of each icon: [element, attributes]. Strokes use the text colour, so the tab colour decides the ink. */
   var PARTS = {
-    inbox: [
-      ['path', { d: 'M4.5 13.5l2.2-7.2A1.5 1.5 0 0 1 8.1 5.25h7.8a1.5 1.5 0 0 1 1.4 1.05l2.2 7.2' }],
-      ['path', { d: 'M4.5 13.5v4.25a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V13.5h-4.2a2.4 2.4 0 0 1-2.3 1.75h-2a2.4 2.4 0 0 1-2.3-1.75z' }]
-    ],
-    open: [
-      ['circle', { cx: 5.5, cy: 7, r: 1.2, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 5.5, cy: 12, r: 1.2, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 5.5, cy: 17, r: 1.2, fill: 'currentColor', stroke: 'none' }],
-      ['path', { d: 'M10 7h9M10 12h9M10 17h9' }]
-    ],
     scan: [
-      ['rect', { x: 3.25, y: 7.75, width: 17.5, height: 12, rx: 3.25 }],
-      ['circle', { cx: 12, cy: 13.75, r: 3.35 }],
-      ['path', { d: 'M9 7.75V6.4c0-.5.4-.9.9-.9h4.2c.5 0 .9.4.9.9v1.35' }]
+      ['rect', { x: 3.25, y: 7.75, width: 17.5, height: 12, rx: 3.25, 'stroke-width': 1.4 }],
+      ['circle', { cx: 12, cy: 13.75, r: 3.35, 'stroke-width': 1.4 }],
+      ['path', { d: 'M9 7.75V6.4c0-.5.4-.9.9-.9h4.2c.5 0 .9.4.9.9v1.35', 'stroke-width': 1.4 }]
     ],
     heft: [
-      ['path', { d: 'M7 3.75h10.25A1.25 1.25 0 0 1 18.5 5v14a1.25 1.25 0 0 1-1.25 1.25H7A1.75 1.75 0 0 1 5.25 18.5v-13A1.75 1.75 0 0 1 7 3.75z' }],
-      ['path', { d: 'M5.25 18.5A1.75 1.75 0 0 1 7 16.75h11.5M9 8h6M9 11.5h4' }]
+      ['path', { d: 'M5 4.5h14v15H5z' }],
+      ['path', { d: 'M8.5 9h7M8.5 12h7M8.5 15h4', 'stroke-width': 1.4 }],
+      ['path', { d: 'M15 4.5v5l1.5-1.2L18 9.5v-5', 'stroke-width': 1.2, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }]
     ],
     journal: [
-      ['circle', { cx: 5.5, cy: 7, r: 1.2, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 5.5, cy: 12, r: 1.2, fill: 'currentColor', stroke: 'none' }],
-      ['circle', { cx: 5.5, cy: 17, r: 1.2, fill: 'currentColor', stroke: 'none' }],
-      ['path', { d: 'M10 7h9M10 12h9M10 17h9' }]
+      ['path', { d: 'M6 4.5h12v15H6z' }],
+      ['path', { d: 'M14 4.5v6l1.6-1.3 1.6 1.3v-6', fill: 'currentColor', stroke: 'none' }]
+    ],
+    open: [
+      ['path', { d: 'M4 12h13M13 7.5l4.5 4.5-4.5 4.5' }],
+      ['path', { d: 'M20 5v14' }]
     ]
   };
 

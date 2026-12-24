@@ -1,15 +1,16 @@
 /*
- * The bottom tab bar (AppKit.tabbar): Inbox, Open, the raised Scan button in the middle, Journal. The kit does no routing: a tap goes to
- * BujoNav.router, which shows the tab in this document. Scan is an action, not a page: it never becomes the active tab.
- * The bar is mounted once and mark() moves the active tab after that. Also the Settings link every tab shows in its header.
- * Needs ak-tabbar.js, nav/copy.js and nav/icons.js.
+ * The notebook bottom bar (AppKit.tabbar): Index, Today, the round Scan button in the middle, Migrate. The kit does no routing: a tap goes to
+ * BujoNav.router, which shows the place in this document. Scan is an action, not a page: it never becomes the active item.
+ * Tab ids: heft = Index (the notebook grid), journal = Today (the daily page), scan, open = Migrate (the open list for now).
+ * The bar is mounted once and mark() moves the active item after that; mark('') leaves none active (the Inbox).
+ * Also the Settings link every tab shows in its header. Needs ak-tabbar.js, nav/copy.js and nav/icons.js.
  */
 (function () {
   'use strict';
 
   var N = window.BujoNav = window.BujoNav || {};
 
-  var ORDER = ['journal', 'heft'];
+  var ORDER = ['heft', 'journal', 'scan', 'open'];
   var PATHS = { inbox: '/?view=inbox', open: '/open', journal: '/journal' };
   var bar = null;
 
@@ -20,13 +21,16 @@
 
   /** A tap on a tab: Scan is an action (it opens the camera, no route), any other tab is shown by the router. */
   function select(id) {
-    if (id === 'heft') N.router.go('journal', { heft: true });
+    if (id === 'scan') N.router.scan();
+    else if (id === 'heft') N.router.go('journal', { heft: true });
+    else if (id === 'open') N.router.go('open');
     else N.router.go('journal', { daily: true });
   }
 
   /** Adds the bar to the page with this tab marked active. Returns the kit's bar. */
   function mount(active) {
     bar = AppKit.tabbar({ tabs: tabs(), active: active, label: N.copy.barLabel, onSelect: select });
+    bar.el.querySelector('[data-tab=scan]').setAttribute('data-testid', 'scan-page');
     document.body.appendChild(bar.el);
     document.documentElement.classList.add('has-tabbar');
     return bar;
