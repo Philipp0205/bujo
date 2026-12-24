@@ -31,9 +31,10 @@ test("the Notebook pane keeps its last notebooks list and says it is offline", a
   await gotoNotes(page, app.baseUrl);
   await expect(page.getByTestId("notebook-list")).toBeVisible();
   await page.context().setOffline(true);
-  await page.getByTestId("view-daily").locator("visible=true").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=journal]").click();
   await expect(page.getByTestId("offline-hint")).toBeVisible();
-  await page.getByTestId("view-notebook").locator("visible=true").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
+  await page.getByTestId("index-notebook").click();
   const notes = page.getByRole("main", { name: "Notebook" });
   await expect(notes.getByTestId("notebook-list")).toBeVisible();
   await expect(notes.getByTestId("offline-hint")).toBeVisible();

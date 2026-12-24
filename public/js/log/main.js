@@ -3,7 +3,7 @@
  * The state lives here and nowhere else. The log is read-only: the paper is where entries change, and a scan with its review is how the app
  * learns of it. The scan flow (the Scan button, ?scan=1) and the review of a finished scan (the scan indicator, ?review=) start from here,
  * whichever tab is on screen. The log is a notebook with three views (Future, Month, Daily, js/log/horizon), one pane of the Journal tab
- * (js/journal), which owns the switcher row and the other panes (Notebook, Search).
+ * (js/journal), which owns the other pane (the Notebook, with the index). There is no switcher row: the other views are opened from the index.
  * Daily is a page per day (js/log/pages), turned by swipe, arrows, the date picker or a ?day= link; state.page is the day on screen,
  * or null to follow today. Month shows one month (state.month, null follows this month) and Future the next six months. Month and
  * Future read one span of days, Daily its window around today, so a switch reads again (state.loadedKey says which read is held).
@@ -291,11 +291,6 @@
 
   var nav = { turn: turnBy, pick: openPicker, home: turnHome };
 
-  /** The view switcher row of the Journal: the host shows the pane that is picked. */
-  function switcher() {
-    return L.horizon.switcher.build({ view: state.view, onPick: function (view) { BujoJournal.main.pick(view); } });
-  }
-
   /** The page of the notebook on screen: a day, a month or the six months, with the leaf that slides in after a turn. */
   function pageNode(turn) {
     if (state.view !== 'daily') return horizonNode(turn);
@@ -305,7 +300,7 @@
       date: shown.date, ready: ready, isToday: shown.date === state.today, number: ready ? L.pages.model.numberOf(shown.days, shown.date) : 0,
       notebookNumber: ready ? L.pages.number.forDay(shown.date) : 0,
       around: ready ? L.pages.model.neighbours(shown.days, shown.date) : { prev: null, next: null },
-      turn: turn, body: body(shown.date), nav: nav, view: 'daily', switcher: switcher()
+      turn: turn, body: body(shown.date), nav: nav, view: 'daily'
     });
   }
 
@@ -329,7 +324,7 @@
   function horizonNode(turn) {
     var around = horizonAround(state.status === 'ready');
     var ctx = {
-      ready: state.status === 'ready', turn: turn, body: body(null), nav: nav, view: state.view, switcher: switcher(),
+      ready: state.status === 'ready', turn: turn, body: body(null), nav: nav, view: state.view,
       around: around, number: 0
     };
     var month = shownMonth();
@@ -449,7 +444,7 @@
     return BujoNav.data.load(source.key, source.fetch, { stale: stale, fresh: fresh, fail: failed }).then(done);
   }
 
-  /** The switcher: shows another view. The entries on screen belong to the view's own read, so a view whose read is not the one held starts loading. */
+  /** Shows another view (a place opened from the index, a nudge). The entries on screen belong to the view's own read, so a view whose read is not the one held starts loading. */
   function switchView(view) {
     if (view === state.view) return;
     state.view = view;
@@ -458,6 +453,14 @@
     if (state.loadedKey !== sourceOf(view).key) state.status = 'loading';
     render();
     if (state.status === 'loading') load(false, 'first');
+  }
+
+  /** The Today tab: the daily page of today, whichever view or day was on screen, so the ribbon and the sticky note are there. */
+  function showToday() {
+    var onToday = state.view === 'daily' && state.page === null;
+    setPage(state.today);
+    if (state.view !== 'daily') switchView('daily');
+    else if (!onToday) render();
   }
 
   /** Reads the log again with the loading note, then the sticky note (the log's own read goes first). */
@@ -559,5 +562,5 @@
   }
 
   watchConnection();
-  L.main = { show: show, arm: arm, scan: scanFor, review: reviewScan, openPlace: openPlace, switchView: switchView, view: function () { return state.view; } };
+  L.main = { show: show, arm: arm, scan: scanFor, review: reviewScan, openPlace: openPlace, switchView: switchView, showToday: showToday };
 })();

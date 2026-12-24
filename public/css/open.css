@@ -1,5 +1,5 @@
 /*
- * bujo Open tab and Journal search: the quiet count line, the place words at the right of a row and the search rows. Everything is ink on paper, in the paper tokens. Loaded after paper-todo.css.
+ * bujo Open tab: the quiet count line and the place words at the right of a row. Everything is ink on paper, in the paper tokens. Loaded after paper-todo.css.
  */
 
 /* The count line under a title, in the text column. */
@@ -43,36 +43,3 @@
 }
 .open-end .open-action { color: var(--paper-muted); margin-left: 0; }
 html.ak-base .open-action:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -4px; }
-
-/* The search field sits in the text column like the Inbox add field. */
-.search-input { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 0 8px 0 var(--text-col); }
-.search-slot { padding-top: 4px; }
-
-/* A search result is a plain row that can be tapped: bullet, text, and where it stands at the right. */
-.search-row {
-  appearance: none;
-  -webkit-appearance: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: 6px 0 6px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--paper-ink);
-  font: var(--text-weight) 17px/24px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-}
-.search-row .paper-sym { flex: none; margin-left: 0; }
-.search-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.search-where {
-  flex: none;
-  color: var(--paper-muted);
-  font: italic var(--text-weight) 14px/24px var(--font-text);
-  white-space: nowrap;
-}
-html.ak-base .search-row:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }

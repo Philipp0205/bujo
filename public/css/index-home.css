@@ -1,0 +1,177 @@
+/*
+ * bujo index home: the front page of the notebook. It sits in the notebook frame (page edges, cover, dot grid) and holds the head (notebook
+ * name, italic Index title, Settings), the search field and three sections of pages, each row a name, an open count, a page number and a small
+ * photo (or a dashed frame while the page has none). Also the search result rows. Paper tokens only, no kit accent. Loaded after index.css.
+ */
+
+/* The frame variables of the log sheet, for the notebook pane too. */
+#notes.paper {
+  --frame-cover: 6px;
+  --frame-edges: 7px;
+  --frame-inset: calc(var(--frame-cover) + var(--frame-edges));
+}
+
+/* The page is as tall as the screen at least, so its number sits in the bottom corner (above the bar: the tab bar rule keeps the foot clear). */
+.paper-page.index-home {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--ak-safe-top, 0px));
+  padding-left: 35px;
+  padding-right: 33px;
+}
+
+/* ----- The head ----- */
+
+.index-head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding-top: 30px; }
+.index-titles { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.index-notebook {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-muted);
+  font: 600 22px/24px var(--font-hand);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.index-titles h1 {
+  margin: 0;
+  padding: 0;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 36px/44px var(--font-text);
+  font-variation-settings: "opsz" 36, "wght" var(--text-weight);
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  text-shadow: var(--paper-glow);
+}
+/* The Settings link at the top right, in the same quiet ink as on the other heads. */
+.index-head .paper-settings {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0 12px;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 16px/24px var(--font-text);
+  text-decoration: underline;
+  text-decoration-thickness: 0.75px;
+  text-underline-offset: 3px;
+  text-shadow: var(--paper-glow);
+  white-space: nowrap;
+}
+html.ak-base .index-notebook:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
+
+/* ----- The search field ----- */
+
+.index-search {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  margin: 26px 0 4px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 30%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: italic var(--text-weight) 17px/30px var(--font-text);
+}
+.index-search::placeholder { color: var(--paper-muted); opacity: 1; }
+.index-search::-webkit-search-cancel-button { display: none; }
+html.ak-base .index-search:focus-visible,
+.index-search:focus-visible { outline: none; border-bottom-color: var(--paper-ink); }
+
+/* ----- The sections ----- */
+
+.index-section { margin: 0; }
+.index-heading { margin: 18px 0 8px; padding: 0; font: 600 27px/32px var(--font-hand); color: var(--paper-ink); text-shadow: var(--paper-glow); }
+.index-home-list { margin: 0; padding: 0; list-style: none; }
+.index-home-item { margin: 0; padding: 0; }
+
+.index-home-row {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted color-mix(in srgb, var(--paper-ink) 30%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: var(--text-weight) 18px/24px var(--font-text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html.ak-base .index-home-row:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
+.index-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-shadow: var(--paper-glow); }
+.index-home-row[data-today="1"] .index-name { font-style: italic; }
+.index-today { margin-left: 8px; color: var(--paper-today); font: 400 19px/24px var(--font-hand); font-style: normal; }
+.index-open { flex: none; margin-right: 10px; color: var(--paper-today); font: 400 18px/24px var(--font-hand); white-space: nowrap; }
+.index-folio { flex: none; min-width: 3.2em; margin-right: 10px; color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); text-align: right; white-space: nowrap; }
+.index-new { margin: 8px 0 0; }
+
+/* The photo of a page: a small page-shaped thumbnail, or a dashed frame while there is none. */
+.index-thumb {
+  flex: none;
+  box-sizing: border-box;
+  display: block;
+  width: 24px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  background: var(--sheet-bg);
+}
+.index-thumb.none { border-style: dashed; opacity: 0.5; }
+.index-thumb-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ----- The search results ----- */
+
+.search-slot { padding-top: 4px; }
+
+/* A search result is a plain row that can be tapped: bullet, text, where it stands and its page. */
+.search-row {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px dotted color-mix(in srgb, var(--paper-ink) 30%, transparent);
+  background: transparent;
+  color: var(--paper-ink);
+  font: var(--text-weight) 17px/24px var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+.search-row .paper-sym { flex: none; margin-left: 0; }
+.search-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.search-where,
+.search-page {
+  flex: none;
+  color: var(--paper-muted);
+  font: italic var(--text-weight) 14px/24px var(--font-text);
+  white-space: nowrap;
+}
+.search-page { min-width: 3em; text-align: right; }
+html.ak-base .search-row:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }

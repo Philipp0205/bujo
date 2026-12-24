@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pinClock, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, showView, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -27,10 +27,10 @@ test("a cold start on / focuses the sticky note input and marks Today", async ({
   await expect(current(page)).toHaveCount(1);
 });
 
-test("Index opens the notebook grid and is the only active item", async ({ page }) => {
+test("Index opens the front page of the notebook and is the only active item", async ({ page }) => {
   await page.goto(app.baseUrl);
   await item(page, "Index").click();
-  await expect(page.getByTestId("index-grid")).toBeVisible();
+  await expect(page.getByTestId("index-home")).toBeVisible();
   await expect(current(page)).toHaveText("Index");
   await expect(current(page)).toHaveCount(1);
 });
@@ -60,19 +60,18 @@ test("the old top link row is gone and there is no Inbox link on Today", async (
   await expect(current(page)).toHaveText("Today");
 });
 
-test("the switcher views still work and the bar never has two active items", async ({ page }) => {
+test("the log views open from the Index and Today, and the bar never has two active items", async ({ page }) => {
   await page.goto(app.baseUrl);
-  const pick = (view: string) => page.getByTestId(`view-${view}`).locator("visible=true").click();
-  await page.getByTestId("view-switcher").locator("visible=true").waitFor();
-  await pick("notebook");
+  await item(page, "Index").click();
   await expect(current(page)).toHaveText("Index");
-  await pick("month");
+  await showView(page, "month");
   await expect(current(page)).toHaveText("Today");
-  await pick("future");
+  await showView(page, "future");
   await expect(current(page)).toHaveText("Today");
   await expect(current(page)).toHaveCount(1);
-  await pick("search");
-  await expect(current(page)).toHaveText("Today");
+  await item(page, "Index").click();
+  await page.getByTestId("search-input").fill("zzz");
+  await expect(current(page)).toHaveText("Index");
 });
 
 test("Back returns to the place before and the mark follows", async ({ page }) => {
@@ -82,7 +81,7 @@ test("Back returns to the place before and the mark follows", async ({ page }) =
   await expect(current(page)).toHaveText("Migrate");
   await page.goBack();
   await expect(current(page)).toHaveText("Index");
-  await expect(page.getByTestId("index-grid")).toBeVisible();
+  await expect(page.getByTestId("index-home")).toBeVisible();
   await item(page, "Migrate").click();
   await expect(current(page)).toHaveText("Migrate");
   await item(page, "Today").click();
@@ -91,24 +90,25 @@ test("Back returns to the place before and the mark follows", async ({ page }) =
   await expect(current(page)).toHaveText("Migrate");
 });
 
-test("Back after leaving the grid for the notebook does not bring the grid back", async ({ page }) => {
+test("Back after leaving the index for a notebook does not bring the index back", async ({ page }) => {
   await page.goto(app.baseUrl);
   await item(page, "Index").click();
-  await expect(page.getByTestId("index-grid")).toBeVisible();
-  await page.locator("[data-action=index-back]").click();
+  await page.getByTestId("index-notebook").click();
+  await page.getByTestId("notebook-row").first().click();
   await expect(page.getByTestId("notebook-title")).toBeVisible();
   await item(page, "Migrate").click();
   await page.goBack();
-  await expect(page.getByTestId("index-grid")).not.toBeVisible();
+  await expect(page.getByTestId("index-home")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start new notebook" })).toBeVisible();
 });
 
-test("Back from Migrate restores the Notebook switcher view, the notebooks list", async ({ page }) => {
+test("Back from Migrate restores the notebooks list when it was the list that was left", async ({ page }) => {
   await page.goto(app.baseUrl);
-  await page.getByTestId("view-notebook").locator("visible=true").click();
+  await item(page, "Index").click();
+  await page.getByTestId("index-notebook").click();
   await expect(page.getByRole("button", { name: "Start new notebook" })).toBeVisible();
   await item(page, "Migrate").click();
   await page.goBack();
-  await expect(page.getByTestId("index-grid")).not.toBeVisible();
+  await expect(page.getByTestId("index-home")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start new notebook" })).toBeVisible();
 });

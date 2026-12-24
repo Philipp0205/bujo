@@ -39,7 +39,7 @@
     });
   }
 
-  /** The entries and free notes whose title or text holds the query, newest first (the Journal search). */
+  /** The entries and free notes whose title or text holds the query, newest first, each with its notebook page number (the Index search). */
   function search(text) {
     return call('GET', '/api/search?q=' + encodeURIComponent(text)).then(function (body) {
       return body.results;
@@ -79,6 +79,11 @@
     return call('GET', '/api/index').then(function (body) {
       return body.pages;
     });
+  }
+
+  /** The index page of the active notebook in one read: { notebook, future, months, days, collections } (see GET /api/index/home). */
+  function indexHome(today) {
+    return call('GET', '/api/index/home?today=' + encodeURIComponent(today));
   }
 
   /** Every physical notebook, the active one first: [{ id, name, pageCount, startedOn, endedOn, active }]. */
@@ -204,5 +209,5 @@
     return '/api/page-photos/' + encodeURIComponent(id);
   }
 
-  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, listOpen: listOpen, search: search, markWritten: markWritten, unmarkWritten: unmarkWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
+  L.api = { uploadPagePhoto: uploadPagePhoto, pagePhotoUrl: pagePhotoUrl, list: list, listWithTraces: listWithTraces, listNotOnPaper: listNotOnPaper, listOpen: listOpen, search: search, markWritten: markWritten, unmarkWritten: unmarkWritten, listNotes: listNotes, listCollections: listCollections, listIndex: listIndex, indexHome: indexHome, listNotebooks: listNotebooks, getNotebook: getNotebook, startNotebook: startNotebook, createCollection: createCollection, renameCollection: renameCollection, setCollectionPage: setCollectionPage, setCollectionNotebook: setCollectionNotebook, addCollectionPage: addCollectionPage, setCollectionPageNumber: setCollectionPageNumber, deleteCollection: deleteCollection, listCollection: listCollection, create: create, update: update, remove: remove, retrySync: retrySync, uploadPhoto: uploadPhoto, photoUrl: photoUrl };
 })();

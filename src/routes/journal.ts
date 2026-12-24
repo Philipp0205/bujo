@@ -1,5 +1,6 @@
 import { HttpError, sendJson } from "../app-kit/http.ts";
 import { addDays } from "../log/date-token.ts";
+import { numberLookup } from "../log/page-index.ts";
 import { createEntryStore } from "../log/store.ts";
 import { isValidDate } from "../log/validation.ts";
 import { isRead, requireSession, type RouteContext } from "./context.ts";
@@ -13,7 +14,7 @@ const QUERY_MAX = 100;
 /**
  * The read-only routes of the Open and Journal tabs. Browser sessions only. (Closing an open item by hand is PATCH /api/entries/:id with type dropped, see public/js/open/actions.js.)
  *   GET /api/open?today=<day>  { entries }: every open task of the daily log dated up to that day, of any age (the inbox's tasks included, told apart by onPaper false), oldest day first. A missing or bad day is a 400.
- *   GET /api/search?q=<text>   { results }: entries and free notes whose title or note body holds the text, ignoring case (umlauts too), newest day first, at most 50. Each is an entry as the entry routes answer it (date, horizon, page, collectionId, type, title, body). A blank text finds nothing.
+ *   GET /api/search?q=<text>   { results }: entries and free notes whose title or note body holds the text, ignoring case (umlauts too), newest day first, at most 50. Each is an entry as the entry routes answer it (date, horizon, page, collectionId, type, title, body) plus number: the notebook page number it is written on, or null (a free note, or a page with no number yet). A blank text finds nothing.
  */
 export function handleJournalRoutes(ctx: RouteContext): boolean {
   if (ctx.pathname !== "/api/open" && ctx.pathname !== "/api/search") return false;
@@ -27,6 +28,7 @@ export function handleJournalRoutes(ctx: RouteContext): boolean {
     return true;
   }
   const text = (ctx.url.searchParams.get("q") ?? "").slice(0, QUERY_MAX);
-  sendJson(ctx.res, 200, { results: store.search(userId, text, SEARCH_LIMIT) });
+  const numberOf = numberLookup(ctx.accounts.db, userId);
+  sendJson(ctx.res, 200, { results: store.search(userId, text, SEARCH_LIMIT).map((entry) => ({ ...entry, number: numberOf(entry) })) });
   return true;
 }

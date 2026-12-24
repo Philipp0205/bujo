@@ -39,10 +39,14 @@ test("the sticky note captures a line and digital actions on the page require an
   expect(entries.entries.find((entry: { title: string }) => entry.title === "Edited task").onPaper).toBe(true);
 });
 
-test("Index opens the active notebook's numbered grid and existing views remain reachable", async ({ page }) => {
+test("Index opens the front page of the notebook, the numbered grid stays under the notebook, and existing views remain reachable", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Synthetic collection", paperPage: 5 } });
   await page.goto(app.baseUrl);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
+  await expect(page.getByTestId("index-section-collections").getByTestId("home-row")).toContainText("Synthetic collection");
+  await page.getByTestId("index-notebook").click();
+  await page.getByTestId("notebook-row").first().click();
+  await page.getByTestId("open-index").click();
   await expect(page.getByTestId("index-grid")).toBeVisible();
   await expect(page.getByTestId("index-cell").first()).toHaveAttribute("data-scanned", "0");
   await expect(page.locator('[data-testid="index-cell"][data-number="5"]')).toHaveAttribute("data-scanned", "unknown");

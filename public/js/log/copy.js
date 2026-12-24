@@ -42,8 +42,6 @@
       }
     },
     horizon: {
-      switcherLabel: 'Log view',
-      views: { future: 'Future', month: 'Month', daily: 'Daily', notebook: 'Notebook', search: 'Search' },
       titles: { daily: 'Daily Log', month: 'Monthly Log', future: 'Future Log' },
       futureHeading: 'Next six months',
       thisMonth: 'This month',

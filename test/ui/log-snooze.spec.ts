@@ -24,10 +24,10 @@ const summary = (page: Page) => page.getByTestId("scan-summary");
 const choice = (page: Page) => page.getByTestId("remind-snooze");
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 
-/** Opens the log and waits until its view switcher is there. */
+/** Opens the log and waits until its page head is there. */
 async function openLog(page: Page): Promise<void> {
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("view-daily")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
 }
 
 /** Stores a value for a reminder key (empty string means not dismissed). */
@@ -66,7 +66,7 @@ test("snooze to next month hides the future nudge until the 1st, shows it once, 
   expect(await stored(page, REMIND_FUTURE_SNOOZE_KEY)).toBe("2026-12-01");
 
   await openLog(page);
-  await expect(page.getByTestId("view-daily")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
   await page.waitForTimeout(300);
   await expect(futureNudge(page)).toHaveCount(0);
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pinClock, pinnedDay, pinnedLastDay, pinnedMonth, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { pinClock, pinnedDay, pinnedLastDay, pinnedMonth, showView, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -64,12 +64,11 @@ async function entryOf(page: Page, text: string): Promise<Entry> {
   return (await stored(page)).entries.find((entry) => entry.title === text)!;
 }
 
-const switcher = (page: Page) => page.getByTestId("view-switcher");
-const tab = (page: Page, name: "future" | "month" | "daily") => page.getByTestId(`view-${name}`);
+const head = (page: Page) => page.getByTestId("page-head");
 const live = (page: Page, text: string) => page.locator(".paper-row:not(.paper-trace)", { hasText: text });
 const traceRows = (page: Page) => page.getByTestId("trace-row");
 
-/** Opens the log (or a link into it) and waits until its view switcher is there. */
+/** Opens the log (or a link into it) and waits until its page head is there. */
 async function openLog(page: Page, query = ""): Promise<void> {
   const url = `${app.baseUrl}/journal${query}`;
   for (let attempt = 0; ; attempt++) {
@@ -80,7 +79,7 @@ async function openLog(page: Page, query = ""): Promise<void> {
       if (attempt >= 2 || !String(error).includes("ERR_ABORTED")) throw error;
     }
   }
-  await expect(switcher(page)).toBeVisible();
+  await expect(head(page)).toBeVisible();
 }
 
 /** Turns from the open month's calendar page to its tasks page. */
@@ -106,7 +105,7 @@ test("a task moved to the next monthly log: a month-task there (not a future ite
   expect(now.traces).toMatchObject([{ entryId: id, date: day(0), horizon: "day", kind: "migrated", title: "Weiter in den Monat" }]);
 
   await page.goto(`${app.baseUrl}/journal?view=month&month=${month(1)}`);
-  await expect(switcher(page)).toBeVisible();
+  await expect(head(page)).toBeVisible();
   await toTasks(page);
   const tasks = page.getByTestId("month-tasks").locator(".paper-row:not(.paper-trace)", { hasText: "Weiter in den Monat" });
   await expect(tasks).toHaveCount(1);
@@ -168,7 +167,7 @@ test("a task scheduled to a future month: it stays a task there, the Future view
   const now = await stored(page);
   expect(now.entries.find((entry) => entry.id === id)).toMatchObject({ date: lastDay(4), horizon: "future", type: "task" });
   expect(now.traces).toMatchObject([{ entryId: id, date: day(0), horizon: "day", kind: "scheduled" }]);
-  await tab(page, "future").click();
+  await showView(page, "future");
   await page.getByTestId("future-next").click();
   await expect(page.getByTestId("future-bucket").nth(1).locator(".paper-row:not(.paper-trace)", { hasText: "Später planen" })).toHaveCount(1);
 });

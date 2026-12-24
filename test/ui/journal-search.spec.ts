@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { expect, test } from "@playwright/test";
+import { gotoIndex, gotoNotes, pinClock, pinnedDay, showView, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 
 const app = useBujo();
 
@@ -18,30 +18,23 @@ test.afterEach(async ({ page }) => {
   for (const entry of (await notes.json()).entries as Array<{ id: string }>) await page.request.delete(`${app.baseUrl}/api/entries/${entry.id}`);
 });
 
-/** The switcher word of the pane on screen (the other panes keep a hidden copy of the row). */
-const view = (page: Page, name: string) => page.getByTestId(`view-${name}`).locator("visible=true");
-
-test("the Journal switches between daily, monthly, future, notebook and search inside the tab", async ({ page }) => {
+test("the Journal reaches monthly, future, the notebooks, the search and daily from the Index and Today, inside the tab", async ({ page }) => {
   await page.goto(`${app.baseUrl}/journal`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("view-switcher").locator(".view-tab")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
-  await view(page, "month").click();
+  await showView(page, "month");
   await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
-  await view(page, "future").click();
+  await showView(page, "future");
   await expect(page.getByRole("heading", { name: "Future Log", level: 1 })).toBeVisible();
-  await view(page, "notebook").click();
+  await gotoNotes(page, app.baseUrl);
   await expect(page.getByTestId("notebooks-title")).toBeVisible();
-  await expect(page.getByTestId("notebook-row").first()).toBeVisible();
-  await view(page, "search").click();
-  await expect(page.getByTestId("search-input")).toBeFocused();
-  await view(page, "daily").click();
+  await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
+  await expect(page.getByTestId("search-input")).toBeVisible();
+  await showView(page, "daily");
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(`${app.baseUrl}/journal`);
 });
 
 test("the notebook pane holds the collections, notes and the page index", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/journal`);
-  await view(page, "notebook").click();
+  await gotoNotes(page, app.baseUrl);
   await page.getByTestId("notebook-row").first().click();
   await expect(page.getByTestId("notebook-title")).toBeVisible();
   await expect(page.getByTestId("section-collections")).toBeVisible();
@@ -52,8 +45,7 @@ test("the notebook pane holds the collections, notes and the page index", async 
 test("search finds an entry, ignoring case and umlauts, and opens its day", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(-2), type: "task", title: "Äpfel für Mama kaufen" } });
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(0), type: "task", title: "Brot kaufen" } });
-  await page.goto(`${app.baseUrl}/journal`);
-  await view(page, "search").click();
+  await gotoIndex(page, app.baseUrl);
   await page.getByTestId("search-input").fill("ÄPFEL");
   const results = page.getByTestId("search-result");
   await expect(results).toHaveCount(1);
@@ -68,8 +60,7 @@ test("search finds an entry, ignoring case and umlauts, and opens its day", asyn
 
 test("search finds a note by its text and opens it", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/entries`, { data: { date: pinnedDay(-1), type: "note", title: "Garten", body: "# Garten\n- Tomaten pflanzen" } });
-  await page.goto(`${app.baseUrl}/journal`);
-  await view(page, "search").click();
+  await gotoIndex(page, app.baseUrl);
   await page.getByTestId("search-input").fill("tomaten");
   const result = page.getByTestId("search-result");
   await expect(result).toHaveCount(1);
@@ -79,12 +70,13 @@ test("search finds a note by its text and opens it", async ({ page }) => {
   await expect(page.getByTestId("note-sheet").locator("input, textarea")).toHaveCount(0);
 });
 
-test("search says so when nothing is found and goes back to the hint when emptied", async ({ page }) => {
-  await page.goto(`${app.baseUrl}/journal`);
-  await view(page, "search").click();
-  await expect(page.getByTestId("search-note")).toHaveText("Type to find an entry or a note.");
+test("search says so when nothing is found and shows the index again when emptied", async ({ page }) => {
+  await gotoIndex(page, app.baseUrl);
+  await expect(page.getByTestId("search-note")).toHaveCount(0);
   await page.getByTestId("search-input").fill("gibtesnicht");
   await expect(page.getByTestId("search-note")).toHaveText("Nothing found.");
+  await expect(page.getByTestId("index-section-daily")).toBeHidden();
   await page.getByTestId("search-input").fill("");
-  await expect(page.getByTestId("search-note")).toHaveText("Type to find an entry or a note.");
+  await expect(page.getByTestId("search-note")).toHaveCount(0);
+  await expect(page.getByTestId("index-section-daily")).toBeVisible();
 });

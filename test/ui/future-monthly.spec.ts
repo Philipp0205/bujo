@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PINNED_NOW, pinClock, pinnedDay, pinnedLastDay, pinnedMonth, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
+import { PINNED_NOW, pinClock, pinnedDay, pinnedLastDay, pinnedMonth, showView, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
 import { mainBar } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -47,16 +47,15 @@ async function seed(page: Page, entries: Seed[]): Promise<void> {
   }
 }
 
-const switcher = (page: Page) => page.getByTestId("view-switcher");
-const tab = (page: Page, name: "future" | "month" | "daily") => page.getByTestId(`view-${name}`);
-/** The sheet that scrolls the whole log page: #log, with the title, the switcher and the date row on it. */
+const head = (page: Page) => page.getByTestId("page-head");
+/** The sheet that scrolls the whole log page: #log, with the title and the date row on it. */
 const sheet = (page: Page) => page.locator("#log");
 const row = (page: Page, title: string) => page.locator(".paper-row", { hasText: title });
 
-/** Opens the log (or a link into it) and waits until its view switcher is there. */
+/** Opens the log (or a link into it) and waits until its page head is there. */
 async function openLog(page: Page, query = ""): Promise<void> {
   await page.goto(`${app.baseUrl}/journal${query}`);
-  await expect(switcher(page)).toBeVisible();
+  await expect(head(page)).toBeVisible();
 }
 
 /** The number of days in the month n months from this one. */
@@ -70,16 +69,14 @@ function dayText(ahead: number, dayOfMonth: number): string {
   return `${dayOfMonth} ${["S", "M", "T", "W", "T", "F", "S"][new Date(year, number - 1, dayOfMonth).getDay()]}`;
 }
 
-test("the log opens on Daily, and the switcher shows Future, Month and Daily in a row above the date", async ({ page }) => {
+test("the log opens on Daily with no switcher row: the title sits above the date row", async ({ page }) => {
   await openLog(page);
 
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
-  await expect(switcher(page).getByRole("button")).toHaveText(["Future", "Month", "Daily", "Notebook", "Search"]);
-  await expect(tab(page, "daily")).toHaveAttribute("aria-pressed", "true");
-  await expect(tab(page, "month")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("view-switcher")).toHaveCount(0);
   await expect(page.getByTestId("page-date")).toBeVisible();
-  const above = (await switcher(page).boundingBox())!;
-  const date = (await page.getByTestId("page-head").boundingBox())!;
+  const above = (await page.getByRole("heading", { name: "Daily Log", level: 1 }).boundingBox())!;
+  const date = (await head(page).boundingBox())!;
   expect(above.y + above.height).toBeLessThanOrEqual(date.y + 1);
 });
 
@@ -90,7 +87,7 @@ test("Month opens on a calendar page: every day of the month on a line like \"1 
     { date: lastDay(0), title: "Monatsaufgabe", horizon: "month-task" },
   ]);
   await openLog(page);
-  await tab(page, "month").click();
+  await showView(page, "month");
 
   await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
   await expect(page.getByTestId("month-heading")).toHaveText(monthName(0));
@@ -114,7 +111,7 @@ test("Month opens on a calendar page: every day of the month on a line like \"1 
   await expect(row(page, "Heute erledigen").getByTestId("toggle-done")).toHaveCount(0);
 
   // Daily lists only the daily log: the calendar entry is not copied there.
-  await tab(page, "daily").click();
+  await showView(page, "daily");
   await expect(row(page, "Nur im Tag")).toHaveCount(1);
   await expect(row(page, "Heute erledigen")).toHaveCount(0);
   await expect(row(page, "Monatsaufgabe")).toHaveCount(0);
@@ -172,7 +169,7 @@ test("Future shows three English month headings to a page, empty upcoming ones t
     { date: lastDay(4), title: "Fernziel", horizon: "future" },
   ]);
   await openLog(page);
-  await tab(page, "future").click();
+  await showView(page, "future");
 
   await expect(page.getByRole("heading", { name: "Future Log", level: 1 })).toBeVisible();
   const labels = page.getByTestId("future-bucket-label");
@@ -203,7 +200,7 @@ test("a thin rule parts one month of the Future Log from the next, and none sits
   expect(await rule(2)).toBe('""');
 });
 
-test("a long month scrolls as one sheet: the title, the switcher and the month row go up with the rows, and the last row sits above the tab bar", async ({ page }) => {
+test("a long month scrolls as one sheet: the title and the month row go up with the rows, and the last row sits above the tab bar", async ({ page }) => {
   const entries: Seed[] = Array.from({ length: 24 }, (_, i) => ({ date: lastDay(0), title: `Monatsaufgabe ${i + 1}`, horizon: "month-task" }));
   await seed(page, entries);
   await openLog(page, "?view=month");
@@ -215,14 +212,14 @@ test("a long month scrolls as one sheet: the title, the switcher and the month r
   const last = (await row(page, "Monatsaufgabe 24").boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  for (const id of ["view-switcher", "page-head"]) {
+  for (const id of ["page-head"]) {
     const box = (await page.getByTestId(id).boundingBox())!;
     expect(box.y + box.height, id).toBeLessThanOrEqual(0);
   }
   expect((await page.locator(".paper-head h1").boundingBox())!.y).toBeLessThan(0);
 
   await sheet(page).evaluate((node) => { node.scrollTop = 0; });
-  await expect(switcher(page)).toBeInViewport();
+  await expect(head(page)).toBeInViewport();
   await expect(page.getByTestId("month-heading")).toBeInViewport();
 });
 
@@ -261,12 +258,12 @@ test("the sticky note leaves out a month-task that is not on paper: it is writte
 });
 
 
-test("the switcher, a ?view=month link and the Back layers: a link opens that view and keeps the other parameters", async ({ page }) => {
+test("a ?view=month link and the Back layers: a link opens that view and keeps the other parameters", async ({ page }) => {
   await openLog(page, `?view=month&month=${month(2)}`);
   await expect(page.getByTestId("month-heading")).toHaveText(monthName(2));
-  await expect(tab(page, "month")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
 
-  await tab(page, "daily").click();
+  await showView(page, "daily");
   await expect(page.getByTestId("page-date")).toBeVisible();
   // The address follows once the day's own read has landed.
   await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBeNull();

@@ -27,6 +27,6 @@ test("the old Plugins page answers 404", async ({ page }) => {
 test("the saved on/off switches of the old Plugins page are dropped once at boot", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("bujo.plugins.enabled", "{\"bujo.feel\":false}"); } });
   await page.goto(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("view-daily")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("bujo.plugins.enabled"))).toBeNull();
 });

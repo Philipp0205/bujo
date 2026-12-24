@@ -64,7 +64,7 @@ test("the tabs switch in place and each tab has a Settings link", async ({ page 
   await expect(page.getByTestId("open-settings").locator("visible=true")).toHaveCount(1);
   await bar(page).locator("[data-tab=journal]").click();
   await expect(page).toHaveURL(`${app.baseUrl}/journal`);
-  await expect(page.getByTestId("view-switcher")).toBeVisible();
+  await expect(page.getByTestId("page-head")).toBeVisible();
   await page.getByTestId("open-settings").locator("visible=true").click();
   await expect(page).toHaveURL(`${app.baseUrl}/settings`);
   await page.getByTestId("settings-back").click();

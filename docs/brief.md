@@ -120,7 +120,7 @@ Narrow the app to three bottom tabs and a scan button in the middle: Inbox, Open
 
 - **Inbox.** The default tab. Add, edit and delete items here until they are written down. Copy all is a writing aid.
 - **Open.** Everything still open across your pages and the Inbox, grouped by age (Today, Yesterday, This week, Older). A list you take to the evening review. One exception to paper first: Close on a row (after a confirm, with a 5 second Undo) closes a stale item by hand. A closed item is the entry type `dropped`, which sync writes as VTODO `STATUS:CANCELLED` (never done, nothing was completed). Undo sets the task back, and sync writes `NEEDS-ACTION` again. A closed item is not open on the next scan unless the scan matches it with a new open bullet.
-- **Journal.** Read-only daily, monthly and future logs, collections and notes, in one tab with a switcher row. Full-text search over entries and notes, and an index built from scanned page numbers.
+- **Journal.** Read-only daily, monthly and future logs, collections and notes, in one tab, opened from the Index (the front page of the notebook, with its search and page numbers; there is no switcher row since the notebook redesign). Full-text search over entries and notes, and an index built from scanned page numbers.
 - **Scan.** A button in the middle of the tab bar. Photograph a page, review, then apply.
 
 Settings are reached from a link in every tab header.

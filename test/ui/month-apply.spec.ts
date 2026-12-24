@@ -64,7 +64,7 @@ test("a monthly log with a task above its first day row can be applied from the 
 
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByTestId("view-month")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Monthly Log", level: 1 })).toBeVisible();
   await expect(page.locator(".paper-row", { hasText: "Steuer machen" })).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Konzert" })).toHaveCount(1);
 });
