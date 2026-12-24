@@ -26,6 +26,19 @@ export async function applyCarriedTask(page: Page, app: Harness, title: string, 
   await expect(page.getByTestId("scan-summary")).toBeVisible();
 }
 
+/** A day the way the goes-to box and the Apply button write it: short weekday, day, month and year, like Wed 23.12.2026. */
+export function withYear(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+  return `${weekday} ${iso.slice(8, 10)}.${iso.slice(5, 7)}.${year}`;
+}
+
+/** The Apply button text of a page: what is written, then where it goes ("Apply 2 entries to Wed 23.12.2026 \u00b7 p. 20"). `place` is a day or a page name. */
+export function applyText(what: string, place: string, number?: number): string {
+  const where = /^\d{4}-\d{2}-\d{2}$/.test(place) ? withYear(place) : place;
+  return `${what} to ${where}${number === undefined ? "" : ` \u00b7 p. ${number}`}`;
+}
+
 /** The bottom tab bar. */
 export const mainBar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 

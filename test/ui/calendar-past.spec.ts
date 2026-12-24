@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -56,14 +56,14 @@ test("a calendar line before today starts unticked with a past mark; today and l
     await expect(rowAt(page, n)).toHaveAttribute("data-include", "true");
     await expect(rowAt(page, n).getByTestId("scan-past")).toBeHidden();
   }
-  await expect(apply(page)).toHaveText("Apply 2 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 2 entries", "November 2026"));
 });
 
 test("a past calendar line ticked by hand is applied", async ({ page }) => {
   await calendar(page, [line("none", "3 Di Zahnarzt", 0.9), line("none", "20 Fr Konzert", 0.9)]);
   await rowAt(page, 0).locator('[data-field="include"]').click();
   await expect(rowAt(page, 0)).toHaveAttribute("data-include", "true");
-  await expect(apply(page)).toHaveText("Apply 2 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 2 entries", "November 2026"));
   await apply(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".paper-row", { hasText: "Zahnarzt" })).toHaveCount(1);
@@ -76,7 +76,7 @@ test("a calendar line with no day stays unticked and has no past mark", async ({
   await expect(dayless.locator('[data-field="title"]')).toHaveValue("Steuer machen");
   await expect(dayless).toHaveAttribute("data-include", "false");
   await expect(dayless.getByTestId("scan-past")).toBeHidden();
-  await expect(apply(page)).toHaveText("Apply 3 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 3 entries", "November 2026"));
 });
 
 test("giving a past line a later day ticks it again", async ({ page }) => {

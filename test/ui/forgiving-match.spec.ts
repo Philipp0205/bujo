@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -51,12 +51,12 @@ test("a reworded line asks 'same as ...?', and Confirm matches it and sends the 
   await scanReworded(page, "Zahnarzt Termin vereinbaren");
   await expect(firstRow(page)).toHaveAttribute("data-match", "none");
   await expect(suggest(page).getByTestId("scan-suggest-q")).toHaveText("same as \u201cZahnarzt anrufen\u201d?");
-  await expect(apply(page)).toHaveText("Apply 1 entry");
+  await expect(apply(page)).toHaveText(applyText("Apply 1 entry", pinnedDay(0)));
 
   await suggest(page).locator('[data-field="suggest-confirm"]').click();
   await expect(firstRow(page)).toHaveAttribute("data-match", "matched");
   await expect(suggest(page)).toBeHidden();
-  await expect(apply(page)).toHaveText("Apply 1 update");
+  await expect(apply(page)).toHaveText(applyText("Apply 1 update", pinnedDay(0)));
 
   const request = page.waitForRequest((r) => r.url().endsWith("/apply"));
   await apply(page).click();
@@ -87,7 +87,7 @@ test("New keeps the line as a new entry and sends no binding", async ({ page }) 
   await suggest(page).locator('[data-field="suggest-new"]').click();
   await expect(suggest(page)).toBeHidden();
   await expect(firstRow(page)).toHaveAttribute("data-match", "none");
-  await expect(apply(page)).toHaveText("Apply 1 entry");
+  await expect(apply(page)).toHaveText(applyText("Apply 1 entry", pinnedDay(0)));
 
   const request = page.waitForRequest((r) => r.url().endsWith("/apply"));
   await apply(page).click();

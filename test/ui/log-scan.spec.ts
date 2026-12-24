@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo } from "./harness.ts";
-import { openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
+import { applyText, openScan, reviewWhenReady, scanPill, scanTab, shootAndDone } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -156,7 +156,7 @@ test("nothing is written until Apply: a photo, the review, one line dropped, one
   await expect(rows(page).nth(1).locator(".scan-note")).toHaveText("hard to read, check the text");
   await expect(rows(page).nth(1)).toHaveAttribute("data-low", "true");
   await expect(rows(page).nth(0)).toHaveAttribute("data-low", "false");
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 3 entries");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 3 entries", day(0)));
 
   // Nothing is in the log yet.
   const before = await page.request.get(`${app.baseUrl}/api/entries?from=${day(0)}&to=${day(0)}`);
@@ -176,7 +176,7 @@ test("nothing is written until Apply: a photo, the review, one line dropped, one
   expect(parseFloat(await boxEdge())).toBeGreaterThan(0);
   await expect(rows(page).nth(1).locator(".scan-keep-label")).toBeVisible();
   await expect(rows(page).nth(1).locator('[data-field="include"]')).toHaveAccessibleName("Keep this line");
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 2 entries");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 2 entries", day(0)));
   await rows(page).nth(2).locator('[data-field="type"]').selectOption("task");
   await rows(page).nth(2).locator('[data-field="title"]').fill("Library card expires in January");
   await review(page).locator("[data-action=apply]").click();
@@ -212,7 +212,7 @@ test("an x line over an open task is an update with before and after, and a repe
   await expect(rows(page).nth(2)).toHaveAttribute("data-status", "new");
   await expect(rows(page).nth(2).locator('[data-role="note"]')).toBeHidden();
   await expect(rows(page).nth(2).locator('[data-field="unmatch"]')).toBeHidden();
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 new, 1 update");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 1 new, 1 update", day(0)));
   await expect(page.getByTestId("scan-sub")).toHaveText(`${heading(day(0))} \u00b7 1 new entry, 1 update, 1 marked on paper`);
 
   await review(page).locator("[data-action=apply]").click();
@@ -231,7 +231,7 @@ test("a line with OCR noise is shown as matching the existing item, and apply ad
   await expect(rows(page).nth(0).locator('[data-role="note"]')).toHaveText("was Fensterputzer anrufen, hard to read, check the text");
   await expect(rows(page).nth(0)).toHaveAttribute("data-status", "unchanged");
   await expect(rows(page).nth(1).locator('[data-role="note"]')).toHaveText("was \u2022 Roggenbrot kaufen \u2192 done");
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 update");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 1 update", day(0)));
 
   await review(page).locator("[data-action=apply]").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -251,7 +251,7 @@ test("Not the same turns a matched line into a new entry, and Match again puts i
 
   await expect(unmatch).toHaveAccessibleName("Not the same");
   await expect(unmatch).toHaveAttribute("data-state", "matched");
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 update");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 1 update", day(0)));
   const box = await unmatch.boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(44);
   expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -263,7 +263,7 @@ test("Not the same turns a matched line into a new entry, and Match again puts i
   await expect(first.locator('[data-role="note"]')).toHaveText("new entry, not Steuererklaerung abgeben");
   await expect(unmatch).toHaveAccessibleName("Match again");
   await expect(unmatch).toHaveAttribute("data-state", "unmatched");
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 entry");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 1 entry", day(0)));
 
   // The server agrees: a recheck keeps it new, and a reload of the check does not bring the match back.
   await first.locator('[data-field="title"]').press("Tab");
@@ -272,7 +272,7 @@ test("Not the same turns a matched line into a new entry, and Match again puts i
   await unmatch.click();
   await expect(first).toHaveAttribute("data-status", "edited");
   await expect(first.locator('[data-role="note"]')).toHaveText("was \u2022 Steuererklaerung abgeben \u2192 done");
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 update");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 1 update", day(0)));
 
   await unmatch.click();
   await review(page).locator("[data-action=apply]").click();
@@ -300,7 +300,7 @@ test("a rescan shows updates, new lines and matched lines, and applies without t
   await expect(review(page).locator('.scan-row[data-status="edited"]')).toHaveCount(2);
   await expect(review(page).locator('.scan-row[data-status="new"]')).toHaveCount(1);
   await expect(review(page).locator('.scan-row[data-status="unchanged"]')).toBeVisible();
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 1 new, 2 updates");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 1 new, 2 updates", day(0)));
   const tagged = review(page).locator('.scan-row[data-id="l3"]');
   await expect(tagged.locator('[data-role="note"]')).toContainText("will update the entry");
   await expect(tagged.locator('[data-role="note"]')).toContainText("time was none");
@@ -309,7 +309,7 @@ test("a rescan shows updates, new lines and matched lines, and applies without t
 
   // Skipping the new line leaves only the two updates to write.
   await review(page).locator('.scan-row[data-id="l5"] [data-field="include"]').click();
-  await expect(review(page).locator("[data-action=apply]")).toHaveText("Apply 2 updates");
+  await expect(review(page).locator("[data-action=apply]")).toHaveText(applyText("Apply 2 updates", day(0)));
 
   await review(page).locator("[data-action=apply]").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

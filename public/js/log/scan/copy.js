@@ -302,6 +302,20 @@
         if (!counts.updated) return 'Apply ' + counts.created + (counts.created === 1 ? ' entry' : ' entries');
         if (!counts.created) return 'Apply ' + counts.updated + (counts.updated === 1 ? ' update' : ' updates');
         return 'Apply ' + counts.created + ' new, ' + counts.updated + (counts.updated === 1 ? ' update' : ' updates');
+      },
+      /** The "goes to" box at the top of the review: the page kind, the day with its year, the page number and the warnings. */
+      goes: {
+        label: function (kind) { return 'goes to \u00b7 ' + this.kinds[kind]; },
+        kinds: { daily: 'daily log', future: 'future log', 'month-task': 'monthly tasks', calendar: 'monthly calendar' },
+        page: function (number) { return 'p. ' + number; },
+        noPage: 'no page number',
+        change: 'change',
+        changeLabel: 'Change the page this scan goes to',
+        farBack: function (days) { return 'That is ' + days + ' days ago. Check the day and the year before you apply.'; },
+        farAhead: function (days) { return 'That is ' + days + ' days ahead. Check the day and the year before you apply.'; },
+        pageOff: function (last) { return 'The last page you have is ' + last + '. Check this page number.'; },
+        /** The words after the counts on the Apply button: where the lines go ("to Wed 23.12.2026 \u00b7 p. 20"). */
+        to: function (place, number) { return 'to ' + place + (number === null ? '' : ' \u00b7 p. ' + number); }
       }
     }
   };

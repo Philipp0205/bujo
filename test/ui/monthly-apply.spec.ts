@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -53,7 +53,7 @@ test("every line with a day applies, and the entries land in the Month view", as
     line("•", "Lesen alpha", 0.9),
   ]);
   await expect(rows(page)).toHaveCount(5);
-  await expect(apply(page)).toHaveText("Apply 5 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 5 entries", "November 2026"));
   await expect(apply(page)).toBeEnabled();
   await expect(alert(page)).toHaveCount(0);
   await apply(page).click();
@@ -79,9 +79,9 @@ test("a day typed into a kept line enables Apply at once, with no tap elsewhere 
 
 test("a day typed into an unticked line keeps it and counts it before the field is left", async ({ page }) => {
   await scanFromMonth(page, [heading(), line("•", "Wasser trinken gamma", 0.9), ...dayRows("gamma")]);
-  await expect(apply(page)).toHaveText("Apply 3 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 3 entries", "November 2026"));
   await rows(page).first().locator('[data-field="day"]').fill("12");
-  await expect(apply(page)).toHaveText("Apply 4 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 4 entries", "November 2026"));
   await expect(rows(page).first()).toHaveAttribute("data-include", "true");
 });
 

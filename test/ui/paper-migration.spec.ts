@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -61,11 +61,11 @@ test("a line that carries an open task of an earlier day says where it moved fro
 
   await expect(first).toHaveAttribute("data-match", "matched");
   await expect(note).toHaveText(`matches, moved from ${from}`);
-  await expect(apply(page)).toHaveText("Apply 1 update");
+  await expect(apply(page)).toHaveText(applyText("Apply 1 update", day(0)));
 
   await unmatch.click();
   await expect(first).toHaveAttribute("data-match", "unmatched");
-  await expect(apply(page)).toHaveText("Apply 1 entry");
+  await expect(apply(page)).toHaveText(applyText("Apply 1 entry", day(0)));
   await unmatch.click();
   await expect(note).toHaveText(`matches, moved from ${from}`);
 });

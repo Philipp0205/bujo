@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { gotoNotebook, openIndexPage, pinClock, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -27,13 +27,13 @@ test.beforeEach(async ({ page }) => {
 const review = (page: Page) => page.getByTestId("scan-review");
 const apply = (page: Page) => review(page).locator("[data-action=apply]");
 
-type Kind = { name: string; number: number; llm: [string | null, string | null]; label: string; lines: (bullet: "•" | "x") => ReturnType<typeof line>[] };
+type Kind = { name: string; number: number; llm: [string | null, string | null]; label: string; where: string; lines: (bullet: "•" | "x") => ReturnType<typeof line>[] };
 
 const KINDS: Kind[] = [
-  { name: "daily", number: 5, llm: [null, null], label: "Wed 18.11", lines: (b) => [line("none", "18.11.2026"), line(b, "Alpha Tag")] },
-  { name: "calendar", number: 6, llm: ["calendar", "2026-12"], label: "December 2026", lines: (b) => [line("none", "December 2026"), line(b, "4 Mi Konzert Kalender")] },
-  { name: "month-task", number: 7, llm: ["month-task", "2026-12"], label: "December 2026, tasks", lines: (b) => [line(b, "Steuer Monat")] },
-  { name: "future", number: 8, llm: ["future", "2027"], label: "Future log, from Apr 2027", lines: (b) => [line("none", "Future log 2027"), line("none", "April"), line(b, "Urlaub Zukunft")] },
+  { name: "daily", number: 5, llm: [null, null], label: "Wed 18.11", where: "2026-11-18", lines: (b) => [line("none", "18.11.2026"), line(b, "Alpha Tag")] },
+  { name: "calendar", number: 6, llm: ["calendar", "2026-12"], label: "December 2026", where: "December 2026", lines: (b) => [line("none", "December 2026"), line(b, "4 Mi Konzert Kalender")] },
+  { name: "month-task", number: 7, llm: ["month-task", "2026-12"], label: "December 2026, tasks", where: "December 2026", lines: (b) => [line(b, "Steuer Monat")] },
+  { name: "future", number: 8, llm: ["future", "2027"], label: "Future log, from Apr 2027", where: "Future log", lines: (b) => [line("none", "Future log 2027"), line("none", "April"), line(b, "Urlaub Zukunft")] },
 ];
 
 /** Scans the fake page of a kind and opens its review. */
@@ -85,7 +85,7 @@ for (const kind of KINDS) {
     const row = review(page).locator(".scan-row").last();
     await expect(row).toHaveAttribute("data-status", "edited");
     await expect(row.locator('[data-role="note"]')).toContainText("matches, will be marked as done");
-    await expect(apply(page)).toHaveText("Apply 1 update");
+    await expect(apply(page)).toHaveText(applyText("Apply 1 update", kind.where, kind.number));
     await apply(page).click();
     await expect(review(page)).toHaveCount(0);
   });
