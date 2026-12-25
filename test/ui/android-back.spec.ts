@@ -23,7 +23,7 @@ test("Back from a tab returns to the tab before it, without a page load", async 
 
   await page.goBack();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`${app.baseUrl}/`);
   await expect(page.getByRole("heading", { name: "Daily Log", level: 1 })).toBeVisible();
@@ -38,7 +38,7 @@ test("Back from settings returns to the tab it was opened from", async ({ page }
 
   await page.goBack();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
 });
 
 test("Back closes the scan camera and stays on the tab", async ({ page }) => {
@@ -49,5 +49,5 @@ test("Back closes the scan camera and stays on the tab", async ({ page }) => {
   await page.goBack();
   await expect(page.getByTestId("scan-screen")).toHaveCount(0);
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
 });

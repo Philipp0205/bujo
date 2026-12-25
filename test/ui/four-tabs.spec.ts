@@ -60,7 +60,7 @@ test("the tabs switch in place and each tab has a Settings link", async ({ page 
   await page.goto(app.baseUrl);
   await bar(page).getByRole("button", { name: "Migrate" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
   await expect(page.getByTestId("open-settings").locator("visible=true")).toHaveCount(1);
   await bar(page).locator("[data-tab=journal]").click();
   await expect(page).toHaveURL(`${app.baseUrl}/journal`);
@@ -71,7 +71,7 @@ test("the tabs switch in place and each tab has a Settings link", async ({ page 
   await expect(page).toHaveURL(`${app.baseUrl}/`);
 });
 
-test("the Open tab groups by age, shows the page or date or Inbox, and only a close button per row", async ({ page }) => {
+test("the Migrate tab groups by age, shows the page or date or Inbox, and only a bullet and a close button per row", async ({ page }) => {
   const make = (date: string, title: string, extra: object = {}) => page.request.post(`${app.baseUrl}/api/entries`, { data: { date, type: "task", title, ...extra } });
   const written = async (title: string, date: string) => {
     const made = await make(date, title);
@@ -92,8 +92,8 @@ test("the Open tab groups by age, shows the page or date or Inbox, and only a cl
   await expect(groups.filter({ hasText: "Yesterday" }).getByTestId("open-place")).toHaveText("Sat 14.11");
   await expect(groups.filter({ hasText: "Older" }).getByTestId("open-place")).toHaveText(/\d\d\.\d\d/);
   await expect(page.getByText("erledigt")).toHaveCount(0);
-  await expect(page.getByTestId("open-page").locator("button, a, input, [role=button]")).toHaveCount(await page.getByTestId("open-row").count());
-  await expect(page.getByTestId("open-page").locator("button:not([data-testid=open-close])")).toHaveCount(0);
+  await expect(page.getByTestId("open-page").locator("button, a, input, [role=button]")).toHaveCount(2 * (await page.getByTestId("open-row").count()) + 1);
+  await expect(page.getByTestId("open-page").locator("button:not([data-testid=open-close]):not([data-testid=migrate-bullet]):not([data-testid=migrate-all])")).toHaveCount(0);
   await page.getByTestId("open-row").first().dispatchEvent("click");
   await page.getByTestId("open-row").first().dispatchEvent("contextmenu");
   await expect(page.getByTestId("open-page").locator("[data-state=editing], .ak-sheet")).toHaveCount(0);

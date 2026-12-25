@@ -38,7 +38,7 @@ bottom bar, four places: **index**, **today** (the ribbon), **scan** (round butt
 | today | redesign | what happens |
 | --- | --- | --- |
 | inbox (start tab) | sticky note on today's page | merges into today. same add, edit, delete, written down, copy all, offline queue |
-| open | migrate | the open list becomes the evening deck, one card per open item. "close" stays as a long press or in the card menu |
+| open | migrate | the open list becomes the evening page: tap each bullet to plan x, > or <, then copy the write down list to paper. "close" stays as a small action on a row |
 | scan | scan | stays. review becomes a page |
 | journal: daily, month, future | pages of the notebook | reached by swiping or from the index. the switcher row (future, month, daily, notebook, search) goes |
 | journal: notebook | index | the notebook overview and page grid become the index page |
@@ -63,14 +63,20 @@ the open scan bug (a page date read with the wrong year lands far in the past, a
 
 ## migrate to calendar and task list
 
-what it means (the plan a card marks, not a change to the entry):
+what it means (the plan a tap marks, not a change to the entry):
 
 - **x done.** the item is closed as done. with task sync on, its nextcloud task becomes completed.
 - **> next day.** the item moves to tomorrow's page in the app, marked not on paper yet, until it is written there or scanned.
 - **< schedule.** pick a day. the item moves to that day, or to the monthly or future log. a scheduled item can also go into the calendar as an event.
 - **to tasks.** the item goes to nextcloud tasks and stays open there. useful for things that do not need to stay in the notebook.
 
-how it looks: a deck of index cards, one open item per card, with where it came from (day and page number), how long it has been open and how often it moved. buttons x, >, < and "to tasks". swipe the card to skip it for today. a summary at the end lists what went where.
+how it looks (tap the bullets): the migrate tab is the open items drawn as a page of bullet lines, grouped by age (today, yesterday, this week, older) with the page number or day each came from. there are no cards.
+
+- **tap a bullet** to cycle its plan: `•` open, `x` done, `>` next page, `<` later, back to `•`. a `>` points at tomorrow's daily (tap the target to switch to the monthly). a `<` points at next month in the future log (tap the target to step through the next three months, then tasks / calendar). the plan shows under the title and the bullet is drawn as the planned symbol.
+- **all open to >** is one tap that marks every item still on `•` as `>` to tomorrow. the toast has undo, and so has every single tap.
+- **write down** is a list under the bullets, grouped by where to write it on paper: tomorrow's daily, the monthly, the future log (by month), tasks / calendar, and the x's to cross off. only groups with a plan show.
+- **local only.** plans live in localStorage on the phone, keyed by entry id. nothing is sent to the server, nextcloud tasks or a calendar. a plan for an entry that is no longer open (a scan resolved it) is dropped.
+- **close** stays on each row as a small secondary action for stale items, with a confirm and undo.
 
 how it ties to the paused sync work:
 
@@ -78,9 +84,9 @@ how it ties to the paused sync work:
 - list conventions still need agreeing with @tasks. that message never reached @tasks, so this is still open.
 - calendar: events (o) and scheduled items (<) would go to a nextcloud calendar as calendar events. the calendar event sync was removed on 2026-12-13 in the cut to core. **bringing it back reverses part of that cut, so philipp has to confirm.** the old calendar conventions from 2026-11-20 (test calendar bujo-test, all-day and timed event rules, no attendees) can be reused if he says yes.
 
-migrate and paper first (decided 2026-12-23): migrate only suggests, paper decides. each card acts at once, with undo, but a tap only marks a plan for that item: done, next day, a schedule date, or to tasks. the entry itself does not change. it changes only when the next scan sees the change on paper (x, > or < written there). until then the plan shows on the card and, lightly, on the item, so it is clear what still has to be written on paper. there is no exception to paper first.
+migrate and paper first (decided 2026-12-23): migrate only suggests, paper decides. each tap acts at once, with undo, but a tap only marks a plan for that item: done, next day, a schedule date, or to tasks. the entry itself does not change. it changes only when the next scan sees the change on paper (x, > or < written there). until then the plan shows under the item and in the write down list, so it is clear what still has to be written on paper. there is no exception to paper first for plans.
 
-card action (decided 2026-12-23): each card acts at once with undo. there is no summary review before the plans are saved.
+tap action (decided 2026-12-23): each tap acts at once with undo. there is no summary review before the plans are saved.
 
 calendar (decided 2026-12-23): calendar sync comes back. events (o) and scheduled items (<) go to a nextcloud calendar. which calendar is still open. live writes happen only after philipp's yes, and only to a test calendar until then.
 
@@ -92,7 +98,7 @@ v1:
 - today as the start page, sticky note capture (the inbox moves here, same features)
 - index page with search, page numbers and photo thumbnails
 - scan review as a page, with the "goes to" box (year and page number), apply repeats the target, lands on the written page
-- migrate deck, local only: x, >, < next day or picked day, keep. no nextcloud writes yet
+- migrate by tapping the bullets, local only: x, >, < with a target, all open to >, a write down list. no nextcloud writes yet
 - new bottom bar, old switcher row removed
 
 later:
@@ -111,7 +117,7 @@ later:
 4. index page with search, thumbnails and open counts. old switcher row removed.
 5. swipe page turns across every page in paper order: dailies, monthlies and collections interleaved by page number.
 6. scan review as a page with the "goes to" box, and land on the written page after apply. fixes the silent fallback from the open bug.
-7. migrate deck, local only, with x, >, < and keep. it only marks plans; the next scan decides.
+7. migrate by tapping the bullets, local only, with x, >, < and a write down list. it only marks plans; the next scan decides.
 8. after the sync conventions are agreed: migrate writes to nextcloud tasks, bujo-test only.
 9. calendar events for o and <, to a test calendar only until philipp says yes to live writes.
 
@@ -120,7 +126,7 @@ later:
 1. **start page.** the app opens straight into capture with the keyboard up, on today's page. the sticky note input is focused.
 2. **migrate and paper first.** migrate only suggests, paper decides. the migrate step never changes entries.
 3. **calendar.** yes, calendar sync comes back: events and scheduled < items go to a nextcloud calendar. which calendar is still open. live writes only after his yes, and only to a test calendar until then.
-4. **migrate confirm.** each card acts at once, with undo. a tap only marks a plan (done, next day, schedule date, to tasks). the entry changes only when the next scan sees it on paper.
+4. **migrate confirm.** each tap acts at once, with undo. a tap only marks a plan (done, next day, schedule date, to tasks). the entry changes only when the next scan sees it on paper.
 5. **swiping.** swipe through every page in paper order: dailies, monthlies and collections interleaved by page number.
 6. **sticky note.** follows him to today's page until each line is written (default, not objected).
 

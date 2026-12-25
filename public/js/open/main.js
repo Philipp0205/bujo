@@ -1,7 +1,8 @@
 /*
- * The Open tab: a list of every task still open across the pages and the Inbox, grouped by age. It reads GET /api/open and the
- * notebook page numbers, draws them, and reads again each time the tab is shown. The paper is where tasks change; the one exception is
- * Close on a row (after a confirm, with a 5 s Undo), for stale items that never get resolved on paper.
+ * The Migrate tab: the evening step. It reads GET /api/open and the notebook page numbers, draws every open task as a bullet to tap
+ * (x, >, <), and keeps what was tapped as a local plan on this phone (open/store.js). A tap never changes an entry: the paper decides,
+ * and the next scan sees the x, > or < written there. Plans of entries that are no longer open are dropped. The one exception to paper
+ * first is Close on a row (after a confirm, with a 5 s Undo), for stale items that never get resolved on paper.
  * Registers with BujoNav.router. Needs log/api.js, log/toast.js, log/offline.js, log/pages/number.js, open/* and nav/router.js.
  */
 (function () {
@@ -12,8 +13,8 @@
   var UNDO_MS = 5000;
   var root = document.getElementById('open');
   var state = {
-    status: 'loading', entries: [], today: null, numberOfDay: L.pages.number.forDay, confirming: null,
-    onRetry: load, onAsk: ask, onKeep: ask.bind(null, null), onClose: close
+    status: 'loading', entries: [], today: null, numberOfDay: L.pages.number.forDay, confirming: null, plans: O.store.load(),
+    onRetry: load, onAsk: ask, onKeep: ask.bind(null, null), onClose: close, onTap: tap, onTarget: retarget, onAll: markAll
   };
 
   /** Draws the tab from the state. */
@@ -25,6 +26,37 @@
   function ask(id) {
     state.confirming = id;
     render();
+  }
+
+  /** Saves plans on this phone and draws them. */
+  function keep(plans) {
+    state.plans = plans;
+    O.store.save(plans);
+    render();
+  }
+
+  /** Keeps new plans, with a toast whose Undo puts the old plans back. */
+  function setPlans(plans, text) {
+    var before = state.plans;
+    keep(plans);
+    L.toast.showAction(text, O.copy.undo, function () { keep(before); }, UNDO_MS);
+  }
+
+  /** A tap on a bullet: the plan moves one step (open, x, >, <, open). */
+  function tap(entry) {
+    var plans = O.plan.cycle(state.plans, entry.id, state.today);
+    setPlans(plans, plans[entry.id] ? O.copy.marked(plans[entry.id].mark) : O.copy.cleared);
+  }
+
+  /** A tap on the target of a > or <: it goes to the next place it can be written. */
+  function retarget(entry) {
+    setPlans(O.plan.retarget(state.plans, entry.id, state.today), O.copy.marked(state.plans[entry.id].mark));
+  }
+
+  /** One tap for the rest: every unmarked item gets > to tomorrow. */
+  function markAll() {
+    var count = O.plan.unmarked(state.plans, state.entries).length;
+    setPlans(O.plan.allToNext(state.plans, state.entries, state.today), O.copy.markedAll(count));
   }
 
   /** Closes the entry by hand, takes its row away and offers Undo. A failure keeps the row and says so. */
@@ -50,12 +82,20 @@
     state.status = L.offline.isNetworkMiss(error, navigator.onLine) ? 'offline' : 'error';
   }
 
+  /** A fresh read of the open list: plans of entries that are no longer open are dropped and saved. */
+  function opened(entries) {
+    state.entries = entries;
+    state.status = 'ready';
+    var kept = O.plan.prune(state.plans, entries);
+    if (Object.keys(kept).length !== Object.keys(state.plans).length) O.store.save(kept);
+    state.plans = kept;
+  }
+
   /** Reads the open entries and the page numbers, then draws. */
   function load() {
     state.today = L.dates.todayIso();
     return Promise.all([L.api.listOpen(state.today), L.pages.number.load()]).then(function (results) {
-      state.entries = results[0];
-      state.status = 'ready';
+      opened(results[0]);
     }, failed).then(render);
   }
 

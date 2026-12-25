@@ -1,7 +1,8 @@
 /*
- * Render functions of the Open tab: the title, the groups by age and a row (bullet, title, where it is written, a Close button with its
- * confirm). They build nodes and call back through state.onAsk, onKeep and onClose. Needs ak-dom.js, log/copy.js, log/dates.js, log/ink/bullet*.js, open/copy.js, open/model.js
- * and nav/tabs.js (the Settings link).
+ * Render functions of the Migrate tab: the title, the "All open to >" button, the groups by age and a row (a bullet to tap, the title,
+ * the plan, where it is written, a Close button with its confirm). They build nodes and call back through state.onTap, onTarget,
+ * onAll, onAsk, onKeep and onClose. The Write down list is in open/writedown.js.
+ * Needs ak-dom.js, log/copy.js, log/dates.js, log/ink/bullet*.js, open/copy.js, open/model.js, open/writedown.js and nav/tabs.js (the Settings link).
  */
 (function () {
   'use strict';
@@ -34,13 +35,33 @@
       action(O.copy.close, 'open-close', function () { state.onAsk(entry.id); }, O.copy.closeLabel(entry.title)));
   }
 
-  /** One open entry as a row: the bullet, the title, where it stands and the way to close it. */
+  /** The bullet of a row as a button: tapping it cycles the planned mark. It shows the planned symbol, or the entry's own while open. */
+  function bulletButton(entry, plan, state) {
+    var kind = plan ? O.plan.kindOf(plan.mark) : L.ink.bulletModel.kindOf(entry);
+    return h('button', {
+      class: 'paper-sym migrate-bullet', type: 'button', 'data-testid': 'migrate-bullet', 'data-plan': plan ? plan.mark : 'open',
+      'aria-label': O.copy.bulletLabel(entry.title, plan ? plan.mark : null), onclick: function () { state.onTap(entry); }
+    }, L.ink.bullet.node(kind, entry.id));
+  }
+
+  /** The line under a title that says what is planned: where a > or < goes (a button that changes it), or the x to cross off. */
+  function planLine(entry, plan, state) {
+    if (!plan) return null;
+    if (plan.mark === 'x') return h('span', { class: 'open-plan', 'data-testid': 'migrate-plan' }, O.copy.crossOff);
+    return h('span', { class: 'open-plan', 'data-testid': 'migrate-plan' }, plan.mark + ' ',
+      h('button', {
+        class: 'open-target', type: 'button', 'data-testid': 'migrate-target', 'aria-label': O.copy.targetLabel(entry.title),
+        onclick: function () { state.onTarget(entry); }
+      }, O.copy.target(plan.to)));
+  }
+
+  /** One open entry as a row: the bullet to tap, the title with its plan, where it stands and the way to close it. */
   function row(entry, state) {
-    var kind = L.ink.bulletModel.kindOf(entry);
+    var plan = state.plans[entry.id];
     var place = O.model.placeOf(entry, state.numberOfDay);
-    return h('div', { class: 'todo-row open-row', 'data-id': entry.id, 'data-type': entry.type, 'data-testid': 'open-row' },
-      h('span', { class: 'paper-sym', role: 'img', 'aria-label': L.copy.bulletName(kind) }, L.ink.bullet.node(kind, entry.id)),
-      h('span', { class: 'paper-body' }, h('span', { class: 'paper-title' }, entry.title)),
+    return h('div', { class: 'todo-row open-row', 'data-id': entry.id, 'data-type': entry.type, 'data-plan': plan ? plan.mark : 'open', 'data-testid': 'open-row' },
+      bulletButton(entry, plan, state),
+      h('span', { class: 'paper-body' }, h('span', { class: 'paper-title' }, entry.title), planLine(entry, plan, state)),
       trailing(entry, place, state));
   }
 
@@ -58,19 +79,28 @@
     return h('p', { class: 'todo-note', 'data-state': kind, role: kind === 'error' ? 'alert' : 'status' }, text, retry ? ' ' : null, retry);
   }
 
-  /** The body for a state: { status, entries, today, numberOfDay, confirming, onRetry, onAsk, onKeep, onClose }. */
+  /** The line under the title: the count, the hint and the one tap that sends every unmarked item to tomorrow. */
+  function intro(state) {
+    var left = O.plan.unmarked(state.plans, state.entries).length;
+    return h('div', { class: 'open-intro' },
+      h('p', { class: 'inbox-sub', 'data-testid': 'open-sub' }, O.copy.sub(state.entries.length)),
+      h('p', { class: 'open-hint' }, O.copy.hint),
+      h('button', { class: 'open-all', type: 'button', 'data-testid': 'migrate-all', disabled: left === 0, onclick: state.onAll }, O.copy.allToNext));
+  }
+
+  /** The body for a state: the intro, the bullet list by age, then the Write down list. */
   function body(state) {
     if (state.status !== 'ready') return note(state.status, state.onRetry);
     if (!state.entries.length) return note('empty');
-    return O.model.groups(state.entries, state.today).map(function (item) { return group(item, state); });
+    var groups = O.model.groups(state.entries, state.today).map(function (item) { return group(item, state); });
+    return [intro(state)].concat(groups, O.writeDown.view(state));
   }
 
   /** The whole tab: the italic title with the Settings link, then the page. */
   function page(state) {
-    var count = state.status === 'ready' && state.entries.length ? O.copy.sub(state.entries.length) : null;
     return [
       h('div', { class: 'paper-head' }, h('h1', { 'data-testid': 'open-title' }, O.copy.title), BujoNav.tabs.settingsLink()),
-      h('div', { class: 'paper-page', 'data-testid': 'open-page' }, count ? h('p', { class: 'inbox-sub', 'data-testid': 'open-sub' }, count) : null, body(state))
+      h('div', { class: 'paper-page', 'data-testid': 'open-page' }, body(state))
     ];
   }
 

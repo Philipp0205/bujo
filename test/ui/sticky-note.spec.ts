@@ -134,7 +134,7 @@ test("a half typed line stays in the sticky note through a visit to another page
   await page.goto(app.baseUrl);
   await input(page).fill("Half a thought");
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Migrate", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Today", exact: true }).click();
   await expect(input(page)).toHaveValue("Half a thought");
 });
@@ -147,7 +147,7 @@ test("the Inbox link is gone from Today, Index and Migrate, and an old /?view=in
   await expect(page.getByTestId("index-home")).toBeVisible();
   await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
   await bar.getByRole("button", { name: "Migrate", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Inbox" })).toHaveCount(0);
 
   await page.goto(`${app.baseUrl}/?view=inbox`);

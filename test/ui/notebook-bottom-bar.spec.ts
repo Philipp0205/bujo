@@ -46,7 +46,7 @@ test("Migrate opens the Open page and is marked active", async ({ page }) => {
   await page.goto(app.baseUrl);
   await item(page, "Migrate").click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
   await expect(current(page)).toHaveText("Migrate");
   await expect(current(page)).toHaveCount(1);
 });

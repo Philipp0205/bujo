@@ -56,7 +56,7 @@ test("Index opens the front page of the notebook, the numbered grid stays under 
   await expect(page.getByTestId("sticky-input")).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Migrate" }).click();
   await expect(page).toHaveURL(`${app.baseUrl}/open`);
-  await expect(page.getByRole("heading", { name: "Open", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Migrate", level: 1 })).toBeVisible();
 });
 
 test("a refused add keeps the draft, and a refresh does not erase it", async ({ page }) => {
