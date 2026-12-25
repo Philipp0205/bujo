@@ -87,9 +87,9 @@ test("the Index shows the notebook name, the Index title, Settings, the page num
   await expect(bar(page).locator("[aria-current=page]")).toHaveText("Index");
 });
 
-test("three sections with their headings: future and monthly logs, daily logs, collections", async ({ page }) => {
+test("four sections with their headings: core collections, future and monthly logs, daily logs, custom collections", async ({ page }) => {
   await gotoIndex(page, app.baseUrl);
-  await expect(page.getByTestId("index-heading")).toHaveText(["Future and monthly logs", "Daily logs", "Collections"]);
+  await expect(page.getByTestId("index-heading")).toHaveText(["Core collections", "Future and monthly logs", "Daily logs", "Custom collections"]);
   await expect(page.locator("[data-testid=index-section-future] [data-testid=home-row]")).toHaveCount(3);
   await expect(page.locator("[data-testid=index-section-collections] [data-testid=home-row]")).toHaveCount(2);
 });

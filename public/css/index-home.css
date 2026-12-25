@@ -126,6 +126,9 @@ html.ak-base .index-home-row:focus-visible { outline: 1px solid var(--paper-mute
 .index-folio { flex: none; min-width: 3.2em; margin-right: 10px; color: var(--paper-muted); font: italic var(--text-weight) 16px/24px var(--font-text); text-align: right; white-space: nowrap; }
 .index-new { margin: 8px 0 0; }
 
+/* A core collection row has no thumbnail, so its page mark keeps the thumbnail's width free and lines up with the rows below. */
+.index-home-row[data-core] .index-folio { margin-right: 34px; }
+
 /* The photo of a page: a small page-shaped thumbnail, or a dashed frame while there is none. */
 .index-thumb {
   flex: none;

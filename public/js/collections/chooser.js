@@ -29,7 +29,18 @@
     document.body.appendChild(overlay);
   }
 
-  /** The naming form: one input and a button. send(name) saves the name and answers a promise; onDone(result) runs once the server has it. fail(error) words a refusal. */
+  /** The usual custom collections as quick picks: a tap puts the name in the input. */
+  function examples(input) {
+    var copy = L.collections.copy;
+    return h('div', { class: 'collection-examples', role: 'group', 'aria-label': copy.nameExamplesLabel, 'data-testid': 'collection-examples' }, copy.nameExamples.map(function (example) {
+      return h('button', {
+        class: 'collection-example', type: 'button', 'data-testid': 'collection-example', 'data-example': example,
+        onclick: function () { input.value = example; input.focus(); }
+      }, example);
+    }));
+  }
+
+  /** The naming form: one input and a button. send(name) saves the name and answers a promise; onDone(result) runs once the server has it. fail(error) words a refusal. form.examples adds the quick picks. */
   function nameForm(form) {
     var copy = L.collections.copy;
     var input = h('input', {
@@ -37,7 +48,7 @@
       placeholder: copy.namePlaceholder, 'aria-label': copy.nameLabel, value: form.initial || ''
     });
     var note = h('p', { class: 'collection-note', role: 'status', 'data-testid': 'collection-note' });
-    var node = h('form', { class: 'collection-form', novalidate: true }, input, h('button', { class: 'collection-create', type: 'submit', 'data-action': form.action }, form.button), note);
+    var node = h('form', { class: 'collection-form', novalidate: true }, input, h('button', { class: 'collection-create', type: 'submit', 'data-action': form.action }, form.button), form.examples ? examples(input) : null, note);
     node.addEventListener('submit', function (event) {
       event.preventDefault();
       var name = L.collections.model.cleanName(input.value);
@@ -51,7 +62,7 @@
   /** The form that makes a new collection. */
   function createForm(onCreated) {
     var copy = L.collections.copy;
-    return nameForm({ action: 'create-collection', button: copy.nameCreate, send: L.api.createCollection, onDone: onCreated, fail: function () { return copy.nameFailed; } });
+    return nameForm({ action: 'create-collection', button: copy.nameCreate, send: L.api.createCollection, onDone: onCreated, examples: true, fail: function () { return copy.nameFailed; } });
   }
 
   /** One collection as a button: its name and how many entries it holds. */

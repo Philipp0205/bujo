@@ -37,7 +37,32 @@
     return row.kind === 'day' && row.ref === today;
   }
 
-  /** The sections of the index in order: the future log with the monthly logs, the daily logs, the collections. */
+  /** The pages of several rows together as one mark, "p. 4-6". */
+  function joinedMark(rows) {
+    return pageMark([].concat.apply([], rows.map(function (item) { return item.numbers; })));
+  }
+
+  /** The month row a tap on Monthly log opens: the month of today, else the first one. */
+  function currentMonth(home, today) {
+    return home.months.filter(function (item) { return item.ref === today.slice(0, 7); })[0] || home.months[0];
+  }
+
+  /**
+   * The four core collections of the notebook in order: Index (page 1, no target: it is this page), Future log, Monthly log and Daily log.
+   * Each is { key, label, mark, target }, a tap goes to target (null stays on the index).
+   */
+  function coreRows(home, today) {
+    var copy = I.homeCopy.core;
+    var month = currentMonth(home, today);
+    return [
+      { key: 'index', label: copy.index, mark: I.homeCopy.page(1), target: null },
+      { key: 'future', label: copy.future, mark: pageMark(home.future.numbers), target: targetOf(home.future) },
+      { key: 'monthly', label: copy.monthly, mark: joinedMark(home.months), target: month ? targetOf(month) : null },
+      { key: 'daily', label: copy.daily, mark: joinedMark(home.days), target: targetOf({ kind: 'day', ref: today }) }
+    ];
+  }
+
+  /** The sections of the index in order: the future log with the monthly logs, the daily logs, the custom collections. */
   function sections(home) {
     var copy = I.homeCopy.sections;
     return [
@@ -47,5 +72,5 @@
     ];
   }
 
-  I.homeModel = { pageMark: pageMark, labelOf: labelOf, targetOf: targetOf, openText: openText, isToday: isToday, sections: sections };
+  I.homeModel = { pageMark: pageMark, labelOf: labelOf, targetOf: targetOf, openText: openText, isToday: isToday, coreRows: coreRows, sections: sections };
 })();

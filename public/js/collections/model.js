@@ -1,5 +1,5 @@
 /*
- * Pure model of collections on the client: the name check, the page number check and the pages of a collection. No DOM, no fetch, no words.
+ * Pure model of collections on the client: the name check, the page number check, the pages of a collection and the title match. No DOM, no fetch, no words.
  */
 (function () {
   'use strict';
@@ -41,5 +41,14 @@
     return pagesOf(collection).map(function (entry) { return entry.number; }).filter(function (n) { return typeof n === 'number'; }).sort(function (a, b) { return a - b; });
   }
 
-  L.collections.model = { cleanName: cleanName, parsePage: parsePage, pageOf: pageOf, pagesOf: pagesOf, numbersOf: numbersOf };
+  /** The custom collection a page title names (same name ignoring case and spacing), or null. A core collection title (coreNames) never matches. */
+  function matchCustom(collections, title, coreNames) {
+    var wanted = cleanName(title).toLowerCase();
+    if (!wanted) return null;
+    var isCore = coreNames.some(function (core) { return core.toLowerCase() === wanted; });
+    if (isCore) return null;
+    return collections.filter(function (collection) { return cleanName(collection.name).toLowerCase() === wanted; })[0] || null;
+  }
+
+  L.collections.model = { cleanName: cleanName, parsePage: parsePage, pageOf: pageOf, pagesOf: pagesOf, numbersOf: numbersOf, matchCustom: matchCustom };
 })();

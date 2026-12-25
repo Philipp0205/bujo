@@ -39,6 +39,23 @@ test("parsePage: empty is none, a whole number 1 to 9999 is a number, anything e
   for (const bad of ["0", "10000", "1.5", "abc", "-5"]) assert.equal(model.parsePage(bad).ok, false, bad);
 });
 
+const CORE = ["Index", "Future log", "Monthly log", "Daily log"];
+const CUSTOM = [{ id: "g1", name: "Goals" }, { id: "c1", name: "Challenges" }];
+
+test("matchCustom finds the custom collection a page title names, ignoring case and spacing", () => {
+  const { model } = load([]);
+  assert.equal(model.matchCustom(CUSTOM, "goals", CORE).id, "g1");
+  assert.equal(model.matchCustom(CUSTOM, "  CHALLENGES ", CORE).id, "c1");
+  assert.equal(model.matchCustom(CUSTOM, "Tasks", CORE), null);
+  assert.equal(model.matchCustom(CUSTOM, "", CORE), null);
+});
+
+test("matchCustom never matches a core collection title, even when a custom collection has that name", () => {
+  const { model } = load([]);
+  const clash = [{ id: "x1", name: "Future Log" }, { id: "x2", name: "index" }];
+  for (const title of ["Index", "future log", "MONTHLY LOG", "Daily log"]) assert.equal(model.matchCustom(clash, title, CORE), null, title);
+});
+
 test("filing a page on a new collection creates it by name, then adds the page with its number", async () => {
   const calls: Calls = [];
   const { filing } = load(calls);

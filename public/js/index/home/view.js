@@ -1,6 +1,7 @@
 /*
- * Index home render functions: the head (notebook name, Index title, Settings), the three sections of rows (each with its page number, open
- * count, today mark and photo thumbnail) and the quiet states. They build nodes and call back, they never fetch. Needs ak-dom.js,
+ * Index home render functions: the head (notebook name, Index title, Settings), the sections of rows (the core collections, then the logs and the custom
+ * collections, each row with its page number, open count, today mark and photo thumbnail) and the quiet states. They build nodes and call back,
+ * they never fetch. Needs ak-dom.js,
  * index/home/copy.js, index/home/model.js, log/scan/marker.js (the heading squiggle), log/api.js (photo address) and nav/tabs.js (Settings link).
  */
 (function () {
@@ -65,11 +66,29 @@
     return h('button', { class: 'paper-link index-new', type: 'button', 'data-action': 'new-collection', 'data-testid': 'new-collection', onclick: onNew }, L.collections.copy.newCollection);
   }
 
-  /** The three sections of the index. ctx: today, onOpen(row), onNewCollection(). */
+  /** One core collection row: its name and page mark. A tap goes to its target, or stays on the index for the Index row. */
+  function coreRow(item, ctx) {
+    return h('li', { class: 'index-home-item' },
+      h('button', {
+        class: 'index-home-row', type: 'button', 'data-testid': 'core-row', 'data-core': item.key,
+        'aria-label': I.homeCopy.openLabel(item.label, item.mark), onclick: function () { if (item.target) ctx.onTarget(item.target); else ctx.onIndex(); }
+      }, h('span', { class: 'index-name', 'data-testid': 'core-name' }, item.label),
+      h('span', { class: 'index-folio', 'data-testid': 'core-page' }, item.mark)));
+  }
+
+  /** The Core collections section: Index, Future log, Monthly log and Daily log, above the custom collections. */
+  function coreSection(home, ctx) {
+    var rows = I.homeModel.coreRows(home, ctx.today).map(function (item) { return coreRow(item, ctx); });
+    return h('section', { class: 'index-section', 'data-testid': 'index-section-core' },
+      heading({ key: 'core', title: I.homeCopy.core.title }), h('ul', { class: 'index-home-list' }, rows));
+  }
+
+  /** The sections of the index: the core collections, then the logs and the custom collections. ctx: today, onOpen(row), onTarget(target), onIndex(), onNewCollection(). */
   function sections(home, ctx) {
-    return I.homeModel.sections(home).map(function (item) {
+    var rest = I.homeModel.sections(home).map(function (item) {
       return section(item, ctx, item.key === 'collections' ? newCollection(ctx.onNewCollection) : null);
     });
+    return [coreSection(home, ctx)].concat(rest);
   }
 
   /** A quiet line for loading, no connection, and a failed load with a retry button. */

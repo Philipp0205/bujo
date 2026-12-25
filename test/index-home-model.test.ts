@@ -13,6 +13,7 @@ type Model = {
   openText(row: Row): string;
   isToday(row: Row, today: string): boolean;
   sections(home: Home): Array<{ key: string; title: string; rows: Row[] }>;
+  coreRows(home: Home, today: string): Array<{ key: string; label: string; mark: string; target: Record<string, unknown> | null }>;
 };
 type Search = {
   queryOf(text: unknown): string;
@@ -86,6 +87,31 @@ test("sections: future and monthly logs, daily logs, collections, in that order,
   assert.deepEqual(plain(sections[0].rows.map((item) => item.kind)), ["future", "month"]);
   assert.equal(sections[1].rows.length, 1);
   assert.equal(sections[2].rows.length, 0);
+});
+
+test("sections title the last one Custom collections", () => {
+  const { model, copy } = load();
+  const home: Home = { future: row("future", "future"), months: [], days: [], collections: [] };
+  assert.equal(model.sections(home)[2].title, "Custom collections");
+  assert.equal(copy.sections.collections, "Custom collections");
+});
+
+test("coreRows lists Index, Future log, Monthly log and Daily log with their pages and where a tap goes", () => {
+  const { model } = load();
+  const home: Home = {
+    future: row("future", "future", { numbers: [2, 3] }),
+    months: [row("month", "2026-11", { numbers: [4, 5] }), row("month", "2026-12", { numbers: [6] })],
+    days: [row("day", "2026-12-24", { numbers: [18] }), row("day", "2026-12-25", { numbers: [19, 20] })],
+    collections: [row("collection", "c1", { label: "Goals", numbers: [40] })],
+  };
+  const core = plain(model.coreRows(home, "2026-12-25"));
+  assert.deepEqual(core.map((item: { key: string }) => item.key), ["index", "future", "monthly", "daily"]);
+  assert.deepEqual(core.map((item: { label: string }) => item.label), ["Index", "Future log", "Monthly log", "Daily log"]);
+  assert.deepEqual(core.map((item: { mark: string }) => item.mark), ["p. 1", "p. 2-3", "p. 4-6", "p. 18-20"]);
+  assert.equal(core[0].target, null);
+  assert.deepEqual(core[1].target, { view: "future", month: null });
+  assert.deepEqual(core[2].target, { view: "month", month: "2026-12", part: "calendar" });
+  assert.deepEqual(core[3].target, { view: "daily", date: "2026-12-25" });
 });
 
 test("search model: a blank query asks nothing, and a tap goes to the note, the collection, the month, the future log or the day", () => {
