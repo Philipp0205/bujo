@@ -150,6 +150,7 @@
    * summary follows. */
   function applied(result) {
     if (result.view === 'notes') { BujoJournal.main.showNotebook(result.collection); return; }
+    if (result.view === 'index') { BujoNav.router.go('journal', { heft: true }); return; }
     BujoJournal.main.showLog();
     openPlace(result);
     L.nudges.applied(result, nudgeContext());

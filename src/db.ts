@@ -165,6 +165,19 @@ CREATE TABLE IF NOT EXISTS page_photos (
 );
 CREATE INDEX IF NOT EXISTS idx_page_photos_page ON page_photos(user_id, kind, ref, page, created_at);
 
+-- The lines of the handwritten index of a notebook: topic and page numbers as written, in the order of the paper (position from 1).
+-- source is scan (read from the index page) or typed. Local only, never synced. Older databases get the table on open.
+CREATE TABLE IF NOT EXISTS index_entries (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  notebook_id TEXT NOT NULL,
+  topic TEXT NOT NULL,
+  pages TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('scan', 'typed'))
+);
+CREATE INDEX IF NOT EXISTS idx_index_entries_book ON index_entries(user_id, notebook_id, position);
+
 -- One row per one-time data migration that has run.
 CREATE TABLE IF NOT EXISTS migrations (
   name TEXT PRIMARY KEY

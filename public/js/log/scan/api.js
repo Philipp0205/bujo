@@ -30,9 +30,9 @@
     return Bujo.upload(scanPath(day, view, pinned, picked), file, { guarded: true }).then(answerOf);
   }
 
-  /** The answer of a photo as the flow uses it, from the body the server sent. */
+  /** The answer of a photo as the flow uses it, from the body the server sent. index is { lines: [{ topic, pages }] } for a page titled Index or Inhalt, else null. */
   function answerOf(body) {
-    return { draft: body.draft, note: body.note, match: body.match || null };
+    return { draft: body.draft, note: body.note, match: body.match || null, index: body.index || null };
   }
 
   /** Reads the draft again as another page kind. Resolves with the new review. Writes nothing. */

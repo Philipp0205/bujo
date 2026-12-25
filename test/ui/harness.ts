@@ -85,12 +85,18 @@ export async function openIndexPage(page: Page): Promise<void> {
   await page.getByTestId("index-grid").waitFor();
 }
 
-/** Opens the Index tab (the front page of the notebook) and waits until its sections are drawn. */
+/** Switches the Index to its Pages view (the grid of every page and the list of scanned pages); the Index opens on the handwritten index by default. */
+export async function showPagesView(page: Page): Promise<void> {
+  await page.getByTestId("index-view-pages").click();
+  await page.getByTestId("index-section-daily").waitFor();
+}
+
+/** Opens the Index tab (the front page of the notebook), switches to its Pages view and waits until the generated sections are drawn. */
 export async function gotoIndex(page: Page, baseUrl: string): Promise<void> {
   await page.goto(`${baseUrl}/journal`);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
   await page.getByTestId("index-notebook").waitFor();
-  await page.getByTestId("index-section-daily").waitFor();
+  await showPagesView(page);
 }
 
 /** Goes to the Index and opens the list of notebooks from the notebook's name, where the notes, collections and index are. */
@@ -112,6 +118,7 @@ export async function showView(page: Page, view: "daily" | "month" | "future", m
     return;
   }
   await bar.locator("[data-tab=heft]").click();
+  await page.getByTestId("index-view-pages").click();
   const ref = view === "month" ? month ?? (await page.evaluate(() => (window as unknown as { BujoLog: { dates: { todayIso(): string } } }).BujoLog.dates.todayIso().slice(0, 7))) : "future";
   await page.locator(`[data-testid=home-row][data-kind=${view}][data-ref="${ref}"]`).click();
   await page.getByTestId(`${view}-heading`).waitFor();

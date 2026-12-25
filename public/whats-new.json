@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-25-handwritten-index",
+    "date": "2026-12-25",
+    "title": "Your handwritten index",
+    "bullets": [
+      "The Index now shows the index you wrote on paper. Scan your index page or add a line by hand.",
+      "The Pages view keeps the grid of every page and the list of all scanned pages."
+    ]
+  },
+  {
     "id": "2026-12-25-collections",
     "date": "2026-12-25",
     "title": "Core and custom collections",

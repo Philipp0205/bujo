@@ -44,12 +44,17 @@
     return '';
   }
 
+  /** The index lines of an answer when the page is an index page, else null. A page scanned for a saved note or a collection is never one. */
+  function indexOf(answer, options) {
+    return options.replaceNote || options.addTo ? null : answer.index;
+  }
+
   /** The page of one answer: the log draft and its review state, the note reading and its shrunk photo (and the shrink promise, for keeping a
-   * log page), the file it came from, and the type the review starts on (a rescan of a saved note starts on note). */
+   * log page), the file it came from, the type the review starts on (a rescan of a saved note starts on note) and the index lines of an index page. */
   function pageOf(answer, photo, file, options, shrunk) {
     var guess = options.replaceNote ? { type: 'note', source: 'rescan' } : options.addTo ? { type: 'note', source: 'picked' } : answer.draft.guess;
     return {
-      draft: answer.draft, note: answer.note, match: answer.match, photo: photo, shrunk: shrunk, file: file, guess: guess, type: guess.type, noteKind: null,
+      draft: answer.draft, note: answer.note, match: answer.match, index: indexOf(answer, options), photo: photo, shrunk: shrunk, file: file, guess: guess, type: guess.type, noteKind: null,
       state: stateOf(answer.draft, options), sheet: null, status: 'pending', error: '', noteValues: null
     };
   }
