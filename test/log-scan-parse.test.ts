@@ -26,6 +26,27 @@ test("header dates: full, year-less with a weekday, OCR noise, and what is no da
   assert.equal(parseHeaderDate("Call Mira 12", TODAY), null);
 });
 
+test("header dates: a year far from the fallback day is a misread, so the nearest year is taken", () => {
+  assert.equal(parseHeaderDate("15.11.25", "2026-12-24"), "2026-11-15");
+  assert.equal(parseHeaderDate("15.11.2025", "2026-12-24"), "2026-11-15");
+  assert.equal(parseHeaderDate("15.11.2031", "2026-12-24"), "2026-11-15");
+  assert.equal(parseHeaderDate("15.12.2025", "2026-12-24"), "2026-12-15");
+});
+
+test("header dates: a year within about half a year of the fallback day is trusted", () => {
+  assert.equal(parseHeaderDate("15.11.25", "2026-02-01"), "2025-11-15");
+  assert.equal(parseHeaderDate("02.01.2027", "2026-12-24"), "2027-01-02");
+  assert.equal(parseHeaderDate("20.11.2026", "2026-11-19"), "2026-11-20");
+});
+
+test("startReview: a header 15.11.25 scanned in December 2026 files on 2026-11-15, not on a day a year back", () => {
+  const ocr = { lines: [line("none", "15.11.25"), line("•", "Brot kaufen")] as OcrLine[], width: 10, height: 10, ms: 1 };
+  const draft = buildLogDraft({ ocr, fallbackDate: "2026-12-24", now: 1000, ttlMs: 500 });
+  const review = startReview(draft, fixedReader([]));
+  assert.equal(review.date, "2026-11-15");
+  assert.equal(review.pageDate, "2026-11-15");
+});
+
 test("parsePage: a leading * is the important signifier and leaves the bullet type alone", () => {
   const page = parsePage(
     [

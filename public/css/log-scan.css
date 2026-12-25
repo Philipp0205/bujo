@@ -227,6 +227,42 @@ html[data-ak-scheme="dark"] { --mark-new: #7fa6d6; --mark-type: #b79ad6; }
 .scan-source { font: 14px/24px var(--font-ui); color: var(--paper-muted); }
 .scan-date-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .scan-date[hidden] { display: none; }
+
+/* The "goes to" box at the top of the review: a ruled box on the page with the kind, the day and year, the page number and a warning line. */
+.scan-goes {
+  box-sizing: border-box;
+  margin: 0 16px 24px var(--text-col);
+  padding: 8px 12px;
+  border: 1.5px solid var(--paper-ink);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper-bg) 80%, transparent);
+  text-align: left;
+}
+.scan-goes-label { font: 11.5px/24px var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--paper-muted); }
+.scan-goes-big { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 21px; font-style: italic; line-height: 30px; color: var(--paper-ink); }
+.scan-goes-date { flex: 1 1 auto; min-width: 0; }
+.scan-goes-page { flex: none; font-size: 18px; font-style: normal; }
+.scan-goes-change {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: italic 15px/24px var(--font-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.scan-goes-warning { margin: 0; padding: 4px 0 8px; font: italic 15px/20px var(--font-text); color: var(--paper-today); }
+.scan-goes-warning[hidden] { display: none; }
+/* The Apply button says where the lines go on a second line, as the mock does. */
+.sheet-scan [data-action="apply"] { height: auto; min-height: 48px; padding-top: 6px; padding-bottom: 6px; line-height: 24px; }
+.scan-apply-text { display: block; text-align: center; }
+.scan-apply-what, .scan-apply-where { display: block; }
 /* The quiet override under the day row of a page that continues an earlier day: it tucks up under the day, in the ink link style of the match toggle. */
 .scan-continue-today {
   appearance: none;

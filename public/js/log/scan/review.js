@@ -1,7 +1,7 @@
 /*
  * The scan review sheet (mock 05): the day, then one editable row per scanned line, then the apply button.
  * Rows are updated in place, never rebuilt, so a field keeps focus while the person types.
- * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/model.js, scan/note.js, scan/suggest.js, scan/suggest-view.js, scan/moved-view.js, scan/marker.js, scan/kind.js, scan/number.js, ink/tick.js, dates.js and glyph.js.
+ * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/model.js, scan/where.js, scan/goes.js, scan/note.js, scan/suggest.js, scan/suggest-view.js, scan/moved-view.js, scan/marker.js, scan/kind.js, scan/number.js, ink/tick.js, dates.js and glyph.js.
  */
 (function () {
   'use strict';
@@ -236,6 +236,32 @@
     return found && found.day ? errors.dayMissing(title, found.day) : errors.dayRequired(title);
   }
 
+  /** The Apply button: a line of what is written and a line of where it goes (shown when something is written), so the button repeats the "goes to" box.
+   * The two spans are built once and only their text changes: a redraw during a tap must not replace the node under the finger. */
+  function applyButton(state) {
+    var copy = L.copy.scan.review;
+    var what = h('span', { class: 'scan-apply-what' });
+    var where = h('span', { class: 'scan-apply-where' });
+    var button = h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-action': 'apply' }, h('span', { class: 'scan-apply-text' }, what, ' ', where));
+    return {
+      node: button,
+      show: function (counts, busy) {
+        var writes = counts.created + counts.updated > 0;
+        what.textContent = busy ? copy.applying : copy.apply(counts);
+        where.textContent = writes && !busy ? copy.goes.to(L.scan.goes.placeText(state), L.scan.model.paperNumberOf(state).value) : '';
+        where.hidden = where.textContent === '';
+      }
+    };
+  }
+
+  /** Takes the person to the control that changes the page: the date field of a daily review, else the page kind picker. */
+  function showChangeControls(node, date) {
+    var field = date.node.hidden ? node.querySelector('.scan-pick') : node.querySelector('[data-field="date"]');
+    if (!field) return;
+    field.scrollIntoView({ block: 'center' });
+    field.focus();
+  }
+
   /** Opens the sheet. handlers.check(state) and handlers.apply(state) return promises, handlers.done(result) runs after a save,
    * handlers.closed() (optional) runs when the sheet closes, however it closes.
    * handlers.typeRow is the type picker node shown on top, handlers.picker its handle (the sheet redraws it when the page changes).
@@ -244,9 +270,10 @@
     var copy = L.copy.scan.review;
     var subtitle = h('p', { class: 'sheet-sub', 'data-testid': 'scan-sub' });
     var slot = h('div', { class: 'sheet-slot', 'aria-live': 'polite' });
-    var apply = h('button', { class: 'ak-btn ak-btn-accent', type: 'button', 'data-action': 'apply' });
+    var apply = applyButton(state);
     var date = dateRow(state, function () { recheck(); });
     var number = L.scan.number.row(state, function () { refreshAll(); });
+    var target = L.scan.goes.build(state, function () { showChangeControls(node, date); });
     var rows = rowsView(state, {
       changed: function (check, leave) { if (check || leave) recheck(); else refreshAll(); },
       typed: function () { refreshAll(); },
@@ -274,11 +301,12 @@
       var counts = L.scan.model.counts(state);
       var problem = L.scan.model.problem(state);
       subtitle.textContent = subtitleText(state, counts);
-      apply.textContent = busy ? copy.applying : copy.apply(counts);
-      apply.disabled = busy || problem !== '';
+      apply.show(counts, busy);
+      apply.node.disabled = busy || problem !== '';
       say(problemText(state, problem));
       date.node.hidden = state.kind !== 'daily';
       handlers.picker.show();
+      target.refresh();
       date.refresh();
       number.refresh();
       rows.refresh();
@@ -317,11 +345,11 @@
       });
     }
 
-    apply.addEventListener('click', submit);
+    apply.node.addEventListener('click', submit);
     var node = h('div', { class: 'ak-sheet sheet-entry sheet-scan', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-review-title', 'data-testid': 'scan-review' },
       h('div', { class: 'ak-sheet-head' }, h('div', { class: 'ak-grabber' }), h('h2', { class: 'sheet-title', id: 'scan-review-title' }, copy.title), subtitle, legend()),
-      h('div', { class: 'ak-sheet-scroll' }, slot, handlers.typeRow, date.node, number.node, rows.node),
-      h('div', { class: 'ak-sheet-dock' }, apply));
+      h('div', { class: 'ak-sheet-scroll' }, target.node, slot, handlers.typeRow, date.node, number.node, rows.node),
+      h('div', { class: 'ak-sheet-dock' }, apply.node));
     refreshAll();
     sheet = BujoNav.overlays.showSheet(node, { onClose: function () {
       clearTimeout(rematchTimer);

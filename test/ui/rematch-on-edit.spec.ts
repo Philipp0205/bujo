@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { pinClock, pinnedDay, useBujo, WHATS_NEW_NEWEST } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -103,7 +103,7 @@ test("a confirmed match stays after a small typo and goes when the text is a dif
   await titleField(page).fill("Etwas ganz anderes");
   await expect(suggest(page)).toBeHidden();
   await expect(firstRow(page)).toHaveAttribute("data-match", "none");
-  await expect(apply(page)).toHaveText("Apply 1 entry");
+  await expect(apply(page)).toHaveText(applyText("Apply 1 entry", pinnedDay(0)));
 });
 
 test("a dismissed suggestion comes back for a new correction", async ({ page }) => {

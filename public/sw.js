@@ -4,7 +4,7 @@
 // signed out, and a redirect must never be stored as the page. Registered only from signed-in pages.
 importScripts('/app-kit/ak-sw.js');
 AppKitSW.setup({
-  version: 'v159',
+  version: 'v160',
   prefix: 'bujo',
   shell: [
     '/index.html',
@@ -175,6 +175,8 @@ AppKitSW.setup({
     '/js/log/scan/picker/model.js',
     '/js/log/scan/picker/view.js',
     '/js/log/scan/number.js',
+    '/js/log/scan/where.js',
+    '/js/log/scan/goes.js',
     '/js/log/scan/review.js',
     '/js/log/scan/summary.js',
     '/js/log/scan/keep.js',

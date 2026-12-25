@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
 import { useBujo } from "./harness.ts";
-import { openScan } from "./scan-helpers.ts";
+import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
 
@@ -59,7 +59,7 @@ test("a monthly log with a task above its first day row can be applied from the 
   await expect(rows(page)).toHaveCount(4);
   // The task has no day, so it starts unticked and does not block Apply for the three day rows.
   await expect(rows(page).first()).toHaveAttribute("data-include", "false");
-  await expect(apply(page)).toHaveText("Apply 3 entries");
+  await expect(apply(page)).toHaveText(applyText("Apply 3 entries", `${thisMonth()} ${new Date().getFullYear()}`));
   await expectPressable(page);
 
   await apply(page).click();

@@ -60,6 +60,11 @@
     clock = now;
   }
 
+  /** Today as the person's own calendar day, from the scan flow's clock. */
+  function today() {
+    return L.dates.todayIso(clock());
+  }
+
   /** True when a calendar line's day, or a future line's month, lies before today (the person's local day). A line with no place is not past. */
   function isPast(item) {
     var today = L.dates.todayIso(clock());
@@ -496,6 +501,7 @@
     defaultInclude: defaultInclude,
     isPast: isPast,
     setClock: setClock,
+    today: today,
     fromDraft: fromDraft,
     replaceDraft: replaceDraft,
     allowsEvent: allowsEvent,

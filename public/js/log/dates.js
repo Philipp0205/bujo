@@ -11,6 +11,8 @@
   var AHEAD_DAYS = 7;
   /** The longest range the server lists (RANGE_MAX_DAYS in src/log/validation.ts). */
   var MAX_DAYS = 200;
+  /** A day further than this from today gets a warning in the scan review. */
+  var FAR_DAYS = 60;
 
   function pad(n) {
     return String(n).padStart(2, '0');
@@ -45,6 +47,21 @@
     return parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
   }
 
+  /** A day with its year, like "Wed 23.12.2026": for places that must not leave the year in doubt. */
+  function dateWithYear(iso) {
+    return weekdayShort(iso) + ' ' + iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
+  }
+
+  /** The signed whole days from one day to another (negative when the second lies before the first). */
+  function daysBetween(from, to) {
+    return Math.round((parseIso(to) - parseIso(from)) / 86400000);
+  }
+
+  /** Whether a day lies far enough from today (either way) to be worth a second look. */
+  function isFar(today, iso) {
+    return Math.abs(daysBetween(today, iso)) > FAR_DAYS;
+  }
+
   /** The days the log shows around today: six back, seven ahead. */
   function windowAround(today) {
     return { from: addDays(today, -BACK_DAYS), to: addDays(today, AHEAD_DAYS) };
@@ -74,14 +91,16 @@
     return parseIso(iso).getUTCDay();
   }
 
-  /** The usual window, stretched to include one more day (a scan applied to a day outside it), within the server's range cap. */
+  /** The usual window, stretched to include one more day (a scan applied to a day outside it), within the server's range cap.
+   * A day too far for the usual window to stay is read on its own: the window then starts or ends at that day. */
   function windowWith(today, extra) {
     var usual = windowAround(today);
     if (!extra) return usual;
     var from = extra < usual.from ? extra : usual.from;
     var to = extra > usual.to ? extra : usual.to;
-    var first = addDays(to, -(MAX_DAYS - 1));
-    return { from: from < first ? first : from, to: to };
+    if (daysBetween(from, to) < MAX_DAYS) return { from: from, to: to };
+    if (extra < usual.from) return { from: extra, to: addDays(extra, MAX_DAYS - 1) };
+    return { from: addDays(extra, -(MAX_DAYS - 1)), to: extra };
   }
 
   /** The first and last day the log can load together with the usual window around today (the stretched window stays within the server's range cap). */
@@ -98,6 +117,7 @@
 
   L.dates = {
     todayIso: todayIso, parseIso: parseIso, addDays: addDays, dayHeading: dayHeading, weekdayShort: weekdayShort,
+    dateWithYear: dateWithYear, daysBetween: daysBetween, isFar: isFar,
     monthStart: monthStart, monthEnd: monthEnd, daysOfMonth: daysOfMonth, weekdayIndex: weekdayIndex,
     windowAround: windowAround, windowWith: windowWith,
     reachable: reachable, reaches: reaches

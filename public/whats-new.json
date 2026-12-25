@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-24-scan-review",
+    "date": "2026-12-24",
+    "title": "Scan review shows where it goes",
+    "bullets": [
+      "A box at the top says which page the scan goes to, with the day, the year and the page number, and Apply repeats it.",
+      "A day far from today gets a warning, and a scan applied to an old day now opens on that page."
+    ]
+  },
+  {
     "id": "2026-12-24-page-turns",
     "date": "2026-12-24",
     "title": "Turn through every page",
