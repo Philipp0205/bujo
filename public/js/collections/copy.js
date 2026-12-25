@@ -14,8 +14,8 @@
     openLabel: 'Open collection',
     count: function (n) { return n === 1 ? '1 entry' : n + ' entries'; },
 
-    back: 'Notes',
-    backLabel: 'Back to the notes',
+    back: 'Index',
+    backLabel: 'Back to the index',
     empty: 'Nothing on this page yet. Scan a page to fill it.',
     loading: 'Turning the page\u2026',
     loadFailed: 'Could not load this collection. Try again.',

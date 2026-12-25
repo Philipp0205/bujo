@@ -31,7 +31,7 @@
   function paintBody() {
     if (state.status !== 'ready') { slots.body.replaceChildren(I.homeView.stateNote(state.status, load)); return; }
     var ctx = {
-      today: state.today, onOpen: function (row) { handlers.onOpen(I.homeModel.targetOf(row)); }, onTarget: handlers.onOpen,
+      today: state.today, onOpen: function (row) { handlers.onOpen(I.homeModel.targetOf(row)); },
       onIndex: function () { slots.head.scrollIntoView({ block: 'start' }); }, onNewCollection: handlers.onNewCollection
     };
     slots.body.replaceChildren.apply(slots.body, I.homeView.sections(state.home, ctx));

@@ -32,28 +32,33 @@ async function listCollections(page: Page): Promise<Array<{ id: string; name: st
   return (await (await page.request.get(`${app.baseUrl}/api/collections`)).json()).collections;
 }
 
-test("the Index lists the four core collections and a Custom collections section", async ({ page }) => {
+test("the Index is structured by the core collections: Index row, Future log, Monthly log, Daily log, then Custom collections, with no duplicates", async ({ page }) => {
   await page.request.post(`${app.baseUrl}/api/collections`, { data: { name: "Challenges", paperPage: 40 } });
   await gotoIndex(page, app.baseUrl);
 
-  await expect(page.getByTestId("index-heading")).toHaveText(["Core collections", "Future and monthly logs", "Daily logs", "Custom collections"]);
-  await expect(page.getByTestId("core-name")).toHaveText(["Index", "Future log", "Monthly log", "Daily log"]);
-  await expect(page.getByTestId("core-page").first()).toHaveText("p. 1");
+  await expect(page.getByTestId("index-heading")).toContainText(["Future log", "Monthly log", "Daily log", "Custom collections"]);
+  await expect(page.getByTestId("index-heading")).toHaveCount(4);
+  await expect(page.getByTestId("index-row")).toContainText("Index");
+  await expect(page.getByTestId("index-row-page")).toHaveText("p. 1");
+  const home = page.getByTestId("index-home");
+  for (const old of ["Core collections", "Future and monthly logs", "Daily logs"]) await expect(home.getByText(old, { exact: true })).toHaveCount(0);
+  await expect(home.getByText("Future log", { exact: true })).toHaveCount(1);
+  await expect(home.getByText("Daily log", { exact: true })).toHaveCount(1);
   const custom = page.getByTestId("index-section-collections");
   await expect(custom.getByTestId("home-row")).toContainText("Challenges");
   await expect(custom.getByTestId("new-collection")).toBeVisible();
 });
 
-test("the core rows open their pages: Daily log opens today, Future log the future log, Index stays on the index", async ({ page }) => {
+test("the rows open their pages: the Future log heading opens the future log, a day opens its page, the Index row stays on the index", async ({ page }) => {
   await gotoIndex(page, app.baseUrl);
-  await page.locator("[data-core=index]").click();
+  await page.getByTestId("index-row").click();
   await expect(page.getByTestId("index-home")).toBeVisible();
 
-  await page.locator("[data-core=future]").click();
+  await page.locator("[data-testid=index-heading] [data-kind=future]").click();
   await expect(page.getByTestId("future-heading")).toBeVisible();
 
   await gotoIndex(page, app.baseUrl);
-  await page.locator("[data-core=daily]").click();
+  await page.locator("[data-testid=index-section-daily] [data-testid=home-row]").first().click();
   await expect(page.getByTestId("page-date")).toBeVisible();
 });
 
@@ -66,6 +71,8 @@ test("New collection offers Goals, Challenges and Tasks as quick picks; creating
   await page.locator("[data-action=create-collection]").click();
 
   await expect(page.getByTestId("collection-title")).toHaveText("Goals");
+  await expect(page.locator("[data-action=collection-back]")).toHaveText("Index");
+  await expect(page.locator("[data-action=collection-back]")).toHaveAttribute("aria-label", "Back to the index");
   expect((await listCollections(page)).map((item) => item.name)).toEqual(["Goals"]);
 
   await page.locator("[data-action=collection-back]").click();

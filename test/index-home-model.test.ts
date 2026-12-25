@@ -12,8 +12,8 @@ type Model = {
   targetOf(row: Row): Record<string, unknown>;
   openText(row: Row): string;
   isToday(row: Row, today: string): boolean;
-  sections(home: Home): Array<{ key: string; title: string; rows: Row[] }>;
-  coreRows(home: Home, today: string): Array<{ key: string; label: string; mark: string; target: Record<string, unknown> | null }>;
+  sections(home: Home): Array<{ key: string; title: string; head?: Row; rows: Row[] }>;
+  indexRow(): { label: string; mark: string };
 };
 type Search = {
   queryOf(text: unknown): string;
@@ -78,40 +78,32 @@ test("openText shows the open count only when a day has open tasks, and isToday 
   assert.equal(model.isToday(row("month", "2026-12"), "2026-12"), false);
 });
 
-test("sections: future and monthly logs, daily logs, collections, in that order, with the future log first", () => {
+test("sections follow the core collections: future log, monthly log, daily log, then the custom collections", () => {
   const { model, copy } = load();
   const home: Home = { future: row("future", "future"), months: [row("month", "2026-12")], days: [row("day", "2026-12-23")], collections: [] };
   const sections = model.sections(home);
-  assert.deepEqual(plain(sections.map((section) => section.key)), ["future", "daily", "collections"]);
-  assert.deepEqual(plain(sections.map((section) => section.title)), [copy.sections.future, copy.sections.daily, copy.sections.collections]);
-  assert.deepEqual(plain(sections[0].rows.map((item) => item.kind)), ["future", "month"]);
-  assert.equal(sections[1].rows.length, 1);
-  assert.equal(sections[2].rows.length, 0);
+  assert.deepEqual(plain(sections.map((section) => section.key)), ["future", "monthly", "daily", "collections"]);
+  assert.deepEqual(plain(sections.map((section) => section.title)), ["Future log", "Monthly log", "Daily log", "Custom collections"]);
+  assert.deepEqual(plain(sections.map((section) => section.title)), [copy.sections.future, copy.sections.monthly, copy.sections.daily, copy.sections.collections]);
+  assert.equal(sections[0].head?.kind, "future");
+  assert.equal(sections[0].rows.length, 0);
+  assert.deepEqual(plain(sections[1].rows.map((item) => item.kind)), ["month"]);
+  assert.equal(sections[2].rows.length, 1);
+  assert.equal(sections[3].rows.length, 0);
 });
 
-test("sections title the last one Custom collections", () => {
-  const { model, copy } = load();
-  const home: Home = { future: row("future", "future"), months: [], days: [], collections: [] };
-  assert.equal(model.sections(home)[2].title, "Custom collections");
-  assert.equal(copy.sections.collections, "Custom collections");
-});
-
-test("coreRows lists Index, Future log, Monthly log and Daily log with their pages and where a tap goes", () => {
+test("a section with no rows is still listed, and the words Future log and Daily log are each a title once", () => {
   const { model } = load();
-  const home: Home = {
-    future: row("future", "future", { numbers: [2, 3] }),
-    months: [row("month", "2026-11", { numbers: [4, 5] }), row("month", "2026-12", { numbers: [6] })],
-    days: [row("day", "2026-12-24", { numbers: [18] }), row("day", "2026-12-25", { numbers: [19, 20] })],
-    collections: [row("collection", "c1", { label: "Goals", numbers: [40] })],
-  };
-  const core = plain(model.coreRows(home, "2026-12-25"));
-  assert.deepEqual(core.map((item: { key: string }) => item.key), ["index", "future", "monthly", "daily"]);
-  assert.deepEqual(core.map((item: { label: string }) => item.label), ["Index", "Future log", "Monthly log", "Daily log"]);
-  assert.deepEqual(core.map((item: { mark: string }) => item.mark), ["p. 1", "p. 2-3", "p. 4-6", "p. 18-20"]);
-  assert.equal(core[0].target, null);
-  assert.deepEqual(core[1].target, { view: "future", month: null });
-  assert.deepEqual(core[2].target, { view: "month", month: "2026-12", part: "calendar" });
-  assert.deepEqual(core[3].target, { view: "daily", date: "2026-12-25" });
+  const sections = model.sections({ future: row("future", "future"), months: [], days: [], collections: [] });
+  assert.equal(sections.length, 4);
+  const words = sections.map((section) => section.title).concat(sections.flatMap((section) => section.rows.map((item) => model.labelOf(item))));
+  assert.equal(words.filter((word) => word === "Future log").length, 1);
+  assert.equal(words.filter((word) => word === "Daily log").length, 1);
+});
+
+test("indexRow is the front page itself: Index, page 1", () => {
+  const { model } = load();
+  assert.deepEqual(plain(model.indexRow()), { label: "Index", mark: "p. 1" });
 });
 
 test("search model: a blank query asks nothing, and a tap goes to the note, the collection, the month, the future log or the day", () => {

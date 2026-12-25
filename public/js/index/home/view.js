@@ -1,5 +1,5 @@
 /*
- * Index home render functions: the head (notebook name, Index title, Settings), the sections of rows (the core collections, then the logs and the custom
+ * Index home render functions: the head (notebook name, Index title, Settings), the sections of rows (the Index row, then the Future, Monthly and Daily logs and the custom
  * collections, each row with its page number, open count, today mark and photo thumbnail) and the quiet states. They build nodes and call back,
  * they never fetch. Needs ak-dom.js,
  * index/home/copy.js, index/home/model.js, log/scan/marker.js (the heading squiggle), log/api.js (photo address) and nav/tabs.js (Settings link).
@@ -40,25 +40,37 @@
     return h('span', { class: 'index-name', 'data-testid': 'index-name' }, model.labelOf(row), mark);
   }
 
-  /** One row: name, open count, page number and thumbnail. A tap opens that page. */
-  function row(item, ctx) {
+  /** The button of a row: name, open count, page number and thumbnail. A tap opens that page. */
+  function rowButton(item, ctx, nameNode) {
     var model = I.homeModel;
     var mark = model.pageMark(item.numbers);
     var open = model.openText(item);
-    return h('li', { class: 'index-home-item' },
-      h('button', {
-        class: 'index-home-row', type: 'button', 'data-testid': 'home-row', 'data-kind': item.kind, 'data-ref': item.ref, 'data-today': model.isToday(item, ctx.today) ? '1' : '0',
-        'aria-label': I.homeCopy.openLabel(model.labelOf(item), mark), onclick: function () { ctx.onOpen(item); }
-      }, name(item, ctx.today),
-      open ? h('span', { class: 'index-open', 'data-testid': 'index-open' }, open) : null,
-      h('span', { class: 'index-folio', 'data-testid': 'index-page' }, mark),
-      thumb(item)));
+    return h('button', {
+      class: 'index-home-row', type: 'button', 'data-testid': 'home-row', 'data-kind': item.kind, 'data-ref': item.ref, 'data-today': model.isToday(item, ctx.today) ? '1' : '0',
+      'aria-label': I.homeCopy.openLabel(model.labelOf(item), mark), onclick: function () { ctx.onOpen(item); }
+    }, nameNode,
+    open ? h('span', { class: 'index-open', 'data-testid': 'index-open' }, open) : null,
+    h('span', { class: 'index-folio', 'data-testid': 'index-page' }, mark),
+    thumb(item));
   }
 
-  /** One section: its heading and its rows. */
+  /** One row of a list. */
+  function row(item, ctx) {
+    return h('li', { class: 'index-home-item' }, rowButton(item, ctx, name(item, ctx.today)));
+  }
+
+  /** The heading that is also the page's own row (the Future log): the heading words are the tap target, with the page mark and photo beside them. */
+  function headRow(item, ctx) {
+    var label = h('span', { class: 'index-name', 'data-testid': 'index-name' },
+      h('span', { class: 'hand-underlined' }, I.homeModel.labelOf(item), L.scan.marker.squiggle('index|' + item.kind)));
+    return h('h2', { class: 'index-heading index-head-row', 'data-testid': 'index-heading' }, rowButton(item, ctx, label));
+  }
+
+  /** One section: its heading (or its own row as the heading) and its rows. A section with no rows still shows its heading. */
   function section(item, ctx, extra) {
-    return h('section', { class: 'index-section', 'data-testid': 'index-section-' + item.key },
-      heading(item), h('ul', { class: 'index-home-list' }, item.rows.map(function (entry) { return row(entry, ctx); })), extra || null);
+    var top = item.head ? headRow(item.head, ctx) : heading(item);
+    var list = item.rows.length ? h('ul', { class: 'index-home-list' }, item.rows.map(function (entry) { return row(entry, ctx); })) : null;
+    return h('section', { class: 'index-section', 'data-testid': 'index-section-' + item.key }, top, list, extra || null);
   }
 
   /** The "+ New collection" link under the collections. */
@@ -66,29 +78,23 @@
     return h('button', { class: 'paper-link index-new', type: 'button', 'data-action': 'new-collection', 'data-testid': 'new-collection', onclick: onNew }, L.collections.copy.newCollection);
   }
 
-  /** One core collection row: its name and page mark. A tap goes to its target, or stays on the index for the Index row. */
-  function coreRow(item, ctx) {
-    return h('li', { class: 'index-home-item' },
-      h('button', {
-        class: 'index-home-row', type: 'button', 'data-testid': 'core-row', 'data-core': item.key,
-        'aria-label': I.homeCopy.openLabel(item.label, item.mark), onclick: function () { if (item.target) ctx.onTarget(item.target); else ctx.onIndex(); }
-      }, h('span', { class: 'index-name', 'data-testid': 'core-name' }, item.label),
-      h('span', { class: 'index-folio', 'data-testid': 'core-page' }, item.mark)));
+  /** The Index row, first on the page: the front page itself, so a tap stays here. */
+  function indexSection(ctx) {
+    var item = I.homeModel.indexRow();
+    return h('section', { class: 'index-section', 'data-testid': 'index-section-index' }, h('ul', { class: 'index-home-list' },
+      h('li', { class: 'index-home-item' }, h('button', {
+        class: 'index-home-row index-self-row', type: 'button', 'data-testid': 'index-row',
+        'aria-label': I.homeCopy.openLabel(item.label, item.mark), onclick: ctx.onIndex
+      }, h('span', { class: 'index-name', 'data-testid': 'index-row-name' }, item.label),
+      h('span', { class: 'index-folio', 'data-testid': 'index-row-page' }, item.mark)))));
   }
 
-  /** The Core collections section: Index, Future log, Monthly log and Daily log, above the custom collections. */
-  function coreSection(home, ctx) {
-    var rows = I.homeModel.coreRows(home, ctx.today).map(function (item) { return coreRow(item, ctx); });
-    return h('section', { class: 'index-section', 'data-testid': 'index-section-core' },
-      heading({ key: 'core', title: I.homeCopy.core.title }), h('ul', { class: 'index-home-list' }, rows));
-  }
-
-  /** The sections of the index: the core collections, then the logs and the custom collections. ctx: today, onOpen(row), onTarget(target), onIndex(), onNewCollection(). */
+  /** The sections of the index: the Index row, then the Future, Monthly and Daily logs and the custom collections. ctx: today, onOpen(row), onIndex(), onNewCollection(). */
   function sections(home, ctx) {
     var rest = I.homeModel.sections(home).map(function (item) {
       return section(item, ctx, item.key === 'collections' ? newCollection(ctx.onNewCollection) : null);
     });
-    return [coreSection(home, ctx)].concat(rest);
+    return [indexSection(ctx)].concat(rest);
   }
 
   /** A quiet line for loading, no connection, and a failed load with a retry button. */

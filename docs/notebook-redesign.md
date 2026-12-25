@@ -104,8 +104,8 @@ a real notebook page often holds several days: "mon 21.12", some lines, then "tu
 
 a real bullet journal has four core collections: the **index**, the **future log**, the **monthly log** and the **daily log**. everything else is a **custom collection**: goals, challenges, tasks, a reading list.
 
-- **index.** the index lists the four core collections first (the index is page 1), then the logs, then the custom collections under their own heading. "+ new collection" makes a custom collection and offers goals, challenges and tasks as quick picks.
-- **custom collection page.** a handwritten title with its notebook page number. it turns by swipe in paper order like any other page.
+- **index.** the index is laid out by the four core collections, each once, in this order: the index row (page 1, a tap stays on the index), then **future log** (its heading is the tap target, with its page mark and photo), **monthly log** (a row per month) and **daily log** (a row per day), then the **custom collections** under their own heading. a core section with no rows still shows its heading. "+ new collection" makes a custom collection and offers goals, challenges and tasks as quick picks.
+- **custom collection page.** a handwritten title with its notebook page number, and a back link "index". it turns by swipe in paper order like any other page.
 - **scan.** when the title of a scanned page names an existing custom collection (any case), the review preselects it. otherwise it offers a new custom collection named after the title. a page titled like a core collection keeps its kind and never becomes a custom collection.
 - **local only.** nothing goes to nextcloud, and the data does not change: the collections that exist are the custom collections.
 
