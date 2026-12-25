@@ -4,7 +4,7 @@ import type { EntrySection, EntryType } from "../types.ts";
 import { parseMarkup } from "../markup.ts";
 import { isWeekdayOnly, parseDayRow } from "./calendar.ts";
 import { monthOfPage, monthsOfFuturePage } from "./future.ts";
-import { parseHeaderDate } from "./header.ts";
+import { dayOfLine, findDayTitles, type DayTitle } from "./day-titles.ts";
 import { findHeadings, type Heading } from "./months.ts";
 import { findSections, sectionOf } from "./sections.ts";
 import type { PageKind } from "./types.ts";
@@ -38,6 +38,10 @@ export type ParsedLine = {
   noBullet: boolean;
   /** 1 when the line is nested under the entry above it (daily pages only), else 0. */
   indent: 0 | 1;
+  /** Daily page with a day title only: the day the line belongs to (YYYY-MM-DD). The review sets it for every daily line. */
+  date?: string;
+  /** Daily page only: the id of the later day title the line sits under, null for a line of the first day. */
+  titleId?: string | null;
   /** Future page only: the month (YYYY-MM) the line sits under. */
   month?: string;
   /** Calendar page only: the day of the month the line sits on, or null when the page gave it none. */
@@ -50,20 +54,12 @@ export type ParsedPage = {
   kind: PageKind;
   /** The date the page header names (daily pages), or null when no header line parsed. */
   pageDate: string | null;
+  /** Every day title of a daily page in page order (the first one is pageDate), else empty. */
+  titles: DayTitle[];
   /** The month (YYYY-MM) of a calendar or month-task page, else null. */
   month: string | null;
   lines: ParsedLine[];
 };
-
-/** The header date of the first symbol-less line that parses, with that line's index. */
-function findHeader(lines: readonly PageLine[], fallbackDate: string): { date: string; index: number } | null {
-  for (let index = 0; index < lines.length; index++) {
-    if (lines[index].symbol !== "none") continue;
-    const date = parseHeaderDate(lines[index].text, fallbackDate);
-    if (date) return { date, index };
-  }
-  return null;
-}
 
 /** A leading handwritten * (the important signifier), with a bullet dot that may follow it. A ** or a * inside the text is not one. */
 const IMPORTANT_PREFIX = /^\*(?!\*)\s*(?:[•·]\s*)?/;
@@ -106,20 +102,26 @@ function bodyLines(lines: readonly PageLine[], headings: readonly Heading[]): Ar
   return lines.map((line, index) => ({ line, index })).filter(({ index }) => !skip.has(index));
 }
 
+/**
+ * A daily page: every day title line is dropped (it is no entry), and each other line carries the day of the title above it
+ * (lines above the first title are on the first day). pageDate is the first title, so a page with one title reads as it always did.
+ */
 export function parseDaily(lines: readonly PageLine[], fallbackDate: string): ParsedPage {
-  const header = findHeader(lines, fallbackDate);
-  const parsed = lines.map((line, index) => ({ ...toParsedLine(line, index), indent: indentOf(lines, index, header?.index ?? null) })).filter((_, index) => index !== header?.index);
-  return { kind: "daily", pageDate: header?.date ?? null, month: null, lines: parsed };
+  const titles = findDayTitles(lines, fallbackDate);
+  const skip = new Set(titles.map((title) => title.index));
+  const parsed = lines
+    .map((line, index): ParsedLine => ({ ...toParsedLine(line, index), indent: indentOf(lines, index), ...dayOfLine(titles, index) }))
+    .filter((_, index) => !skip.has(index));
+  return { kind: "daily", pageDate: titles[0]?.date ?? null, titles: titles.map(({ date, id }) => ({ date, id })), month: null, lines: parsed };
 }
 
 /**
- * A daily line nests (1) only when the OCR says so and the line right above it on the page is an entry line (it has a bullet and is not
- * the date header). Anything else, the first line included, stays 0. Deeper writing is already one level in the OCR answer.
+ * A daily line nests (1) only when the OCR says so and the line right above it on the page is an entry line (it has a bullet, so it is
+ * no day title). Anything else, the first line included, stays 0. Deeper writing is already one level in the OCR answer.
  */
-function indentOf(lines: readonly PageLine[], index: number, headerIndex: number | null): 0 | 1 {
+function indentOf(lines: readonly PageLine[], index: number): 0 | 1 {
   const parent = lines[index - 1];
-  if (lines[index].indent !== 1 || !parent || parent.symbol === "none" || index - 1 === headerIndex) return 0;
-  return 1;
+  return lines[index].indent === 1 && parent && parent.symbol !== "none" ? 1 : 0;
 }
 
 /** A month's task page: the lines under one month heading, with no day. A Work or Private heading is not an entry: the lines below it carry that section. */
@@ -131,7 +133,7 @@ export function parseMonthTask(lines: readonly PageLine[], fallbackDate: string,
   const parsed = bodyLines(lines, headings)
     .filter(({ index }) => !sections.has(index))
     .map(({ line, index }) => ({ ...asMonthLine(toParsedLine(line, index)), section: sectionOf(index, sections) }));
-  return { kind: "month-task", pageDate: null, month, lines: parsed };
+  return { kind: "month-task", pageDate: null, titles: [], month, lines: parsed };
 }
 
 /** The month a future line falls under: that of the nearest heading above it, else the first heading below, else the fallback month. */
@@ -150,7 +152,7 @@ export function parseFuture(lines: readonly PageLine[], fallbackDate: string, pe
     ...asMonthLine(toParsedLine(line, index)),
     month: futureMonthOf(index, headings, months, fallbackDate),
   }));
-  return { kind: "future", pageDate: null, month: null, lines: parsed };
+  return { kind: "future", pageDate: null, titles: [], month: null, lines: parsed };
 }
 
 /** One calendar line: a day row gives its day and text (a row with no bullet is an event of that day), any other line stays on the day above. */
@@ -172,7 +174,7 @@ export function parseCalendar(lines: readonly PageLine[], fallbackDate: string, 
     lastDay = next.day ?? lastDay;
     if (next.title !== "") parsed.push(next);
   }
-  return { kind: "calendar", pageDate: null, month: monthOfPage(first, period, fallbackDate), lines: parsed };
+  return { kind: "calendar", pageDate: null, titles: [], month: monthOfPage(first, period, fallbackDate), lines: parsed };
 }
 
 /**

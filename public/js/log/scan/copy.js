@@ -314,6 +314,12 @@
         farBack: function (days) { return 'That is ' + days + ' days ago. Check the day and the year before you apply.'; },
         farAhead: function (days) { return 'That is ' + days + ' days ahead. Check the day and the year before you apply.'; },
         pageOff: function (last) { return 'The last page you have is ' + last + '. Check this page number.'; },
+        /** The days of a page with several day titles, as one phrase: "a", "a and b", "a, b and c". */
+        days: function (days) { return days.length < 2 ? days.join('') : days.slice(0, -1).join(', ') + ' and ' + days[days.length - 1]; },
+        /** A far-date warning that names its day, when the page holds several. */
+        farDay: function (day, text) { return day + ': ' + text; },
+        /** The accessible name of a day title heading in the review: tap it to change that day. */
+        titleLabel: 'Change the day of this day title',
         /** The words after the counts on the Apply button: where the lines go ("to Wed 23.12.2026 \u00b7 p. 20"). */
         to: function (place, number) { return 'to ' + place + (number === null ? '' : ' \u00b7 p. ' + number); }
       }

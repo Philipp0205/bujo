@@ -15,7 +15,7 @@ type Suggest = { confirm(item: Item, id: string): void; edited(item: Item): void
 function load(): { model: Model; suggest: Suggest } {
   const window: { BujoLog: { scan?: { model: Model; suggest: Suggest } } } = { BujoLog: {} };
   const context = vm.createContext({ window, String, Math, Number, Array, Object, RegExp, Date, Blob: class {} });
-  for (const file of ["dates.js", "scan/model.js", "scan/suggest.js"]) vm.runInContext(readFileSync(new URL(`../public/js/log/${file}`, import.meta.url), "utf8"), context);
+  for (const file of ["dates.js", "scan/model.js", "scan/titles.js", "scan/suggest.js"]) vm.runInContext(readFileSync(new URL(`../public/js/log/${file}`, import.meta.url), "utf8"), context);
   return window.BujoLog.scan!;
 }
 

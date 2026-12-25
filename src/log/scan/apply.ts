@@ -9,7 +9,7 @@ import { checkNewEntry } from "../validation.ts";
 import type { LogDraft } from "./draft.ts";
 import { snapshotOf } from "./fields.ts";
 import { movesOf, needsStamp, pageReader, resolveSlots, type Planned as Resolved, type SlotReader } from "./plan.ts";
-import { paperPlace } from "./paper-place.ts";
+import { paperPlaces } from "./paper-place.ts";
 import { placeReview, type SentItem, type SentReview } from "./request.ts";
 import type { Slot } from "./types.ts";
 
@@ -151,14 +151,15 @@ function applyIndents(store: EntryStore, userId: string, review: SentReview, pla
 }
 
 /**
- * Keeps the notebook page number the review sent in the user's active notebook (none sent: nothing changes, a stored number is never cleared). A failure to
+ * Keeps the notebook page number the review sent in the user's active notebook, for every day on the page (none sent: nothing changes, a stored number is never cleared). A failure to
  * store is logged and swallowed: in SQLite a failed statement leaves the transaction alive, so the entries already written stay.
  */
 function storePaperNumber(db: Db, userId: string, review: SentReview, plan: readonly Planned[], fallbackDate: string, now: number): void {
-  const place = review.paperNumber === null ? null : paperPlace(review, plan.map(({ slot }) => slot), fallbackDate);
-  if (!place || review.paperNumber === null) return;
+  if (review.paperNumber === null) return;
   try {
-    createPaperPageStore(db).save(userId, place.kind, place.ref, place.page, review.paperNumber, now);
+    for (const place of paperPlaces(review, plan.map(({ slot }) => slot), fallbackDate)) {
+      createPaperPageStore(db).save(userId, place.kind, place.ref, place.page, review.paperNumber, now);
+    }
   } catch (error) {
     console.error("paper page number not saved:", error instanceof Error ? error.name : "error");
   }

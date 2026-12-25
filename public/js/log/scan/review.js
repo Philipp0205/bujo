@@ -1,7 +1,7 @@
 /*
  * The scan review sheet (mock 05): the day, then one editable row per scanned line, then the apply button.
  * Rows are updated in place, never rebuilt, so a field keeps focus while the person types.
- * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/model.js, scan/where.js, scan/goes.js, scan/note.js, scan/suggest.js, scan/suggest-view.js, scan/moved-view.js, scan/marker.js, scan/kind.js, scan/number.js, ink/tick.js, dates.js and glyph.js.
+ * Needs ak-dom.js, ak-sheet.js, nav/overlays.js, copy.js, scan/copy.js, scan/model.js, scan/titles.js, scan/titles-view.js, scan/where.js, scan/goes.js, scan/note.js, scan/suggest.js, scan/suggest-view.js, scan/moved-view.js, scan/marker.js, scan/kind.js, scan/number.js, ink/tick.js, dates.js and glyph.js.
  */
 (function () {
   'use strict';
@@ -189,29 +189,49 @@
     };
   }
 
-  /** The rows of the page and their group headings. relayout() puts them in page order again. */
+  /** The rows of the page and their group headings. relayout() puts them in page order again. A daily page with several day titles has a heading above the lines of each later day. */
   function rowsView(state, hooks) {
     var node = h('div', { class: 'scan-rows', 'data-testid': 'scan-rows' });
     var rows = [];
+    var titles = [];
 
     function build() {
       rows = state.items.map(function (item) { return { item: item, view: row(state, item, hooks) }; });
+      titles = state.titles.map(function (title) { return { title: title, view: L.scan.titlesView.heading(state, title, hooks.titled) }; });
       relayout();
     }
 
-    /** Puts the rows in order, with a heading above each group (a month or a day), and moves nothing else. */
+    function viewOf(list, key, value) {
+      return list.filter(function (candidate) { return candidate[key] === value; })[0].view;
+    }
+
+    /** The nodes of a daily page with day titles: each later title's heading, then the lines under it. */
+    function dayNodes() {
+      var nodes = [];
+      L.scan.titles.groups(state).forEach(function (group) {
+        if (group.title) nodes.push(viewOf(titles, 'title', group.title).node);
+        group.items.forEach(function (item) { nodes.push(viewOf(rows, 'item', item).node); });
+      });
+      return nodes;
+    }
+
+    /** Puts the rows in order, with a heading above each group (a month, a day or a day title), and moves nothing else. */
     function relayout() {
+      if (L.scan.titles.has(state)) { node.replaceChildren.apply(node, dayNodes()); return; }
       var nodes = [];
       var last = null;
       L.scan.model.ordered(state).forEach(function (entry) {
         if (entry.group !== last && (state.kind === 'future' || state.kind === 'calendar')) nodes.push(L.scan.kind.groupHeading(state, entry.group));
         last = entry.group;
-        nodes.push(rows.filter(function (candidate) { return candidate.item === entry.item; })[0].view.node);
+        nodes.push(viewOf(rows, 'item', entry.item).node);
       });
       node.replaceChildren.apply(node, nodes);
     }
 
-    function refresh() { rows.forEach(function (entry) { entry.view.refresh(); }); }
+    function refresh() {
+      rows.forEach(function (entry) { entry.view.refresh(); });
+      titles.forEach(function (entry) { entry.view.refresh(); });
+    }
     build();
     return { node: node, refresh: refresh, relayout: relayout };
   }
@@ -276,6 +296,7 @@
     var target = L.scan.goes.build(state, function () { showChangeControls(node, date); });
     var rows = rowsView(state, {
       changed: function (check, leave) { if (check || leave) recheck(); else refreshAll(); },
+      titled: function () { recheck(); },
       typed: function () { refreshAll(); },
       typedTitle: function () { refreshAll(); scheduleRematch(); },
       moved: function () { rows.relayout(); recheck(); }

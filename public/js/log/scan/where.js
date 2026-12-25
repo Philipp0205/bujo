@@ -1,6 +1,6 @@
 /*
  * Pure model of the "goes to" box of the scan review: whether the target day is far from today and whether the page number fits the
- * notebook so far. No DOM, no strings to show. Needs dates.js and scan/model.js.
+ * notebook so far. No DOM, no strings to show. Needs dates.js, scan/model.js and scan/titles.js.
  */
 (function () {
   'use strict';
@@ -18,6 +18,15 @@
     return L.dates.isFar(today, state.date) ? { days: L.dates.daysBetween(today, state.date) } : null;
   }
 
+  /** The far days of a daily review, one { date, days } for each day of the page that is dated far from today (the doubt applies to each day). */
+  function farDays(state) {
+    if (state.kind !== 'daily') return [];
+    return L.scan.titles.daysOf(state).map(function (date) {
+      var far = farOf({ kind: 'daily', date: date });
+      return far ? { date: date, days: far.days } : null;
+    }).filter(Boolean);
+  }
+
   /** { last } when the typed page number lies well past the last known notebook page, else null (no number or no known pages says nothing). */
   function pageOff(state) {
     var number = L.scan.model.paperNumberOf(state).value;
@@ -27,5 +36,5 @@
     return number > last + PAGE_JUMP ? { last: last } : null;
   }
 
-  L.scan.where = { farOf: farOf, pageOff: pageOff };
+  L.scan.where = { farOf: farOf, farDays: farDays, pageOff: pageOff };
 })();

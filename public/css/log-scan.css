@@ -537,6 +537,23 @@ html[data-ak-scheme="dark"] { --mark-new: #7fa6d6; --mark-type: #b79ad6; }
 }
 .scan-group:first-child { margin-top: 0; }
 
+/* A later day title of a scanned page: a handwritten heading between the lines, two grid units high. A date input lies over it to change that day. */
+.scan-title {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  margin: 24px 16px 0 var(--text-col);
+  cursor: pointer;
+}
+.scan-title-day {
+  display: block;
+  font: 600 26px/48px var(--font-hand);
+  color: var(--paper-ink);
+  border-bottom: 1px dashed color-mix(in srgb, var(--paper-muted) 55%, transparent);
+}
+.scan-title-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.scan-title:first-child { margin-top: 0; }
+
 /* The place of a row: a day on a calendar page, a month on a future page. It sits on its own line under the tag line. */
 .scan-place {
   appearance: none;

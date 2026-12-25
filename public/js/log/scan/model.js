@@ -116,6 +116,7 @@
       dayText: line.day ? String(line.day) : '',
       touched: false,
       indent: line.indent === 1 ? 1 : 0,
+      titleId: line.titleId || null,
       section: line.section || null
     };
   }
@@ -153,6 +154,7 @@
       rangeFrom: null,
       date: draft.date,
       pageDate: draft.pageDate,
+      titles: (draft.titles || []).map(function (title) { return { id: title.id, date: title.date }; }),
       fallbackDate: draft.fallbackDate,
       picked: !!draft.picked,
       continues: draft.continues || null,
@@ -411,7 +413,7 @@
     if (item.important) body.important = true;
     // Only a task line speaks for the flag: a ^ sets it, a plain bullet clears it. An x, > or < says nothing, so the entry keeps what it has.
     if (item.type === 'task') body.agent = item.agent === true;
-    return body;
+    return Object.assign(body, L.scan.titles.lineFields(state, item));
   }
 
   /** The page-level fields of a request: the kind, plus the day and physical page (daily) or the month (calendar, month tasks). */
@@ -424,7 +426,7 @@
     if (NEEDS_MONTH[state.kind]) body.month = state.month;
     var number = paperNumberOf(state).value;
     if (number !== null) body.paperNumber = number;
-    return body;
+    return Object.assign(body, L.scan.titles.pageFields(state));
   }
 
   /** The body of a check: every line, edits included. */

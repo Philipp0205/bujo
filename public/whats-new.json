@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-25-day-titles",
+    "date": "2026-12-25",
+    "title": "Several days on one page",
+    "bullets": [
+      "A scanned page with more than one day title now files each line under its own day.",
+      "The page view shows those days together on one page, like the paper page."
+    ]
+  },
+  {
     "id": "2026-12-24-migrate",
     "date": "2026-12-24",
     "title": "Migrate by tapping the bullets",

@@ -122,7 +122,7 @@ type Item = Record<string, any>;
 function load(): Record<string, any> {
   const window: Record<string, any> = {};
   const dir = path.join(import.meta.dirname, "..", "public", "js", "log");
-  for (const file of ["copy.js", "dates.js", path.join("scan", "copy.js"), path.join("scan", "model.js"), path.join("scan", "suggest.js"), path.join("scan", "migrate.js"), path.join("scan", "migrate-roles.js")]) {
+  for (const file of ["copy.js", "dates.js", path.join("scan", "copy.js"), path.join("scan", "model.js"), path.join("scan", "titles.js"), path.join("scan", "suggest.js"), path.join("scan", "migrate.js"), path.join("scan", "migrate-roles.js")]) {
     vm.runInNewContext(fs.readFileSync(path.join(dir, file), "utf8"), { window });
   }
   return window.BujoLog;

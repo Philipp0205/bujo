@@ -12,8 +12,8 @@ import type { Line, PageKind, Resolution, Slot, Suggested } from "./types.ts";
 /** What a page is filed under: its kind, the day of a daily page, the month of a calendar or month-task page. */
 export type Where = { kind: PageKind; date: string; month: string | null };
 
-/** The position fields a line may carry beyond what the matcher reads: a calendar day, a future month. */
-export type Position = { day?: number | null; month?: string | null };
+/** The position fields a line may carry beyond what the matcher reads: a calendar day, a future month, the day of a daily line under its own day title. */
+export type Position = { day?: number | null; month?: string | null; date?: string | null };
 
 /** A line with the slot it files in. A null slot means the line cannot be placed (a calendar line with no real day). */
 export type Placed = { line: Line; slot: Slot | null };
@@ -57,9 +57,9 @@ function calendarSlot(month: string | null, day: number | null | undefined): Slo
   return isValidDate(date) ? { horizon: "month-calendar", date } : null;
 }
 
-/** The slot a line files in, by the page kind: a day, a day of the month, the month's task lane or a future month's lane. */
+/** The slot a line files in, by the page kind: a day (its own when the line names one), a day of the month, the month's task lane or a future month's lane. */
 export function slotOf(where: Where, position: Position): Slot | null {
-  if (where.kind === "daily") return { horizon: "day", date: where.date };
+  if (where.kind === "daily") return { horizon: "day", date: position.date ?? where.date };
   if (where.kind === "calendar") return calendarSlot(where.month, position.day);
   if (where.kind === "month-task") return isMonth(where.month) ? { horizon: "month-task", date: monthDate(where.month) } : null;
   return isMonth(position.month) ? { horizon: "future", date: monthDate(position.month) } : null;

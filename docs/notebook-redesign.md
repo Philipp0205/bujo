@@ -90,6 +90,16 @@ tap action (decided 2026-12-23): each tap acts at once with undo. there is no su
 
 calendar (decided 2026-12-23): calendar sync comes back. events (o) and scheduled items (<) go to a nextcloud calendar. which calendar is still open. live writes happen only after philipp's yes, and only to a test calendar until then.
 
+## day titles on a daily page
+
+a real notebook page often holds several days: "mon 21.12", some lines, then "tue 22.12" and more lines. the app reads the page the same way.
+
+- **scan.** on a daily page every line with no bullet that is only a date ("21.12", "mon 21.12", a weekday word, ocr digit noise tolerated) is a day title, not an entry. a line belongs to the nearest title above it. lines above the first title belong to the first day. a title without a year takes the year of the first title. a date inside a bulleted line is never a title.
+- **first title is the page's day.** it is the date row of the review and `pageDate` of the parse. a day the person picked on the scan screen replaces it, and the later titles keep their dates.
+- **review.** each later title is a handwritten heading between the lines, in page order. tap it to change that day, and the lines under it move with it. every line is checked against its own day. the goes-to box lists every day with the page number ("mon 21.12.2026 and tue 22.12.2026, p. 20"), the far-date warning names each far day, and apply repeats the days.
+- **storage.** each line is written to its own day. the notebook page number is stored for every day of the page (same number, same physical page), also for a day title with no line under it. nothing goes to nextcloud.
+- **page view.** days that share a notebook page number are one page of the notebook: the earliest day leads it as the page heading, the next day titles follow as handwritten headings with their entries. a swipe from either side lands on that page once. a day that shares its number with no other day, and a day with no number, look as before. paper first stays: nothing is edited on the page.
+
 ## v1 of the redesign and later
 
 v1:
