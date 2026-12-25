@@ -1,7 +1,7 @@
 /*
  * The "goes to" box at the top of the scan review (mock 04): the page kind, the day with its year, the notebook page number and, when
  * something looks off, a warning, so the person sees where the lines will land before they apply. A view only: the rules are in scan/where.js.
- * Needs ak-dom.js, scan/copy.js, scan/model.js, scan/where.js and dates.js.
+ * Needs ak-dom.js, scan/copy.js, scan/model.js, scan/titles.js, scan/where.js and dates.js.
  */
 (function () {
   'use strict';
@@ -10,20 +10,25 @@
   var L = window.BujoLog = window.BujoLog || {};
   L.scan = L.scan || {};
 
-  /** The page a review files on, in words: the day with its year, the future log, or the month. */
+  /** The page a review files on, in words: the day with its year (every day when the page has several day titles), the future log, or the month. */
   function placeText(state) {
     var copy = L.copy.scan.review;
-    if (state.kind === 'daily') return L.dates.dateWithYear(state.date);
+    if (state.kind === 'daily') return copy.goes.days(L.scan.titles.daysOf(state).map(L.dates.dateWithYear));
     return state.kind === 'future' ? copy.futureSubject : copy.monthLabel(state.month);
   }
 
-  /** The warning words for a review: a far day and a page number that does not fit, joined. Empty when all is well. */
+  /** The words of one far day: how far it is, led by the day when the page holds several days. */
+  function farText(state, far) {
+    var copy = L.copy.scan.review.goes;
+    var text = far.days < 0 ? copy.farBack(-far.days) : copy.farAhead(far.days);
+    return L.scan.titles.daysOf(state).length > 1 ? copy.farDay(L.dates.dateWithYear(far.date), text) : text;
+  }
+
+  /** The warning words for a review: each far day and a page number that does not fit, joined. Empty when all is well. */
   function warningText(state) {
     var copy = L.copy.scan.review.goes;
-    var far = L.scan.where.farOf(state);
     var off = L.scan.where.pageOff(state);
-    var parts = [];
-    if (far) parts.push(far.days < 0 ? copy.farBack(-far.days) : copy.farAhead(far.days));
+    var parts = L.scan.where.farDays(state).map(function (far) { return farText(state, far); });
     if (off) parts.push(copy.pageOff(off.last));
     return parts.join(' ');
   }

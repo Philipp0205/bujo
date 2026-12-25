@@ -66,12 +66,12 @@
   }
 
   /** The page on screen: its day and the days that are pages. While loading the day is the one asked for, since there are no entries to check it against.
-   * A day the notebook holds (it has a number) is a page too, even with no entries. */
+   * A day the notebook holds (it has a number) is a page too, even with no entries. A day on a paper page that holds several days shows that page, led by its first day. */
   function shownPage() {
     var days = L.pages.model.sequence(drawn(), state.today);
     var ready = state.status === 'ready';
     var known = days.concat(L.pages.walk.dayRefs());
-    return { days: days, date: ready ? L.pages.model.settle(known, state.page, state.today) : state.page || state.today };
+    return { days: days, date: ready ? L.pages.walk.daysOf(L.pages.model.settle(known, state.page, state.today))[0] : state.page || state.today };
   }
 
   /** Shows a day (today is the page that follows today, so it is stored as null). */
@@ -201,12 +201,12 @@
     return [state.offline ? L.view.offlineHint() : null, viewBody(date)];
   }
 
-  /** The cards of the view: a day, a month or the six months. */
+  /** The cards of the view: a day (or the days of one paper page), a month or the six months. */
   function viewBody(date) {
     var ctx = { entries: drawn(), today: state.today, actions: actions, month: shownMonth(), part: state.part, page: state.futurePage };
     if (state.view === 'future') return L.horizon.screen.futureBody(ctx);
     if (state.view === 'month') return L.horizon.screen.monthBody(ctx);
-    return L.view.dayPage(date, ctx.entries, actions, state.today);
+    return L.view.sharedPage(L.pages.walk.daysOf(date), ctx.entries, actions, state.today);
   }
 
   /** The nodes above the page: the italic title header (with the Settings link), and under it the "scan ready" row when a scan waits for review. */

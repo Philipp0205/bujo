@@ -8,8 +8,8 @@ import { isPageKind, type Line, type PageKind } from "./types.ts";
 
 /** The most lines one request may carry. A page holds far fewer. */
 const MAX_ITEMS = 200;
-const ITEM_KEYS = ["id", "type", "title", "tags", "time", "include", "day", "month", "unmatched", "important", "agent", "indent", "section", "bindTo"];
-const BODY_KEYS = ["kind", "date", "month", "page", "paperNumber", "items"];
+const ITEM_KEYS = ["id", "type", "title", "tags", "time", "include", "day", "month", "unmatched", "important", "agent", "indent", "section", "bindTo", "date"];
+const BODY_KEYS = ["kind", "date", "month", "page", "paperNumber", "items", "dates"];
 
 /** One line as the review sends it back: edits included. `day` is a calendar line's day, `month` a future line's month (YYYY-MM). `unmatched` says it is not the entry it matched. */
 export type SentItem = {
@@ -34,10 +34,13 @@ export type SentItem = {
   section: EntrySection | null;
   /** The open task the person confirmed this line is (a suggested match), or null. The apply step checks it again. */
   bindTo: string | null;
+  /** Daily page: the day this line belongs to when it sits under a later day title, else null (the page's own day). */
+  date: string | null;
 };
 
-/** What the review sends: the page kind, the day of a daily page or the month of a calendar or month-task page, the physical page, the notebook page number (null: leave what the page has) and the lines. */
-export type SentReview = { kind: PageKind; date: string | null; month: string | null; page: number; paperNumber: number | null; items: SentItem[] };
+/** What the review sends: the page kind, the day of a daily page or the month of a calendar or month-task page, the physical page, the notebook page number (null: leave what the page has),
+ * the days of the other day titles on a daily page (so each gets the page number, even with no line) and the lines. */
+export type SentReview = { kind: PageKind; date: string | null; month: string | null; page: number; paperNumber: number | null; dates: string[]; items: SentItem[] };
 
 /** The most physical pages one day may have. A real log never comes near it. */
 export const MAX_PAPER_PAGE = 20;
@@ -100,7 +103,23 @@ function parseItem(raw: unknown, index: number, draft: LogDraft): SentItem {
   if (raw.indent !== undefined && raw.indent !== 0 && raw.indent !== 1) bad(`${at}: indent must be 0 or 1`);
   const section = parseSection(raw.section, at);
   const bindTo = parseBindTo(raw.bindTo, at);
-  return { id, type, title, tags: raw.tags ?? [], time: raw.time ?? null, include: raw.include !== false, day: parseDay(raw.day, at), month: parseLineMonth(raw.month, at), unmatched: raw.unmatched === true, important: raw.important === true, unflag: raw.important === false, indent: raw.indent === 1 ? 1 : 0, section, bindTo, ...(raw.agent === undefined ? {} : { agent: raw.agent as boolean }) };
+  const date = parseLineDate(raw.date, at);
+  return { id, type, title, tags: raw.tags ?? [], time: raw.time ?? null, include: raw.include !== false, day: parseDay(raw.day, at), month: parseLineMonth(raw.month, at), date, unmatched: raw.unmatched === true, important: raw.important === true, unflag: raw.important === false, indent: raw.indent === 1 ? 1 : 0, section, bindTo, ...(raw.agent === undefined ? {} : { agent: raw.agent as boolean }) };
+}
+
+/** The day of a line under its own day title (a real date), or missing (null: the page's day). */
+function parseLineDate(value: unknown, at: string): string | null {
+  if (value === undefined || value === null) return null;
+  if (!isValidDate(value)) bad(`${at}: date must be a date like 2026-11-20`);
+  return value;
+}
+
+/** The days of the page's other day titles: a list of real dates, or missing (none). */
+function parseDates(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_ITEMS) bad("dates must be a list of dates");
+  if (!value.every(isValidDate)) bad("dates must be dates like 2026-11-20");
+  return [...new Set(value as string[])];
 }
 
 /** The id of the entry a line is confirmed as: text, or missing (null). Whether it exists is checked on apply. */
@@ -154,7 +173,7 @@ function parsePaperNumber(value: unknown): number | null {
 }
 
 /**
- * Checks a request body of the shape { kind?, date?, month?, page?, paperNumber?, items: [{ id, type, title, tags?, time?, include?, day?, month?, unmatched?, important?, agent?, indent?, section?, bindTo? }] }.
+ * Checks a request body of the shape { kind?, date?, month?, page?, paperNumber?, dates?, items: [{ id, type, title, tags?, time?, include?, day?, month?, date?, unmatched?, important?, agent?, indent?, section?, bindTo? }] }.
  * Used by both the check and the apply step, so they read the same thing. 400 on anything else.
  * A daily page needs `date`. A calendar or month-task page needs `month`. A future page needs neither, each line carries its month.
  * The apply step may send every line of the review: skipped lines (include false) let it record the key of an unchanged one.
@@ -173,5 +192,5 @@ export function parseReview(body: Record<string, unknown>, draft: LogDraft): Sen
     seen.add(item.id);
     return item;
   });
-  return { kind, date, month, page: parsePaperPage(body.page), paperNumber: parsePaperNumber(body.paperNumber), items };
+  return { kind, date, month, page: parsePaperPage(body.page), paperNumber: parsePaperNumber(body.paperNumber), dates: parseDates(body.dates), items };
 }

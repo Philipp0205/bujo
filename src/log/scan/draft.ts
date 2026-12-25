@@ -4,6 +4,7 @@ import { asPageNumber } from "../paper-pages.ts";
 import type { ScanEntry } from "../types.ts";
 import type { MovedFrom } from "./carry.ts";
 import { continuedDay } from "./continue.ts";
+import { withMainDay, type DayTitle } from "./day-titles.ts";
 import { detectKind, type Detected } from "./kind.ts";
 import { parsePage, type PageLine, type ParsedLine } from "./parse.ts";
 import { movesOf, needsStamp, pageReader, resolveSlots, slotOf, type Placed, type Planned, type SlotReader, type Where } from "./plan.ts";
@@ -82,6 +83,8 @@ export type Review = {
   date: string;
   /** The date the page header named, or null. The review words its date row from these two. */
   pageDate: string | null;
+  /** The later day titles of a daily page (the first one is `pageDate`), in page order. A line under one carries its id as `titleId`. Empty for one day. */
+  titles: DayTitle[];
   fallbackDate: string;
   /** True when `date` is the day the person picked on the scan screen (it beats the page header). */
   picked: boolean;
@@ -217,7 +220,8 @@ export function startReview(draft: LogDraft, reader: SlotReader, kind: PageKind 
   const continues = kind === "daily" && parsed.pageDate === null && !named ? continuedDay(draft.fallbackDate, reader) : null;
   const date = draft.picked ? draft.fallbackDate : (parsed.pageDate ?? continues ?? draft.fallbackDate);
   const where: Where = { kind, date, month: parsed.month };
-  const placed = parsed.lines.map((line) => ({ line, slot: slotOf(where, line) }));
+  const lines = kind === "daily" ? withMainDay(parsed.lines, date) : parsed.lines;
+  const placed = lines.map((line) => ({ line, slot: slotOf(where, line) }));
   const { page, pages } = pageChoice(kind, date, placed, reader);
   const checks = checkPlaced(placed, pageReader(reader, page));
   return {
@@ -228,6 +232,7 @@ export function startReview(draft: LogDraft, reader: SlotReader, kind: PageKind 
     guess: draft.guess,
     date,
     pageDate: parsed.pageDate,
+    titles: parsed.titles.slice(1),
     fallbackDate: draft.fallbackDate,
     picked: draft.picked,
     continues,
@@ -235,6 +240,6 @@ export function startReview(draft: LogDraft, reader: SlotReader, kind: PageKind 
     page,
     pages,
     paperNumber: draft.llm.pageNumber,
-    items: parsed.lines.map((line, index) => ({ ...line, ...checks[index], include: startsIncluded(line, checks[index]) })),
+    items: lines.map((line, index) => ({ ...line, ...checks[index], include: startsIncluded(line, checks[index]) })),
   };
 }

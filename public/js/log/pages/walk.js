@@ -16,7 +16,7 @@
   function rebuild() {
     if (!held.home) return;
     held.pages = L.pages.order.build(held.home, held.days, held.today);
-    var signature = held.pages.map(L.pages.order.keyOf).join('|');
+    var signature = held.pages.map(function (page) { return L.pages.order.keyOf(page) + ':' + (page.days || []).join(','); }).join('|');
     if (signature !== held.signature) held.version += 1;
     held.signature = signature;
   }
@@ -45,13 +45,18 @@
     return L.pages.order.step(held.pages, current, direction);
   }
 
-  /** The days the order holds, so a page of a day with no entries still counts as a page. */
+  /** The days the order holds (every day of a shared paper page too), so a page of a day with no entries still counts as a page. */
   function dayRefs() {
-    return held.pages.filter(function (page) { return page.kind === 'day'; }).map(function (page) { return page.ref; });
+    return held.pages.filter(function (page) { return page.kind === 'day'; }).reduce(function (refs, page) { return refs.concat(page.days || [page.ref]); }, []);
+  }
+
+  /** The days of the paper page that holds a day, in date order (just the day when it shares its page with no other). */
+  function daysOf(date) {
+    return L.pages.order.daysOf(held.pages, date);
   }
 
   L.pages.walk = {
-    take: take, noteDays: noteDays, load: load, step: step, dayRefs: dayRefs,
+    take: take, noteDays: noteDays, load: load, step: step, dayRefs: dayRefs, daysOf: daysOf,
     version: function () { return held.version; }
   };
 })();

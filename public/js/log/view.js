@@ -138,6 +138,22 @@
       date === today && actions.sticky ? actions.sticky() : null);
   }
 
+  /** The next day title on a paper page that holds several days: a handwritten heading above that day's entries. A drawing only. */
+  function dayTitle(date) {
+    return h('h3', { class: 'paper-day-title', 'data-testid': 'day-title', 'data-date': date }, L.dates.dayHeading(date));
+  }
+
+  /**
+   * The days of one paper page, in paper order: the first day's entries (its title is the page heading), then each next day title with its entries.
+   * A day that shares its page with no other is the plain day page, as it always was.
+   */
+  function sharedPage(dates, entries, actions, today) {
+    if (dates.length < 2) return dayPage(dates[0], entries, actions, today);
+    return h('div', { class: 'paper-shared', 'data-testid': 'shared-page' }, dates.map(function (date, at) {
+      return [at === 0 ? null : dayTitle(date), dayPage(date, entries, actions, today)];
+    }));
+  }
+
   /** The quiet line above the days while the device is offline. */
   function offlineHint() {
     return h('p', { class: 'paper-hint', 'data-testid': 'offline-hint', role: 'status' }, L.copy.offline.hint);
@@ -152,5 +168,5 @@
       h('button', { class: 'paper-link', type: 'button', 'data-action': 'retry', onclick: onRetry }, L.copy.retry));
   }
 
-  L.view = { header: header, todayMark: todayMark, dayPage: dayPage, stateNote: stateNote, offlineHint: offlineHint, entryCard: entryCard, traceList: traceList };
+  L.view = { header: header, todayMark: todayMark, dayPage: dayPage, sharedPage: sharedPage, stateNote: stateNote, offlineHint: offlineHint, entryCard: entryCard, traceList: traceList };
 })();
