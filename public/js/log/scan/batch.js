@@ -46,7 +46,7 @@
   function numbers(pages, except) {
     var found = [];
     pages.forEach(function (page) {
-      if (page === except || !page.state || page.type !== 'log') return;
+      if (page === except || !page.state || page.type !== 'log' || page.index) return;
       if (page.status !== 'pending' && page.status !== 'applied') return;
       var number = L.scan.model.paperNumberOf(page.state).value;
       if (number !== null) found.push(number);

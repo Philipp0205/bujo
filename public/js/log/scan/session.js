@@ -205,6 +205,16 @@
     });
   }
 
+  /** Opens the sheet of an index page: its lines go to the handwritten index on Add, and the page settles as saved, landing on the Index. */
+  function openIndex(session, page, closed) {
+    return BujoIndex.writtenReview.open({
+      lines: page.index.lines,
+      steps: stepsOf(session, page),
+      onAdded: function () { settle(session, page, 'saved', { view: 'index' }); },
+      onClosed: closed
+    });
+  }
+
   /** Reads the photo of a failed page again. A fresh page replaces it in place, and is shown if the person is still on it. */
   function retry(session, page) {
     return session.read(page.file).then(function (fresh) {
@@ -240,6 +250,7 @@
     var closed = watch(session);
     if (page.state) page.state.otherNumbers = function () { return L.scan.batch.numbers(session.pages, page); };
     if (page.status !== 'pending') session.sheet = openStatus(session, page, closed);
+    else if (page.index) session.sheet = openIndex(session, page, closed);
     else session.sheet = page.type === 'note' ? openNote(session, page, closed) : openReview(session, page, closed);
     refocus(session);
   }

@@ -13,6 +13,7 @@ import { isRead, type RouteContext } from "./routes/context.ts";
 import { handleEntryRoutes } from "./routes/entries.ts";
 import { handleCollectionRoutes } from "./routes/collections.ts";
 import { handleJournalRoutes } from "./routes/journal.ts";
+import { handleIndexEntries } from "./routes/index-entries.ts";
 import { handlePageIndex } from "./routes/page-index.ts";
 import { handlePagePhotos } from "./routes/page-photos.ts";
 import { handleNotebookRoutes } from "./routes/notebooks.ts";
@@ -145,6 +146,7 @@ export function createApp(options: AppOptions): http.RequestListener {
       if (await handlePagePhotos(ctx, options.photoDir)) return;
       if (await handleCollectionRoutes(ctx, options.photoDir)) return;
       if (await handleNotebookRoutes(ctx)) return;
+      if (await handleIndexEntries(ctx)) return;
       if (handlePageIndex(ctx)) return;
       if (handleJournalRoutes(ctx)) return;
 

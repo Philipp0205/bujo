@@ -1,6 +1,7 @@
 import { HttpError, readJson, sendJson } from "../app-kit/http.ts";
 import { isoDate } from "../app-kit/time.ts";
 import { createEntryStore } from "../log/store.ts";
+import { indexLinesOf } from "../log/index-lines.ts";
 import { applyLogDraft } from "../log/scan/apply.ts";
 import { checkAnswer } from "../log/scan/check.ts";
 import { buildLogDraft, startReview } from "../log/scan/draft.ts";
@@ -52,7 +53,8 @@ async function scanPhoto(ctx: RouteContext, deps: LogScanDeps): Promise<void> {
   deps.drafts.add(draft);
   const note = suggestNote(ocr.lines, fallbackDate);
   const match = matchNote(note, createEntryStore(ctx.accounts.db).listNotes(session.user.id));
-  sendJson(ctx.res, 201, { draft: startReview(draft, readerOf(ctx, session.user.id)), note, match });
+  const index = indexLinesOf(ocr.lines);
+  sendJson(ctx.res, 201, { draft: startReview(draft, readerOf(ctx, session.user.id)), note, match, index: index ? { lines: index } : null });
 }
 
 /** POST /api/log/scan/note: reads the photo, runs OCR and answers a suggested title, day and markdown. Keeps nothing, writes nothing. */
@@ -104,8 +106,10 @@ async function applyReview(ctx: RouteContext, deps: LogScanDeps, id: string): Pr
  *                                   day within 3 days before `date` that has paper entries (the review answers `continues`), unless
  *                                   pinned=1 says the day was named on purpose (a rescan of that day). picked=1 says the person chose `date`
  *                                   on the scan screen: it then beats a date read from the page header (the review answers picked).
- *                                   The answer is { draft, note, match }: draft.guess ({ type: log|note, source }) says whether the page looks like a
- *                                   log or a free note, and note and match are what POST /api/log/scan/note answers, read from the same OCR text.
+ *                                 The answer is { draft, note, match, index }: draft.guess ({ type: log|note, source }) says whether the page looks like a
+ *                                 log or a free note, and note and match are what POST /api/log/scan/note answers, read from the same OCR text.
+ *                                 index is { lines: [{ topic, pages }] } when the page's first line is Index or Inhalt (an index page: its lines
+ *                                 are index entries, added through POST /api/index/entries/scan), else null.
  *   POST /api/log/scan/note?date=   raw image body. OCR, then a suggested title, day and markdown for a free note, and `match`: the
  *                                   person's saved note this page most likely is (id, title, date, body), or null. Keeps and writes
  *                                   nothing: the note is saved by the review through POST /api/entries (or PATCHed when updating).

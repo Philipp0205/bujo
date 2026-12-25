@@ -182,3 +182,91 @@ html.ak-base .index-home-row:focus-visible { outline: 1px solid var(--paper-mute
 }
 .search-page { min-width: 3em; text-align: right; }
 html.ak-base .search-row:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
+
+/* ----- The two views: the switch, the handwritten index and the Pages view ----- */
+
+.index-views { display: flex; gap: 22px; margin: 14px 0 4px; }
+.index-view {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-muted);
+  font: 600 24px/30px var(--font-hand);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.index-view.on { color: var(--paper-ink); border-bottom-color: color-mix(in srgb, var(--paper-ink) 60%, transparent); text-shadow: var(--paper-glow); }
+html.ak-base .index-view:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: 2px; }
+
+.written-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.written-item { display: flex; align-items: center; margin: 0; padding: 0; border-bottom: 1px dotted color-mix(in srgb, var(--paper-ink) 30%, transparent); }
+.written-item-editing { display: block; padding: 6px 0 10px; }
+.written-open {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html.ak-base .written-open:focus-visible { outline: 1px solid var(--paper-muted); outline-offset: -2px; }
+.written-topic { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font: 400 24px/30px var(--font-hand); text-shadow: var(--paper-glow); }
+.written-pages { flex: none; max-width: 40%; color: var(--paper-muted); font: 400 24px/30px var(--font-hand); text-align: right; overflow-wrap: anywhere; }
+.written-edit { flex: none; margin-left: 10px; font-size: 13px; opacity: 0.7; }
+
+.written-add { margin: 8px 0 0; }
+.written-empty { margin: 22px 0 6px; font: 400 24px/32px var(--font-hand); color: var(--paper-muted); }
+.written-note { margin: 8px 0 0; }
+.written-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; margin: 4px 0 0; }
+.written-actions .paper-link { margin-left: 0; padding-left: 0; }
+
+.written-form { margin: 8px 0 0; }
+.written-fields { display: flex; gap: 12px; }
+.written-input {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 40%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: 400 22px/32px var(--font-hand);
+}
+.written-input::placeholder { color: var(--paper-muted); opacity: 1; }
+html.ak-base .written-input:focus-visible,
+.written-input:focus-visible { outline: none; border-bottom-color: var(--paper-ink); }
+.written-input-topic { flex: 1 1 auto; }
+.written-input-pages { flex: 0 0 34%; text-align: right; }
+.written-error { margin: 4px 0 0; color: var(--paper-today); font: italic var(--text-weight) 15px/22px var(--font-text); }
+.written-remove { margin-left: auto; }
+
+/* The review of a scanned index page: the same two fields per line, and a small cross to leave a line out. */
+.written-review-list { margin: 8px 0 0; padding: 0 22px 12px 60px; list-style: none; }
+.written-review-row { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; }
+.written-leave { flex: none; min-width: 32px; font-size: 22px; }
+
+/* The Pages view: the grid of every page and the generated list under it. */
+.index-pages .notes-section { margin-top: 8px; }
+.index-pages [data-testid="index-pages-list"] { margin-top: 10px; }
