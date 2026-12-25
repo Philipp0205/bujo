@@ -23,7 +23,7 @@
     var copy = L.collections.copy;
     var numbers = L.collections.model.numbersOf(state.collection);
     return h('div', { class: 'paper-head collection-head' },
-      h('h1', { 'data-testid': 'collection-title' }, state.collection.name),
+      h('h1', { class: 'hand-title', 'data-testid': 'collection-title' }, state.collection.name),
       numbers.length === 0 ? null : h('span', { class: 'collection-page-mark', 'data-testid': 'collection-page-mark' }, copy.pageMarks(numbers)),
       h('button', { class: 'paper-link collection-back', type: 'button', 'data-action': 'collection-back', 'aria-label': copy.backLabel, onclick: back }, copy.back));
   }

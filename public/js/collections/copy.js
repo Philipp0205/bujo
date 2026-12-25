@@ -14,8 +14,8 @@
     openLabel: 'Open collection',
     count: function (n) { return n === 1 ? '1 entry' : n + ' entries'; },
 
-    back: 'Notes',
-    backLabel: 'Back to the notes',
+    back: 'Index',
+    backLabel: 'Back to the index',
     empty: 'Nothing on this page yet. Scan a page to fill it.',
     loading: 'Turning the page\u2026',
     loadFailed: 'Could not load this collection. Try again.',
@@ -23,7 +23,10 @@
 
     chooserEmpty: 'No collections yet.',
     chooserLoadFailed: 'Could not load your collections.',
-    nameTitle: 'New collection',
+    nameTitle: 'New custom collection',
+    nameExamples: ['Goals', 'Challenges', 'Tasks'],
+    nameExamplesLabel: 'Usual custom collections',
+    coreNames: ['Index', 'Future log', 'Monthly log', 'Daily log'],
     namePlaceholder: 'Name a new collection',
     nameLabel: 'Collection name',
     nameCreate: 'Create',
@@ -70,10 +73,10 @@
 
     target: {
       group: 'Where the page goes',
-      modeNew: 'New collection',
-      modeExisting: 'Add to existing collection',
-      nameLabel: 'Name of the new collection',
-      choose: 'Choose a collection',
+      modeNew: 'New custom collection',
+      modeExisting: 'Add to existing custom collection',
+      nameLabel: 'Name of the new custom collection',
+      choose: 'Choose a custom collection',
       chooseTitle: 'Add the page to',
       numberLabel: 'Notebook page number',
       numberPlaceholder: 'Page number, or leave empty',

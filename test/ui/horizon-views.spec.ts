@@ -43,5 +43,5 @@ test("after a cold Settings load, the Journal opened from the Settings link has 
   await expect(page.getByTestId("page-date")).toBeVisible();
   await expect(page.getByTestId("view-switcher")).toHaveCount(0);
   await page.getByRole("navigation", { name: "Main" }).locator("[data-tab=heft]").click();
-  await expect(page.getByTestId("index-heading")).toHaveText(["Future and monthly logs", "Daily logs", "Collections"]);
+  await expect(page.getByTestId("index-heading")).toContainText(["Future log", "Monthly log", "Daily log", "Custom collections"]);
 });

@@ -1,6 +1,6 @@
 /*
- * The "where does this page go" rows of the scan review of type Collection: a new collection (named, by default after the page's title) or an
- * existing one picked from a list, and the notebook page number (read from the page, editable, may be empty). A view with its own small
+ * The "where does this page go" rows of the scan review of type Collection: a new custom collection (named, by default after the page's title) or an
+ * existing one picked from a list (preselected when the title names one), and the notebook page number (read from the page, editable, may be empty). A view with its own small
  * state: read() answers what the person chose and what is wrong with it, and collections/filing.js does the saving. No date anywhere.
  * Needs ak-dom.js, collections/copy.js, collections/model.js and collections/chooser.js. Its look is the scan kind pills of log-scan.css.
  */
@@ -62,6 +62,17 @@
     options.title.addEventListener('input', function () { if (!state.named) name.value = options.title.value; });
     choose.addEventListener('click', pickExisting);
 
+    /** Preselects the custom collection the page title names, unless the person already chose or typed something. */
+    function preselect() {
+      L.api.listCollections().then(function (list) {
+        var found = L.collections.model.matchCustom(list, options.title.value, L.collections.copy.coreNames);
+        if (!found || state.named || state.collection || state.mode !== 'new') return;
+        state.collection = found;
+        state.mode = 'existing';
+        draw();
+      }, function () {});
+    }
+
     function read() {
       var page = L.collections.model.parsePage(number.value);
       var answer = { mode: state.mode, name: L.collections.model.cleanName(name.value), collection: state.collection, number: page.ok ? page.value : null, problem: '' };
@@ -72,6 +83,7 @@
     }
 
     draw();
+    if (!options.collection) preselect();
     return { node: node, read: read, setVisible: function (on) { node.hidden = !on; } };
   }
 

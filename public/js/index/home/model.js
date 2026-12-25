@@ -37,15 +37,24 @@
     return row.kind === 'day' && row.ref === today;
   }
 
-  /** The sections of the index in order: the future log with the monthly logs, the daily logs, the collections. */
+  /** The Index row: the front page itself, page 1. A tap on it stays here. */
+  function indexRow() {
+    return { label: I.homeCopy.index, mark: I.homeCopy.page(1) };
+  }
+
+  /**
+   * The sections after the Index row, one per core collection and then the custom collections. The Future log section has no rows: its own
+   * row (head) is the heading, so the words appear once. The Monthly and Daily log sections list their pages, and stay when they are empty.
+   */
   function sections(home) {
     var copy = I.homeCopy.sections;
     return [
-      { key: 'future', title: copy.future, rows: [home.future].concat(home.months) },
+      { key: 'future', title: copy.future, head: home.future, rows: [] },
+      { key: 'monthly', title: copy.monthly, rows: home.months },
       { key: 'daily', title: copy.daily, rows: home.days },
       { key: 'collections', title: copy.collections, rows: home.collections }
     ];
   }
 
-  I.homeModel = { pageMark: pageMark, labelOf: labelOf, targetOf: targetOf, openText: openText, isToday: isToday, sections: sections };
+  I.homeModel = { pageMark: pageMark, labelOf: labelOf, targetOf: targetOf, openText: openText, isToday: isToday, indexRow: indexRow, sections: sections };
 })();

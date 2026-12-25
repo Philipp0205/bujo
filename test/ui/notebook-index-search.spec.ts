@@ -87,10 +87,14 @@ test("the Index shows the notebook name, the Index title, Settings, the page num
   await expect(bar(page).locator("[aria-current=page]")).toHaveText("Index");
 });
 
-test("three sections with their headings: future and monthly logs, daily logs, collections", async ({ page }) => {
+test("sections follow the core collections: Index row, Future log, Monthly log, Daily log, Custom collections", async ({ page }) => {
   await gotoIndex(page, app.baseUrl);
-  await expect(page.getByTestId("index-heading")).toHaveText(["Future and monthly logs", "Daily logs", "Collections"]);
-  await expect(page.locator("[data-testid=index-section-future] [data-testid=home-row]")).toHaveCount(3);
+  await expect(page.getByTestId("index-heading")).toContainText(["Future log", "Monthly log", "Daily log", "Custom collections"]);
+  await expect(page.getByTestId("index-row")).toContainText("Index");
+  await expect(page.getByTestId("index-home").getByText("Future log", { exact: true })).toHaveCount(1);
+  await expect(page.getByTestId("index-home").getByText("Daily log", { exact: true })).toHaveCount(1);
+  await expect(page.locator("[data-testid=index-section-future] [data-testid=home-row]")).toHaveCount(1);
+  await expect(page.locator("[data-testid=index-section-monthly] [data-testid=home-row]")).toHaveCount(2);
   await expect(page.locator("[data-testid=index-section-collections] [data-testid=home-row]")).toHaveCount(2);
 });
 
