@@ -100,7 +100,7 @@ function foreignOrigin(req: http.IncomingMessage, publicOrigin: string): boolean
 
 export function createApp(options: AppOptions): http.RequestListener {
   const origin = options.origin ?? "http://localhost";
-  const ocr = options.ocr ?? createOcrClient(process.env.OCR_URL);
+  const ocr = options.ocr ?? createOcrClient(process.env.OCR_URL, { token: process.env.OCR_TOKEN });
   const now = options.now ?? Date.now;
   const logScan: LogScanDeps = { ocr, drafts: createDraftStore({ now: options.now, max: MIGRATE_MAX_PAGES }), now };
   const accounts = createAccounts({

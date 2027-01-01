@@ -12,9 +12,12 @@ There is no other reader. When the LLM is not configured or fails, the answer is
   503 {"error", "category": "not configured"}   502 {"error", "category": <LlmError category or "failed">}
   400 unreadable image, 411 / 413 / 415 as before.
 Env: OCR_HOST (default 0.0.0.0; "::" listens on IPv6 and IPv4), OCR_PORT (default 8090).
+  OCR_TOKEN         when set, every endpoint except GET /healthz needs `Authorization: Bearer <token>` (else 401)
+  OCR_CORS_ORIGINS  comma separated browser origins allowed by CORS (default app://obsidian.md,capacitor://localhost)
 """
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import os
@@ -32,6 +35,8 @@ log = logging.getLogger("bujo_ocr")
 
 MAX_BYTES = 15 * 1024 * 1024
 ALLOWED_TYPES = ("image/jpeg", "image/png", "image/webp")
+
+DEFAULT_CORS_ORIGINS = ("app://obsidian.md", "capacitor://localhost")
 
 ReadPage = Callable[[np.ndarray], llm.LlmPage]
 
@@ -113,6 +118,27 @@ def run_ocr(data: bytes, read_page: ReadPage | None = None) -> dict:
     return {**answer, "width": width, "height": height, "ms": round((time.perf_counter() - started) * 1000)}
 
 
+def token_ok(header: str | None) -> bool:
+    """Checks `Authorization: Bearer <token>` against OCR_TOKEN in constant time. Always true when OCR_TOKEN is unset.
+    Read per request so an operator can change it without code changes."""
+    expected = (os.environ.get("OCR_TOKEN") or "").strip()
+    if not expected:
+        return True
+    scheme, _, given = (header or "").partition(" ")
+    if scheme.lower() != "bearer":
+        return False
+    return hmac.compare_digest(given.strip().encode("utf-8"), expected.encode("utf-8"))
+
+
+def cors_origins() -> set[str]:
+    """Origins allowed to call the service from a browser: OCR_CORS_ORIGINS (comma separated) or the Obsidian mobile apps.
+    A "*" entry is ignored: there is never a wildcard."""
+    raw = (os.environ.get("OCR_CORS_ORIGINS") or "").strip()
+    if not raw:
+        return set(DEFAULT_CORS_ORIGINS)
+    return {item.strip() for item in raw.split(",") if item.strip() and item.strip() != "*"}
+
+
 def make_handler(read_page: ReadPage | None = None) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version = "bujo-ocr"
@@ -121,25 +147,52 @@ def make_handler(read_page: ReadPage | None = None) -> type[BaseHTTPRequestHandl
         def log_message(self, fmt: str, *args) -> None:  # one quiet line per request, never the body
             log.info("%s %s", self.command, self.path.split("?")[0])
 
-        def _send(self, status: int, body: dict, close: bool = False) -> None:
-            payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        def _cors_headers(self) -> None:
+            """CORS headers for an allowed Origin. Never a wildcard. Added to every answer, errors too."""
+            origin = self.headers.get("origin")
+            self.send_header("vary", "Origin")
+            if origin and origin in cors_origins():
+                self.send_header("access-control-allow-origin", origin)
+
+        def _send(self, status: int, body: dict | None, close: bool = False, extra: dict[str, str] | None = None) -> None:
+            payload = b"" if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
-            self.send_header("content-type", "application/json; charset=utf-8")
+            if body is not None:
+                self.send_header("content-type", "application/json; charset=utf-8")
             self.send_header("content-length", str(len(payload)))
             self.send_header("cache-control", "no-store")
+            self._cors_headers()
+            for name, value in (extra or {}).items():
+                self.send_header(name, value)
             if close:
                 self.send_header("connection", "close")
                 self.close_connection = True
             self.end_headers()
             self.wfile.write(payload)
 
+        def _authorized(self) -> bool:
+            """True when auth is off or the bearer token is right. Otherwise answers 401 (before any body is read)."""
+            if token_ok(self.headers.get("authorization")):
+                return True
+            self._send(401, {"error": "unauthorized"}, close=True, extra={"www-authenticate": "Bearer"})
+            return False
+
+        def do_OPTIONS(self) -> None:  # CORS preflight: no auth, the browser sends no credentials here
+            self._send(204, None, extra={
+                "access-control-allow-methods": "POST, GET, OPTIONS",
+                "access-control-allow-headers": "Authorization, Content-Type",
+                "access-control-max-age": "600",
+            })
+
         def do_GET(self) -> None:
             if self.path.split("?")[0] == "/healthz":
                 self._send(200, {"ok": True})
-            else:
+            elif self._authorized():
                 self._send(404, {"error": "not found"})
 
         def do_POST(self) -> None:
+            if not self._authorized():
+                return
             if self.path.split("?")[0] != "/ocr":
                 self._send(404, {"error": "not found"}, close=True)
                 return
