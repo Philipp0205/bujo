@@ -8,6 +8,8 @@ import { line, startFakeOcr, type FakeOcr } from "./fake-ocr.ts";
 import { api, signUp, withApp, type Signed } from "./helpers.ts";
 
 const TODAY = "2026-12-21";
+/** The app's clock, pinned to TODAY at noon UTC so the suite does not change with the calendar. */
+const NOW = Date.UTC(2026, 11, 21, 12);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -39,9 +41,9 @@ test("parse: three day titles, German weekdays and OCR digit noise", () => {
   assert.deepEqual(page.lines.map((item) => item.date), ["2026-12-21", "2026-12-21", "2026-12-23"]);
 });
 
-test("parse: lines above the first title belong to the first day, and a later title takes its year from it", () => {
+test("parse: lines above the first title belong to the first day, and a later title takes its year nearest to it", () => {
   const page = parsePage([line("•", "Oben"), line("none", "31.12.2026"), line("•", "Silvester"), line("none", "Fri 1.1"), line("•", "Neujahr")], "2026-12-31");
-  assert.deepEqual(page.lines.map((item) => [item.title, item.date]), [["Oben", "2026-12-31"], ["Silvester", "2026-12-31"], ["Neujahr", "2026-01-01"]]);
+  assert.deepEqual(page.lines.map((item) => [item.title, item.date]), [["Oben", "2026-12-31"], ["Silvester", "2026-12-31"], ["Neujahr", "2027-01-01"]]);
 });
 
 test("parse: a title that repeats the same date is still a title, not an entry", () => {
@@ -89,7 +91,7 @@ type Ctx = { base: string; ocr: FakeOcr; signed: Signed };
 async function withScan(fn: (ctx: Ctx) => Promise<void>): Promise<void> {
   const ocr = await startFakeOcr(TWO_DAYS);
   try {
-    await withApp(async ({ base }) => fn({ base, ocr, signed: await signUp(base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }) });
+    await withApp(async ({ base }) => fn({ base, ocr, signed: await signUp(base) }), { ocr: createOcrClient(ocr.url, { timeoutMs: 1500 }), now: () => NOW });
   } finally {
     await ocr.close();
   }

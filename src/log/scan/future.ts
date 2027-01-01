@@ -1,4 +1,5 @@
-import { monthKey, nearestYear, type Heading, type MonthHeading } from "./months.ts";
+import { monthKey, type Heading, type MonthHeading } from "./months.ts";
+import { nearestMonthYear } from "./year.ts";
 
 /** A first month this many months or more behind the fallback month, with no year written, is read as next year's (January scanned in December). */
 const ROLL_BEHIND = 3;
@@ -13,7 +14,7 @@ function writtenYear(headings: readonly Heading[], period: string | null): numbe
   return headings.find((heading) => heading.year !== null)?.year ?? periodYear(period);
 }
 
-/** The year the first month of an unwritten-year page falls in: the fallback's year, or the next one for a month far behind it. */
+/** The year the first month of an unwritten-year page falls in: the fallback's year, or the next one for a month far behind it. A future log looks forward on purpose, so this is not the nearest-year rule. */
 function firstYear(firstMonth: number, fallbackDate: string): number {
   const year = Number(fallbackDate.slice(0, 4));
   return Number(fallbackDate.slice(5, 7)) - firstMonth >= ROLL_BEHIND ? year + 1 : year;
@@ -41,7 +42,7 @@ export function monthsOfFuturePage(headings: readonly Heading[], period: string 
 
 /** The month (YYYY-MM) of a calendar or month-task page: the heading's month, with its year, else the period's, else the nearest to the fallback. */
 export function monthOfPage(heading: MonthHeading | null, period: string | null, fallbackDate: string): string {
-  if (heading) return monthKey(heading.year ?? periodYear(period) ?? nearestYear(heading.month, fallbackDate), heading.month);
+  if (heading) return monthKey(heading.year ?? periodYear(period) ?? nearestMonthYear(heading.month, fallbackDate), heading.month);
   if (period && /^\d{4}-\d{2}$/.test(period)) return period;
   return fallbackDate.slice(0, 7);
 }

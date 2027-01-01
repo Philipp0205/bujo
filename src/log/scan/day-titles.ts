@@ -8,8 +8,8 @@ export type DayTitle = { date: string; id: string };
 export type TitleAt = DayTitle & { index: number };
 
 /**
- * Every symbol-less line that is nothing but a day title, in page order. A title with no year takes the year of the first title
- * (the first one takes the year of `fallbackDate`). A line with a bullet is never a title, even when it holds a date.
+ * Every symbol-less line that is nothing but a day title, in page order. A title with no year takes the year nearest to the first title
+ * (the first one, nearest to `fallbackDate`). A line with a bullet is never a title, even when it holds a date.
  */
 export function findDayTitles(lines: readonly PageLine[], fallbackDate: string): TitleAt[] {
   const found: TitleAt[] = [];
