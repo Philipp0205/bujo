@@ -10,6 +10,7 @@ import { serveStatic } from "./app-kit/static.ts";
 import { countUsers, type Db } from "./db.ts";
 import { handleAuthRoutes } from "./routes/auth.ts";
 import { isRead, type RouteContext } from "./routes/context.ts";
+import { handleExport } from "./routes/export.ts";
 import { handleEntryRoutes } from "./routes/entries.ts";
 import { handleCollectionRoutes } from "./routes/collections.ts";
 import { handleJournalRoutes } from "./routes/journal.ts";
@@ -144,6 +145,7 @@ export function createApp(options: AppOptions): http.RequestListener {
       if (await handleLogScan(ctx, logScan)) return;
       if (await handleEntryRoutes(ctx)) return;
       if (await handlePagePhotos(ctx, options.photoDir)) return;
+      if (await handleExport(ctx, options.photoDir)) return;
       if (await handleCollectionRoutes(ctx, options.photoDir)) return;
       if (await handleNotebookRoutes(ctx)) return;
       if (await handleIndexEntries(ctx)) return;

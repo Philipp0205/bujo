@@ -16,7 +16,7 @@ const sectionOrder = (page: Page) =>
 test("the settings sections keep their order and there is no Plugins entry", async ({ page }) => {
   await page.goto(`${app.baseUrl}/settings`);
   await expect(page.locator("[data-section=feel]")).toBeVisible();
-  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "whats-new", "sign-out"]);
+  expect(await sectionOrder(page)).toEqual(["account", "theme", "font", "feel", "whats-new", "export", "sign-out"]);
   await expect(page.locator("[data-action=open-plugins]")).toHaveCount(0);
 });
 

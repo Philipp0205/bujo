@@ -1,5 +1,5 @@
 /*
- * bujo settings: account email, then theme, font, sound, what's new and sign out. Plain JS, no build step.
+ * bujo settings: account email, then theme, font, sound, what's new, export and sign out. Plain JS, no build step.
  * Settings is a page of its own, reached from the Settings link of every tab and left by its Back link. The account is read through AppKit.swr.
  */
 (function () {
@@ -88,7 +88,7 @@
       } }, 'Sign out'));
   }
 
-  /** The settings sections in page order: email, theme, font, sound, what's new, sign out. A section a page does not carry is left out. */
+  /** The settings sections in page order: email, theme, font, sound, what's new, export and sign out. A section a page does not carry is left out. */
   function sections() {
     var found = [
       emailSection,
@@ -96,6 +96,7 @@
       function () { return BujoFont.section.section(); },
       function () { return BujoLog.feel.section.section(); },
       function () { return BujoWhatsNew.settingsRow.section(); },
+      function () { return BujoExport.section.section(); },
       signOut
     ];
     return found.map(function (section) { return section(); });

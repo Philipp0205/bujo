@@ -1,5 +1,13 @@
 [
   {
+    "id": "2027-01-01-export",
+    "date": "2027-01-01",
+    "title": "Export your journal",
+    "bullets": [
+      "Settings has a new Download export button that saves your journal as a ZIP file for the Obsidian import."
+    ]
+  },
+  {
     "id": "2027-01-01-new-year-dates",
     "date": "2027-01-01",
     "title": "Scanned dates at New Year",
