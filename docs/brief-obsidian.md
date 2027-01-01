@@ -10,29 +10,31 @@ Philipp decided on 2027-01-01:
 
 1. The Obsidian plugin replaces the PWA.
 2. Tasks are markdown in the vault. Nextcloud Tasks is no longer the source of truth.
-3. Everything goes into a `bujo` folder inside his main vault, Obsi. Links can point to other notes in that vault.
+3. Everything goes into a `Bujo/` folder inside his main vault, Obsi. Links can point to other notes in that vault.
 4. The plugin works on phones as well as desktop.
 
 He still reviews every scanned page before the plugin saves anything. Changes to notebook pages come from paper through a scan and review. Migration suggestions do not change entries.
 
 ## Folders and files
 
+Obsi has no Bujo folder yet. Its top-level folders are `Arbeit/`, `Privat/` with subfolders such as `Allgemein`, `Reisen` and `Rezepte`, and `Attachments/`. The plugin has a folder setting with the default `Bujo/`, matching the vault's title case names with spaces. If Philipp chooses `Privat/Bujo/`, all paths below start there instead. The plugin creates the folder on first use. Changing the setting does not move existing files automatically.
+
 ```text
-bujo/
+Bujo/
   Capture.md
-  Migration plans.md
-  notebook-1/
+  Migration Plans.md
+  Notebook 1/
     Notebook.md
     Index.md
-    pages/
+    Pages/
       nb1-p0002.md
       nb1-p0119.md
       nb1-unpaged-2027-01-01.md
-    collections/
+    Collections/
       nb1-Goals.md
-    notes/
+    Notes/
       nb1-note-a1b2c3.md
-    photos/
+    Attachments/
       nb1-p0119-s1a2b3.jpg
 ```
 
@@ -41,10 +43,11 @@ bujo/
 - `Index.md` holds the handwritten index in its original order. The plugin generates the page grid from the other files.
 - A collection note holds the collection's name and type and links to each of its pages. Collections can be goals, challenges, tasks or any other type. The content stays on the page notes, so each entry has one copy.
 - `Capture.md` holds typed lines until Philipp writes them on paper or a scan matches them. It replaces the sticky note and works offline.
-- `notes/` holds existing free-form notes and new scanned notes.
-- Photos go into `photos/` when Philipp approves the scan. Keep earlier photos after a rescan, as the current app does.
+- `Notes/` holds existing free-form notes and new scanned notes.
+- Photos go into the notebook's `Attachments/` subfolder when Philipp approves the scan. A setting can store them in the vault's top-level `Attachments/` folder instead, with the same prefixed filenames. Obsidian Sync syncs images. Keep earlier photos after a rescan, as the current app does.
+- The vault's notes are mostly German and use plain `- [ ]` and `- [x]` checkboxes. Keep scanned text in its original language and add frontmatter only to notes that Bujo creates.
 
-Sample `bujo/notebook-1/pages/nb1-p0119.md`:
+Sample `Bujo/Notebook 1/Pages/nb1-p0119.md`:
 
 ```markdown
 ---
@@ -53,7 +56,7 @@ notebook: notebook-1
 page: 119
 kind: daily
 photos:
-  - "[[bujo/notebook-1/photos/nb1-p0119-s1a2b3.jpg]]"
+  - "[[Bujo/Notebook 1/Attachments/nb1-p0119-s1a2b3.jpg]]"
 scans:
   - s1a2b3
 ---
@@ -62,8 +65,8 @@ scans:
 
 - [ ] Call the plumber #home ^b1a001
 - [x] Buy bread ✅ 2027-01-01 ^b1a002
-- [>] Send the invoice [migrated:: 2027-01-02] → [[bujo/notebook-1/pages/nb1-p0120#^b1b001|p. 120]] ^b1a003
-- [<] Book train tickets ⏳ 2027-02-15 → [[bujo/notebook-1/pages/nb1-p0002#^b1c001|p. 2]] ^b1a004
+- [>] Send the invoice (migrated 2027-01-02) → [[Bujo/Notebook 1/Pages/nb1-p0120#^b1b001|p. 120]] ^b1a003
+- [<] Book train tickets ⏳ 2027-02-15 → [[Bujo/Notebook 1/Pages/nb1-p0002#^b1c001|p. 2]] ^b1a004
 - – Idea for the balcony ^b1a005
 - ○ 18:00 Dinner with friends ^b1a006
 
@@ -72,7 +75,7 @@ scans:
 - [ ] Water the plants ^b1a007
 ```
 
-`kind` is `daily`, `monthly`, `future` or `collection`. A collection page also has `collection: "[[bujo/notebook-1/collections/nb1-Goals]]"`. Monthly and future pages use headings such as `## 2027-01` or dated headings. If a daily page starts by continuing the previous page's day, the plugin writes that day's heading again.
+`kind` is `daily`, `monthly`, `future` or `collection`. A collection page also has `collection: "[[Bujo/Notebook 1/Collections/nb1-Goals]]"`. Monthly and future pages use headings such as `## 2027-01` or dated headings. If a daily page starts by continuing the previous page's day, the plugin writes that day's heading again.
 
 Sample `Index.md` and collection note:
 
@@ -83,8 +86,8 @@ notebook: notebook-1
 page: 1
 ---
 
-- Future log 2 → [[bujo/notebook-1/pages/nb1-p0002|p. 2]]
-- Goals 12 → [[bujo/notebook-1/collections/nb1-Goals|Goals]]
+- Future log 2 → [[Bujo/Notebook 1/Pages/nb1-p0002|p. 2]]
+- Goals 12 → [[Bujo/Notebook 1/Collections/nb1-Goals|Goals]]
 ```
 
 ```markdown
@@ -95,7 +98,7 @@ name: Goals
 collection_type: goals
 ---
 
-- [[bujo/notebook-1/pages/nb1-p0012|p. 12]]
+- [[Bujo/Notebook 1/Pages/nb1-p0012|p. 12]]
 ```
 
 The index keeps the topic and page numbers as written on paper. If a referenced page does not exist yet, keep the page number as plain text and add the link when that page is saved.
@@ -106,8 +109,8 @@ The index keeps the topic and page numbers as written on paper. If a referenced 
 | --- | --- |
 | `•` open task | `- [ ] Text ^b1a001` |
 | `x` done | `- [x] Text ✅ 2027-01-01 ^b1a001` |
-| `>` migrated | `- [>] Text [migrated:: 2027-01-02] → [[bujo/notebook-1/pages/nb1-p0120#^b1b001]] ^b1a001` |
-| `<` scheduled | `- [<] Text ⏳ 2027-02-15 → [[bujo/notebook-1/pages/nb1-p0002#^b1c001]] ^b1a001` |
+| `>` migrated | `- [>] Text (migrated 2027-01-02) → [[Bujo/Notebook 1/Pages/nb1-p0120#^b1b001]] ^b1a001` |
+| `<` scheduled | `- [<] Text ⏳ 2027-02-15 → [[Bujo/Notebook 1/Pages/nb1-p0002#^b1c001]] ^b1a001` |
 | `–` note | `- – Text ^b1a001` |
 | `○` event | `- ○ 18:00 Text ^b1a001` |
 | dropped task | `- [-] Text ^b1a001` |
@@ -115,26 +118,18 @@ The index keeps the topic and page numbers as written on paper. If a referenced 
 Write fields in this order: checkbox or note symbol, text, `#tags`, dates, migration field, link, and finally the block ID. Use `⏫` for a handwritten priority mark `*` and `#agent` for an agent task. Nested entries are indented list items. Entries have no maximum length. If Philipp writes a task directly in Obsidian without a block ID, the plugin adds one the next time it changes that line.
 
 - **Done.** `✅` is the date of the paper day on which the task was done.
-- **Migrated.** `[migrated:: YYYY-MM-DD]` is the date of the destination day. The original line stays on its page as history. The destination page gets a new open task that links back with `← [[...#^b1a001|from p. 119]]`. When migrating into a collection, the destination is one of that collection's pages.
-- **Scheduled.** `⏳ YYYY-MM-DD` is the date when Philipp plans to do the task. Copy this date to the destination task. For a task scheduled to a whole month only, such as one in the future log, write `[scheduled-month:: 2027-02]` instead of `⏳`.
+- **Migrated.** `(migrated YYYY-MM-DD)` is the date of the destination day. The original line stays on its page as history. The destination page gets a new open task that links back with `← [[...#^b1a001|from p. 119]]`. When migrating into a collection, the destination is one of that collection's pages.
+- **Scheduled.** `⏳ YYYY-MM-DD` is the date when Philipp plans to do the task. Copy this date to the destination task. For a task scheduled to a whole month only, such as one in the future log, write `(scheduled month 2027-02)` instead of `⏳`.
 - **Missing destination.** If the destination has not been scanned, save the migrated or scheduled line without a link. The plugin lists that line as open until a later review links it. Once a link exists, only the destination task counts as open.
-- **Links.** Write full vault paths so identical note names elsewhere in Obsi do not cause wrong links. Give each entry a block ID that is unique within `bujo/`, using letters, digits and hyphens.
+- **Links.** Write full vault paths so identical note names elsewhere in Obsi do not cause wrong links. Give each entry a block ID that is unique within `Bujo/`, using letters, digits and hyphens.
 
-## Tasks plugin compatibility
+## Rendering and other plugins
 
-The Tasks plugin is optional. The plugin writes and reads these lines itself. Open and done tasks use the standard `[ ]` and `[x]`, and dates use the Tasks emoji format.
+Obsi has no community plugins installed. It has no Tasks, Dataview or Periodic Notes plugin, and Bujo does not require any community plugin. The core Daily notes and Templates plugins are on but unconfigured; Bujo keeps its own page files and does not change those core plugins.
 
-Tasks does not know `>` or `<` as built-in core statuses. An unknown status counts as `TODO`, so Tasks would list both the old line and the destination task as open. If Philipp uses Tasks, he can add these custom statuses himself:
+With the default theme, Obsidian renders both `- [>]` and `- [<]` as ordinary checked checkboxes in reading view and live preview. The checkbox does not show which of the two states the task has, and the default theme applies its strikethrough only to `[x]` and `[X]`. Bujo ships its own `styles.css`, which shows a right arrow for `[>]`, a left arrow for `[<]` and a dash for `[-]`. Apply this CSS to Bujo's views and to Bujo notes in reading view and live preview, in light and dark mode, without changing checkboxes in other notes. Tapping either custom checkbox in a normal Obsidian note changes it to `- [ ]`, which erases the migrated or scheduled state.
 
-| Symbol | Name | Type |
-| --- | --- | --- |
-| `>` | Migrated | `CANCELLED` |
-| `<` | Scheduled | `CANCELLED` |
-| `-` | Dropped | `CANCELLED` |
-
-Tasks then omits these lines from open-task queries, including lines that still lack a destination. Bujo's own open list still shows lines without a destination. Some themes label `<` as "Migrated"; bujo draws its own symbols in its views. The plugin leaves Tasks settings unchanged.
-
-Obsidian's own metadata cache treats every task character other than a space as completed. The bujo plugin therefore parses `>`, `<` and the other symbols itself.
+Obsidian's metadata cache treats every task character other than a space as completed. Bujo therefore parses `>`, `<` and the other symbols itself.
 
 ## Views in v1
 
@@ -142,20 +137,23 @@ One registered `ItemView` contains the notebook views, with navigation inside it
 
 - **Today.** Shows the page containing today's date, with a shortcut to `Capture.md` and a capture command.
 - **Notebook.** Shows one page at a time. Swiping or the previous and next buttons move through all pages in paper order. Each day heading is visible on pages with several days. A button shows the saved photo.
-- **Index.** Shows the handwritten index by default. A second tab shows the page grid and a generated list of future log, monthly logs, daily logs and custom collections. Includes search within `bujo/`.
+- **Index.** Shows the handwritten index by default. A second tab shows the page grid and a generated list of future log, monthly logs, daily logs and custom collections. Includes search within `Bujo/`.
 - **Logs.** The index opens monthly and future log pages, which use the same notebook view.
 - **Collections.** Lists and opens collections. When a scanned title matches a collection, the review preselects it; otherwise Philipp can create a collection from the review.
-- **Migrate.** Lists open tasks by age and suggests destinations. Plans are stored in `Migration plans.md` as links to entries so they sync between devices. Recording a plan does not change the entry.
+- **Migrate.** Lists open tasks by age and suggests destinations. Plans are stored in `Migration Plans.md` as links to entries so they sync between devices. Recording a plan does not change the entry.
 - **Scan and review.** Takes or picks photos and shows the proposed changes.
+
+Bases and properties are enabled in Obsi. After v1, an optional Bases view could list Bujo pages by notebook, kind and page number using their frontmatter properties. Bases is not required for v1.
 
 Every note remains readable and editable as normal Obsidian markdown. In bujo's own views, pages stay read-only except for capture.
 
 ## Reading and writing the vault
 
-- Find files with `app.vault.getMarkdownFiles()`, limited to the `bujo` folder. Read for display with `cachedRead()`.
+- Find files with `app.vault.getMarkdownFiles()`, limited to the configured Bujo folder. Read for display with `cachedRead()`.
 - Use `app.metadataCache.getFileCache()` to read frontmatter, headings, list items, links and blocks. Refresh views on `metadataCache` `changed` events and on vault `delete` and `rename` events. The cache updates after a write, so read the file directly when saving.
-- Only manage notes whose frontmatter has a `bujo` field, plus `Capture.md`. Do not write outside `bujo/`.
+- Only manage notes inside the configured folder whose frontmatter has a `bujo` field, plus `Capture.md`, `Migration Plans.md` and `Import.md`. Do not write outside that folder, except to save page photos when the photo setting is the vault's `Attachments/` folder.
 - Use `vault.create()`, `vault.createFolder()` and `vault.createBinary()` for new files. Change existing notes with `vault.process()`, which reads and writes the current content in one operation. Update frontmatter and body in the same `vault.process()` call when applying a scan.
+- Obsi syncs only through Obsidian Sync, using the remote vault "Obsidian2026", which merges conflicts automatically. Philipp uses a Pixel 9 Pro running Obsidian on Android, a ThinkPad and a box. Sync's "All other types" option is off, so vault files sync only if they are markdown, images, audio, video or PDF. Keep all persistent plugin data in markdown, frontmatter or the plugin's `data.json`, apart from the page photos. Do not store JSON or other data files inside the Bujo folder.
 - Preserve any text the plugin does not recognize. If a file changed between review and apply, stop and show the review again.
 - Obsidian cannot write several files as one transaction. Keep the approved changes on the device until all writes finish. Write destination pages before source pages and record the scan ID in each page, so a retry can finish the apply without duplicating lines.
 
@@ -182,7 +180,7 @@ Keep the multi-page migration scan, where one review pairs each `>` line with a 
 
 The bujo server currently calls the OCR service, and the OCR service code has no authentication check. Before the phone can call it, add bearer-token authentication and an HTTPS address. Deploying that change needs Philipp's approval. The vision model key remains on Railway.
 
-Store pending photos and review results in the device's IndexedDB. Scanning takes about 20 seconds, and the phone may suspend Obsidian during that time. If the phone is offline or the request is interrupted, keep the photo and offer a retry when Obsidian reopens. Pending drafts do not sync.
+Store pending photos and review results only in the device's IndexedDB as temporary drafts; every persistent record follows the storage rules above. Scanning takes about 20 seconds, and the phone may suspend Obsidian during that time. If the phone is offline or the request is interrupted, keep the photo and offer a retry when Obsidian reopens. Pending drafts do not sync.
 
 ## Mobile and settings
 
@@ -191,14 +189,18 @@ Store pending photos and review results in the device's IndexedDB. Scanning take
 - Use `Platform.isMobile` for phone-specific behavior. Build a single-column layout with large tap targets and Obsidian's light and dark theme colors. Don't rely on hover or the status bar, which is unavailable on mobile. Avoid regular expression lookbehind for older iOS versions.
 - Don't change which note Obsidian opens at startup. A "bujo: capture" command opens `Capture.md` and focuses the input.
 
-Use a `PluginSettingTab` with `loadData()` and `saveData()`, which store settings in the plugin's `data.json`. Settings include the folder, active notebook, OCR URL and whether to keep photos. Store the OCR token in `app.secretStorage` through `SecretComponent`, and save only its name in `data.json`. Philipp enters the token on each device because secret storage is local. Require Obsidian 1.13 or later for the current declarative settings API; secret storage itself requires 1.11.4.
+Use a `PluginSettingTab` with `loadData()` and `saveData()`, which store settings in the plugin's `data.json`. Settings include the folder, defaulting to `Bujo/`, the photo location, active notebook, OCR URL and whether to keep photos. Store the OCR token in `app.secretStorage` through `SecretComponent`, and save only its name in `data.json`. Philipp enters the token on each device because secret storage is local. Require Obsidian 1.13 or later for the current declarative settings API; secret storage itself requires 1.11.4.
 
 ### Installing on the phone
 
-- **BRAT.** Recommended. Publish a GitHub release for each version with `main.js`, `manifest.json` and `styles.css`. Philipp installs BRAT on his phone and adds this repository with "Add a beta plugin for testing". BRAT downloads release assets, so the plugin can live in a subfolder. A private repository needs a read-only GitHub token in BRAT; the current `bujo` repository is public.
-- **Manual copy and sync.** Copy the same three files into `.obsidian/plugins/bujo/` on desktop, accounting for a custom config folder. In Obsidian Sync, enable the community plugin sync options on each device. Third-party sync tools may skip hidden folders such as `.obsidian`.
+Setup step: on each device that uses Obsi, including the Pixel 9 Pro, the ThinkPad and the box, open **Settings → Sync → Vault configuration sync** and turn on the two separate community plugin options, **Active community plugin list** and **Installed community plugins**. Alternatively, install Bujo through BRAT directly on the phone.
 
-Philipp must enable community plugins on the phone. Test the plugin on his phone before retiring the PWA.
+- **Manual copy and sync.** Copy `main.js`, `manifest.json` and `styles.css` into `.obsidian/plugins/bujo/` on desktop, accounting for a custom config folder. With the Sync options above enabled, Obsidian Sync copies the plugin to the other devices.
+- **BRAT.** Publish a GitHub release for each version with the same three files. Philipp installs BRAT on his phone and adds this repository with "Add a beta plugin for testing". BRAT downloads release assets, so the plugin can live in a subfolder. A private repository needs a read-only GitHub token in BRAT; the current `bujo` repository is public.
+
+The plugin's `data.json` syncs with the installed plugin files under **Installed community plugins**, independently of the **All other types** option. Obsidian describes that option as syncing installed community plugins and their settings. If either device has this option off, `data.json` does not sync between them, so every record Philipp needs must live in markdown or frontmatter. Use `onExternalSettingsChange()` to reload settings changed by Sync, and restart Obsidian after the first sync. The OCR token remains in each device's local secret storage.
+
+No community plugins are installed in Obsi yet. Philipp must allow community plugins on each device and enable Bujo. Test the plugin on his Pixel 9 Pro before retiring the PWA.
 
 ## Migrating existing data
 
@@ -208,7 +210,7 @@ The current data is in SQLite and photo files on the Railway volume `bujo-data`.
 2. Before the final export, upload capture lines queued on the phone and include that phone's local migration plans. Make the PWA read-only before taking the final export.
 3. Keep a separate full backup of the database and photos outside git. Railway volume backups require Railway Pro, so create this backup explicitly.
 4. Philipp picks the ZIP in the plugin. First try the import in a test vault. In Obsi, the plugin previews counts and lists data it cannot convert, then waits for approval.
-5. If `bujo/` already contains files, stop and show the conflicts. Save a mapping from original IDs to files and block IDs in `bujo/Import.md`, so an interrupted import can resume without duplicating entries.
+5. If `Bujo/` already contains files, stop and show the conflicts. Save a mapping from original IDs to files and block IDs in `Bujo/Import.md`, so an interrupted import can resume without duplicating entries.
 6. Preserve notebook and page numbers, multiple days per page, ordering, tags, history and links. Put entries without a page number into unpaged notes. Retain the original export in the private backup for any fields that markdown does not represent.
 7. Philipp checks the counts and several pages on desktop and on the phone after sync.
 
@@ -229,11 +231,12 @@ Extend `scripts/check.sh`, keeping its current behavior: stop at the first failu
 
 - Keep the existing PWA checks until the PWA is retired, and keep the OCR tests.
 - Add plugin dependency installation, type checking, build, unit tests and mobile UI tests.
-- Store a synthetic fixture vault in `obsidian/test/fixtures/vault/`. Copy it to a temporary directory for each test and delete that copy afterwards. Include several days on one page, all bullet types, migrations, scheduled months, index lines, collections, notes outside `bujo/` and files edited by hand.
+- Development and tests only ever use a fixture vault or a separate copy. Never read from or write to the live vault at `/home/box/Obsidian2026`, because Obsidian Sync pushes changes to Philipp's devices. Keep any copy disconnected from Sync and outside git.
+- Store a synthetic fixture vault in `obsidian/test/fixtures/vault/`. Copy it to a temporary directory for each test and delete that copy afterwards. Include several days on one page, all bullet types, migrations, scheduled months, index lines, collections, notes outside `Bujo/` and files edited by hand.
 - Test parsing, writing, rescans, concurrent edits, interrupted applies and migration from a synthetic export.
 - Use synthetic OCR responses and synthetic page images with a fake OCR server. Never call the live OCR service from automated tests.
 - Run Playwright at a 390x844 phone viewport, then check releases on the real phone.
-- Never run tests against Philipp's real vault. Fail the check if a test path is outside the temporary test directory.
+- Fail the check if an automated test path is outside the temporary test directory, after resolving symbolic links.
 
 ## Scope of v1
 
@@ -250,19 +253,18 @@ Excluded:
 
 - Nextcloud Tasks sync and calendar sync.
 - Reading or rewriting other tasks elsewhere in the vault.
+- A Bases view of Bujo pages.
 - Publishing to the Obsidian community plugin directory.
 - The old PWA's animated page turns and app-kit login screens.
 - Recurring tasks and new reminder features.
 
 ## Open questions
 
-1. How does Obsi sync between your devices, and should the plugin be installed through BRAT or copied into `.obsidian/plugins`?
-2. Which phone and Obsidian versions do you use, and do you already use the Obsidian Tasks plugin?
-3. Should the plugin stay in the existing `bujo` repo under `obsidian/`, or go into a new repo such as `bujo-obsidian`?
-4. Should all saved page photos be copied into `bujo/` and synced with the vault?
-5. If you use the Tasks plugin, should migrated and scheduled lines count as cancelled in its queries?
-6. Should calendar sync stay out of v1 without a replacement?
-7. Do you want to keep the OCR service on Railway after the PWA is retired?
+1. Should the plugin use `Bujo/` or `Privat/Bujo/`?
+2. Should the plugin stay in the existing `bujo` repo under `obsidian/`, or go into a new repo such as `bujo-obsidian`?
+3. Should all saved page photos be copied into `Bujo/` and synced with the vault?
+4. Should calendar sync stay out of v1 without a replacement?
+5. Do you want to keep the OCR service on Railway after the PWA is retired?
 
 ## References
 
@@ -278,5 +280,4 @@ Excluded:
 - [Obsidian API typings](https://github.com/obsidianmd/obsidian-api/blob/master/obsidian.d.ts)
 - [Obsidian Sync settings](https://obsidian.md/help/sync/settings)
 - [BRAT developer guide](https://github.com/TfTHacker/obsidian42-brat)
-- [Tasks status documentation](https://github.com/obsidian-tasks-group/obsidian-tasks/blob/main/docs/Getting%20Started/Statuses.md)
-- [Tasks emoji format](https://publish.obsidian.md/tasks/Reference/Task+Formats/Tasks+Emoji+Format)
+- [Building a Bases view](https://docs.obsidian.md/plugins/guides/bases-view)
