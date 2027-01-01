@@ -20,10 +20,11 @@ export const WHATS_NEW_NEWEST: string = JSON.parse(
 export const PINNED_NOW = new Date(2026, 10, 15, 12, 0, 0);
 
 /** Fixes the page's Date at PINNED_NOW while timers keep running. Call it before the page loads. With `ticking` the pinned time moves on with real time instead, for specs that read an elapsed time. */
-export async function pinClock(page: Page, options: { ticking?: boolean } = {}): Promise<void> {
-  if (options.ticking) await page.clock.install({ time: PINNED_NOW });
-  else await page.clock.setFixedTime(PINNED_NOW);
-  await page.addInitScript(repinReminders, { real: reminderValues(new Date()), pinned: reminderValues(PINNED_NOW) });
+export async function pinClock(page: Page, options: { ticking?: boolean; at?: Date } = {}): Promise<void> {
+  const at = options.at ?? PINNED_NOW;
+  if (options.ticking) await page.clock.install({ time: at });
+  else await page.clock.setFixedTime(at);
+  await page.addInitScript(repinReminders, { real: reminderValues(new Date()), pinned: reminderValues(at) });
 }
 
 /** The two log reminders' dismissed values for a moment: the day (monthly nudge) and the month (future nudge). */
@@ -207,6 +208,10 @@ export type Harness = {
 export function useBujo(options: { failCalDav?: number; seedUser?: boolean; emailOff?: boolean; sync?: boolean } = {}): Harness {
   const ctx: { fake?: FakeCalDav; ocr?: FakeOcr; app?: TestApp; sync?: SyncService; cookie?: string; recoveryCode?: string; photoDir?: string } = {};
   const seed = options.seedUser !== false;
+  // Every page starts on the pinned day, so no spec follows the calendar. A spec can pin again (another day, or ticking).
+  test.beforeEach(async ({ page }) => {
+    await pinClock(page);
+  });
   test.beforeAll(async () => {
     const fake = await startFakeCalDav(options.failCalDav ? { failWith: options.failCalDav } : {});
     const ocr = await startFakeOcr();
@@ -217,9 +222,12 @@ export function useBujo(options: { failCalDav?: number; seedUser?: boolean; emai
       : undefined;
     // Page photos go to a temp folder that is removed after the spec, never next to a real database.
     ctx.photoDir = mkdtempSync(path.join(os.tmpdir(), "bujo-ui-page-photos-"));
+    // The server's clock starts at PINNED_NOW and moves on with real time, so it agrees with the pinned browser day.
+    const serverStart = Date.now();
     const app = await startApp({
       db,
       sync,
+      now: () => PINNED_NOW.getTime() + (Date.now() - serverStart),
       photoDir: ctx.photoDir,
       ocr: createOcrClient(ocr.url),
       ...(options.emailOff ? { mailer: undefined } : {}),
