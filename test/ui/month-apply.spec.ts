@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { line } from "../fake-ocr.ts";
-import { useBujo } from "./harness.ts";
+import { PINNED_NOW, pinClock, useBujo } from "./harness.ts";
 import { applyText, openScan } from "./scan-helpers.ts";
 
 const app = useBujo();
@@ -15,14 +15,14 @@ const photo = { name: "page.png", mimeType: "image/png", buffer: PNG };
 test.beforeEach(async ({ page }) => {
   await app.signIn(page);
   // The first of the month, so no day row of the page is before today (past lines start unticked).
-  const now = new Date();
-  await page.clock.setFixedTime(new Date(now.getFullYear(), now.getMonth(), 1, 12));
+  const first = new Date(PINNED_NOW.getFullYear(), PINNED_NOW.getMonth(), 1, 12);
+  await pinClock(page, { at: first });
   app.ocr.failWith(0);
   app.ocr.delay(0);
   app.ocr.setPage(null);
 });
 
-const thisMonth = () => new Date().toLocaleDateString("en-GB", { month: "long" });
+const thisMonth = () => PINNED_NOW.toLocaleDateString("en-GB", { month: "long" });
 const review = (page: Page) => page.getByTestId("scan-review");
 const rows = (page: Page) => review(page).locator(".scan-row");
 const apply = (page: Page) => review(page).locator("[data-action=apply]");
@@ -59,7 +59,7 @@ test("a monthly log with a task above its first day row can be applied from the 
   await expect(rows(page)).toHaveCount(4);
   // The task has no day, so it starts unticked and does not block Apply for the three day rows.
   await expect(rows(page).first()).toHaveAttribute("data-include", "false");
-  await expect(apply(page)).toHaveText(applyText("Apply 3 entries", `${thisMonth()} ${new Date().getFullYear()}`));
+  await expect(apply(page)).toHaveText(applyText("Apply 3 entries", `${thisMonth()} ${PINNED_NOW.getFullYear()}`));
   await expectPressable(page);
 
   await apply(page).click();
