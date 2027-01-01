@@ -1,5 +1,13 @@
 [
   {
+    "id": "2027-01-01-new-year-dates",
+    "date": "2027-01-01",
+    "title": "Scanned dates at New Year",
+    "bullets": [
+      "A day written without a year, like 21.12 scanned in early January, now lands in the right year."
+    ]
+  },
+  {
     "id": "2026-12-25-handwritten-index",
     "date": "2026-12-25",
     "title": "Your handwritten index",

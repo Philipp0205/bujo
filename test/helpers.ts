@@ -14,6 +14,15 @@ export type TestApp = {
 /** A limiter that never says no, so a test is not slowed by the real 10-per-10-minutes cap. */
 export const looseLimiter = { hit: () => true };
 
+/** The clock every test app starts with (20 Nov 2026, noon UTC), so the suite does not change with the calendar. A test can pass its own `now`. */
+export const PINNED_APP_NOW = Date.UTC(2026, 10, 20, 12);
+
+/** A clock per app that starts at PINNED_APP_NOW and moves one ms per read, so edits made in a row still get later timestamps. */
+function pinnedClock(): () => number {
+  let tick = PINNED_APP_NOW;
+  return () => tick++;
+}
+
 /**
  * The app on a random 127.0.0.1 port with an in-memory database and the kit's stubMailer.
  * No real mail is sent and no real Nextcloud is reached. Pass `db` when something else (the sync service)
@@ -24,7 +33,7 @@ export async function startApp(options: Partial<AppOptions> = {}): Promise<TestA
   const mailer = stubMailer();
   const origin = options.origin ?? "http://localhost";
   const server = http.createServer(
-    createApp({ mailer, limiter: looseLimiter, origin, ...options, db }),
+    createApp({ mailer, limiter: looseLimiter, origin, now: pinnedClock(), ...options, db }),
   );
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   return {

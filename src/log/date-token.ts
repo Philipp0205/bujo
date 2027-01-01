@@ -11,6 +11,7 @@
  *                                                       or next year when that month has passed (this month has not)
  *   @mm.yyyy (e.g. @12.2026)                            that month of that year. A bare @12 is not a month: it stays text
  * A day that does not exist ("@31.02.", "@29.02." outside a leap year) is plain text. "@mo" is Monday, never a month.
+ * Scheduling looks forward on purpose (a passed day means next year), so it does not use the nearest-year rule of scan/year.ts.
  */
 
 const DAY_MS = 86_400_000;

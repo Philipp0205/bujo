@@ -82,11 +82,3 @@ export function findHeadings(lines: ReadonlyArray<Pick<OcrLine, "symbol" | "text
 
 /** The first of a month as YYYY-MM. */
 export const monthKey = (year: number, month: number): string => `${year}-${String(month).padStart(2, "0")}`;
-
-/** The year whose month is closest to the fallback date: a page of May scanned in November is May of this year. */
-export function nearestYear(month: number, fallbackDate: string): number {
-  const fallbackYear = Number(fallbackDate.slice(0, 4));
-  const fallbackIndex = fallbackYear * 12 + Number(fallbackDate.slice(5, 7));
-  const distance = (year: number): number => Math.abs(year * 12 + month - fallbackIndex);
-  return [fallbackYear, fallbackYear + 1, fallbackYear - 1].reduce((best, year) => (distance(year) < distance(best) ? year : best));
-}

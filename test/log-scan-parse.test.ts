@@ -114,7 +114,7 @@ test("parsePage: bullets give types, the header is not an entry, ids follow the 
       line("<", "Besuch", 0.9),
       line("none", "stray mark", 0.4),
     ],
-    "2026-01-01",
+    TODAY,
   );
   assert.equal(page.pageDate, "2026-11-20");
   assert.deepEqual(page.lines.map((l) => [l.id, l.type]), [
