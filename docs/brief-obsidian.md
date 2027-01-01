@@ -227,7 +227,7 @@ Retire the PWA only after Philipp has used the plugin on his phone and given his
 
 Drop the planned two-way sync with Nextcloud Tasks, including the unresolved list names and conventions. Leave existing Nextcloud lists and the `bujo-test` task list untouched.
 
-Calendar sync is in v1. The plugin sends scheduled `<` items and `○` events to a Nextcloud calendar as `VEVENT` entries over CalDAV, using `requestUrl()`. Markdown remains the source of truth, and calendar sync only writes from Bujo to Nextcloud. Which calendar to use is still open.
+Calendar sync is in v1. The plugin sends scheduled `<` items and `○` events to a Nextcloud calendar as iCalendar events over CalDAV, using `requestUrl()`. Markdown remains the source of truth, and calendar sync only writes from Bujo to Nextcloud. Which calendar to use is still open.
 
 - After a scan is saved, or through a separate command, show a calendar review with the target calendar, each title and date, and whether the entry will be created or updated. Philipp can skip entries. Nothing is written to the calendar until he confirms.
 - Use a stable UID derived from the entry so rescans and copied destination lines update the same event instead of creating duplicates. Save the UID and calendar in the page's frontmatter after a successful write.
