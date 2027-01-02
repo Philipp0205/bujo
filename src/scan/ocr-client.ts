@@ -45,6 +45,8 @@ export type OcrClientOptions = {
   timeoutMs?: number;
   /** For tests. Default global fetch. */
   fetch?: typeof fetch;
+  /** OCR_TOKEN: sent as a bearer token when non-blank. Server side only, never passed to the browser. */
+  token?: string;
 };
 
 function isOcrLine(value: unknown): value is OcrLine {
@@ -104,6 +106,12 @@ export function createOcrClient(url: string | undefined, options: OcrClientOptio
   const base = (url ?? "").trim().replace(/\/+$/, "");
   const timeoutMs = options.timeoutMs ?? OCR_TIMEOUT_MS;
   const doFetch = options.fetch ?? fetch;
+  const token = (options.token ?? "").trim();
+  const headers = (contentType: string): Record<string, string> => ({
+    "content-type": contentType,
+    accept: "application/json",
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+  });
 
   return async (image, contentType) => {
     if (!base) throw new HttpError(503, "Scanning is not set up: OCR_URL is not configured.");
@@ -111,7 +119,7 @@ export function createOcrClient(url: string | undefined, options: OcrClientOptio
     try {
       response = await doFetch(`${base}/ocr`, {
         method: "POST",
-        headers: { "content-type": contentType, accept: "application/json" },
+        headers: headers(contentType),
         body: new Uint8Array(image),
         signal: AbortSignal.timeout(timeoutMs),
       });
